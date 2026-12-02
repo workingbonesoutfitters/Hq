@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.6.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.6.2</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -851,8 +851,12 @@ function drawBones(t) {
   if (!A || !BODY || !BODY.complete) return;
   autoGesture(t);
   const o = st.open, hc = A.headH.closed, total = A.bodyH + hc - 40;
-  const sc = 1280 / total * st.size / 100;
-  const footX = W / 2 + st.posx * 8, footY = H - 110;
+  // on photo scenes Bones steps aside so the picture stays visible
+  const lay = st.lay || (st.lay = {s: st.size, x: st.posx});
+  const tgtS = st.photoScene ? st.size * 0.78 : st.size, tgtX = st.photoScene ? Math.min(40, st.posx + 30) : st.posx;
+  lay.s += (tgtS - lay.s) * 0.12; lay.x += (tgtX - lay.x) * 0.12;
+  const sc = 1280 / total * lay.s / 100;
+  const footX = W / 2 + lay.x * 8, footY = H - 110;
   g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(footX, footY - 8, A.bodyW * sc * .5, 26, 0, 0, Math.PI * 2); g.fill();
   const breathe = Math.sin(t / 700) * 0.006;
   const bounce = o * 14 + Math.abs(Math.sin(t / 150)) * o * 8;
@@ -899,7 +903,7 @@ function drawIntro(pt, t) {
 }
 function drawOutro(op, t) {
   drawBg(t, {kind: 'dark'}); stripes(H - 70);
-  st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.open = 0;
+  st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.open = 0; st.photoScene = false; st.lay = null;
   const keepSize = st.size; st.size = 85; drawBones(t); st.size = keepSize; st.forceArms = null;
   bigText('THANKS FOR WATCHING!', 250, 96, '#F5F1E6');
   const pulse = 1 + 0.04 * Math.sin(op * 6);
@@ -920,6 +924,7 @@ function drawAll(t, lv, pt) {
   st.open += (lv > st.open ? 0.6 : 0.25) * (lv - st.open);
   if (st.open < 0.02) st.open = 0;
   const S = sceneAt(tt), sc = st.scenes[S.k] || st.scenes[0];
+  st.photoScene = !!(sc && sc.kind === 'photo' && sc.photo);
   const prog = tt == null ? null : Math.min(1, Math.max(0, (tt - S.start) / Math.max(1, S.end - S.start)));
   drawBg(t, sc, prog, S.k % 2);
   if (tt != null && S.k > 0 && tt - S.start < 0.35) {
