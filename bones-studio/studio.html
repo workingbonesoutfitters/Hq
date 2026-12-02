@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.8.2</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.8.3</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -81,14 +81,14 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 
 [shot: diagram][diagram: settle][sfx: creak] Three floors up, it starts sinking.
 [shot: waist][gesture: point][react: doubletake] But here's the crazy part.
-[shot: diagram][diagram: war] Work stops for almost a hundred years, most likely because of Pisa's wars. Longest lunch break in construction history.
-[shot: close][gesture: laugh] The clay firmed up. Probably saved the tower.
-[shot: diagram][diagram: floors][sfx: thud] The next crew builds the new floors taller on the low side. Now it doesn't just lean. It bends. Stone banana.
+[shot: diagram][diagram: war] Work stops almost a hundred years. Probably war. Longest lunch break in construction history.
+[shot: close][gesture: laugh] Probably saved the tower.
+[shot: diagram][diagram: floors][sfx: thud] Next crew builds the new floors taller on the low side. Now it doesn't just lean. It bends. Stone banana.
 
 [shot: full][pic: Leaning Tower of Pisa, night][big: 5.5° LEAN][sfx: crack] By nineteen ninety: five and a half degrees.
 [prop: level][react: shake] They shut it down. My level just quit.
 [shot: close][gesture: both][pause] The fix? Sink the other side. On purpose.
-[shot: diagram][diagram: extract][sfx: drill] Pull soil from under the high side, a little at a time. Very carefully.
+[shot: diagram][diagram: extract][sfx: drill] Pull soil from under the high side, a little at a time.
 [diagram: compare][sfx: ding] About forty centimeters straighter. Still leaning. Just less.
 
 [shot: waist][bg: site][pause][verdict: 2 out of 10][prop: clipboard][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
@@ -605,7 +605,7 @@ async function ensureVoice(key, say) {
 async function speakLines(segs, voice, say, pauses = []) {
   await ravenInit(say);
   await ensureVoice(voice, say);
-  const rate = 24000, gap = new Float32Array(Math.round(0.2 * rate));
+  const rate = 24000, gap = new Float32Array(Math.round(0.16 * rate));
   const pcm = [], caps = []; let n = 0;
   for (let i = 0; i < segs.length; i++) {
     say(segs.length > 1 ? `Bones is reading line ${i + 1} of ${segs.length}…` : 'Bones is warming up his voice…');
@@ -1017,7 +1017,7 @@ function drawDiagram(name, lt, S) {
       dArrow(TX + 150, GROUND + 70, TX + 150, GROUND + 190, a2); break;
     }
     case 'war': {
-      const c = easeIO((lt - .3) / 2.4); soil(c); tower(TX + 110, GROUND, 3.3, 1.2 * EX); tag('WORK STOPS'); note();
+      const c = easeIO((lt - .15) / 1.1); soil(c); tower(TX + 110, GROUND, 3.3, 1.2 * EX); tag('WORK STOPS'); note();
       dLabel(String(Math.round(1178 + 94 * c)), 66, 430, 1, {size: 150, color: '#FF6A00', raw: true});
       dLabel('~100 YEARS, NO WORK', 66, 560, a1, {size: 36});
       for (let k = 0; k < 4; k++) dArrow(140 + k * 250, GROUND + 98, 140 + k * 250, GROUND + 98 + 70 * c, a2 * .9, '#ffd23f');
