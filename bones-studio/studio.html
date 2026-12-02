@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bones Studio">
+<title>Bones Puppet Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: shop-floor tool, confident and plain
+   IDEA: a puppet booth on a job site
+   PICTURE: the 9:16 stage itself
+   COLOUR/TYPE: WBO black #111, bone #F5F1E6, safety orange #FF6A00; Anton + Inter
+   LAYOUT: stage on top, big controls in one column below */
+:root{--bg:#111;--panel:#1b1b1b;--line:#333;--ink:#F5F1E6;--dim:#a9a397;--acc:#FF6A00;--khaki:#C79A59}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1{font:400 30px/1.05 Anton,Impact,sans-serif;letter-spacing:.5px;margin:0}
+h1 span{color:var(--acc)}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+@media(min-width:860px){.wrap{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}.top{grid-column:1/-1}}
+.top p{margin:4px 0 0;color:var(--dim);font-size:14px}
+.stage{position:relative;background:#000;border:2px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-height:72vh;margin:0 auto;width:100%}
+.stage canvas{width:100%;height:100%;display:block}
+.rec{position:absolute;top:10px;left:10px;background:#d11;color:#fff;font:800 13px Inter;padding:4px 10px;border-radius:99px;display:none}
+.rec.on{display:block;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.panel h2{margin:0;font:400 20px Anton,Impact,sans-serif;letter-spacing:.4px;color:var(--khaki)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,.file{appearance:none;border:1px solid #444;background:#262626;color:var(--ink);font:600 16px Inter;min-height:46px;padding:10px 14px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,.file:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button.go{background:var(--acc);border-color:var(--acc);color:#111}
+button.on{background:var(--ink);color:#111}
+button:disabled{opacity:.45}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.chip{min-height:40px;font-size:14px;padding:8px 12px}
+.chip.sel{border-color:var(--acc);color:var(--acc)}
+label.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+textarea,select{width:100%;font:16px/1.45 Inter,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid #444;background:#0c0c0c;color:var(--ink)}select{width:auto;min-height:46px}
+input[type=text]{width:100%;font:16px Inter;padding:11px 12px;border-radius:10px;border:1px solid #444;background:#0c0c0c;color:var(--ink)}
+.meter{height:10px;background:#000;border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--acc)}
+.status{font-size:14px;color:var(--dim);min-height:1.5em}
+.status b{color:var(--ink)}
+video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none}
+.note{font-size:13px;color:var(--dim);margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>BONES PUPPET <span>STUDIO</span> v0.2.1</h1>
+    <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
+  </div>
+
+  <div>
+    <div class="stage"><canvas id="cv" width="1080" height="1920"></canvas><div class="rec" id="recTag">● REC</div></div>
+  </div>
+
+  <div style="display:grid;gap:14px">
+    <section class="panel">
+      <h2>1 · Script</h2>
+      <textarea id="script" rows="7" aria-label="Script">Welcome back to Behind the Build. Today: the Leaning Tower of Pisa. Construction started in 1173, and by the time crews reached the third floor, the tower was already sinking on one side. The ground under it was soft clay and sand, basically a bad foundation job. Then war stopped the work for almost a hundred years, and that pause let the soil settle, which probably kept the whole thing from falling over. Same Bones, different job site. See you next time.</textarea>
+      <p class="note">Sample script about Pisa — replace it with your approved script.</p>
+      <div class="row">
+        <select id="voice" aria-label="Bones voice"><option value="varkos">Varkos (male)</option><option value="alba">Alba</option><option value="anna">Anna</option></select>
+        <button id="gen" class="go">🗣 Make Bones read it</button>
+      </div>
+      <div class="status" id="sStat">First run downloads the Raven voice engine (about 30 seconds on Wi-Fi).</div>
+      <label class="sl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="caps" checked style="width:22px;height:22px;accent-color:var(--acc)"> Captions on video</label>
+    </section>
+
+    <section class="panel">
+      <h2>Or use your own audio</h2>
+      <div class="row">
+        <label class="file">📂 Load voice clip<input id="fileIn" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav"></label>
+        <button id="recVoice">🎙 Record voice</button>
+        <button id="live">Talk live</button>
+      </div>
+      <div class="meter"><i id="lvl"></i></div>
+      <div class="status" id="vStat">No voice loaded yet.</div>
+    </section>
+
+    <section class="panel">
+      <h2>2 · Scene</h2>
+      <input type="text" id="title" value="HOW DID THEY BUILD THE LEANING TOWER?" maxlength="80" aria-label="On-screen title">
+      <div class="row" id="bgs"></div>
+      <label class="file chip">🖼 Use a photo<input id="bgIn" type="file" accept="image/*"></label>
+      <label class="sl">Mouth sensitivity<input type="range" id="sens" min="1" max="20" value="8"><span id="sensV">8</span></label>
+      <label class="sl">Bones size<input type="range" id="size" min="60" max="140" value="115"><span id="sizeV">115</span></label>
+      <label class="sl">Left / right<input type="range" id="posx" min="-40" max="40" value="0"><span id="posxV">0</span></label>
+    </section>
+
+    <section class="panel">
+      <h2>3 · Bones</h2>
+      <div class="row" data-arm="L"><span class="status" style="width:5.5em">Left arm</span><button class="chip sel" data-pose="armDown">Down</button><button class="chip" data-pose="armPoint">Point</button><button class="chip" data-pose="armExplain">Explain</button></div>
+      <div class="row" data-arm="R"><span class="status" style="width:5.5em">Right arm</span><button class="chip sel" data-pose="armDown">Down</button><button class="chip" data-pose="armPoint">Point</button><button class="chip" data-pose="armExplain">Explain</button></div>
+      <div class="row"><button class="chip on" id="auto">Auto gestures: on</button><button class="chip" id="wink">😉 Wink</button><button class="chip" id="surp">😮 Surprised</button></div>
+      <p class="note">Tap poses during an export and they're recorded live.</p>
+    </section>
+
+    <section class="panel">
+      <h2>4 · Play &amp; export</h2>
+      <div class="row">
+        <button id="play">▶ Preview</button>
+        <button id="exp" class="go">● Export video</button>
+        <button id="stop" disabled>■ Stop</button>
+      </div>
+      <div class="status" id="xStat">Export plays the clip once and records it in real time. Keep this screen open.</div>
+      <video id="out" controls playsinline></video>
+      <div class="row"><button id="save" style="display:none">⬆ Save / Share video</button></div>
+      <p class="note">Rig: Ava's Worksite Bones parts kit (5 heads, 3 arm poses, body).</p>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+let A = null;
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const img = s => { const i = new Image(); i.src = s; return i; };
+const RIG_URL = 'https://workingbonesoutfitters.github.io/Hq/bones-studio/rig.json';
+const HEADS = {}, ARMS = {}; let BODY = null;
+fetch(RIG_URL, {mode: 'cors'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+  A = j; for (const k in A.heads) HEADS[k] = img(A.heads[k]);
+  for (const k in A.arms) ARMS[k] = {im: img(A.arms[k].src), ax: A.arms[k].ax, ay: A.arms[k].ay};
+  BODY = img(A.body);
+}).catch(err => { $('vStat').textContent = 'Could not load Bones art (' + err.message + '). Check your connection and reload.'; });
+
+// ---------- settings ----------
+const st = {arm:{L:'armDown',R:'armDown'}, auto:true, expr:'normal', winkUntil:0, mouth:'closed', mouthT:0, gestT:0, bg:'site', photo:null, sens:8, size:115, posx:0, open:0, level:0, mode:'idle'};
+window.BonesStudio = st;
+const BGS = [['site','Job site'],['sky','Blue sky'],['print','Blueprint'],['dark','Black & gold']];
+$('bgs').innerHTML = BGS.map(([k,n]) => `<button class="chip${k==='site'?' sel':''}" data-bg="${k}">${n}</button>`).join('');
+$('bgs').addEventListener('click', e => {
+  const b = e.target.closest('[data-bg]'); if (!b) return;
+  st.bg = b.dataset.bg; document.querySelectorAll('#bgs .chip').forEach(c => c.classList.toggle('sel', c === b));
+});
+$('bgIn').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image(); im.onload = () => { st.photo = im; st.bg = 'photo'; document.querySelectorAll('#bgs .chip').forEach(c => c.classList.remove('sel')); };
+  im.src = URL.createObjectURL(f);
+});
+function syncArms() { document.querySelectorAll('[data-arm]').forEach(r => r.querySelectorAll('[data-pose]').forEach(b => b.classList.toggle('sel', b.dataset.pose === st.arm[r.dataset.arm]))); }
+document.querySelectorAll('[data-arm]').forEach(r => r.addEventListener('click', e => {
+  const b = e.target.closest('[data-pose]'); if (!b) return; st.arm[r.dataset.arm] = b.dataset.pose; syncArms();
+}));
+$('auto').addEventListener('click', () => { st.auto = !st.auto; $('auto').classList.toggle('on', st.auto); $('auto').textContent = 'Auto gestures: ' + (st.auto ? 'on' : 'off'); });
+$('wink').addEventListener('click', () => { st.winkUntil = performance.now() + 700; });
+$('surp').addEventListener('click', () => { st.expr = st.expr === 'o' ? 'normal' : 'o'; $('surp').classList.toggle('on', st.expr === 'o'); });
+for (const k of ['sens','size','posx']) {
+  $(k).addEventListener('input', () => { st[k] = +$(k).value; $(k+'V').textContent = $(k).value; });
+}
+
+// ---------- audio ----------
+let ctx, analyser, buf, voiceEl, voiceBuf, voiceNode, recDest, liveStream, liveSrc;
+function ensureCtx() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+    buf = new Float32Array(analyser.fftSize);
+    recDest = ctx.createMediaStreamDestination();
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+}
+function setVoice(blob, label) {
+  ensureCtx();
+  stopVoice();
+  $('vStat').innerHTML = `<b>${label}</b> · decoding…`;
+  blob.arrayBuffer().then(ab => new Promise((ok, bad) => ctx.decodeAudioData(ab, ok, bad))).then(b => {
+    voiceBuf = b; voiceEl = {label}; st.caps = null;
+    $('vStat').innerHTML = `<b>${label}</b> · ${b.duration.toFixed(1)} s`;
+  }).catch(err => { voiceBuf = null; voiceEl = null; $('vStat').textContent = 'Could not read that audio (' + (err && err.name || 'error') + '). Try an .m4a, .mp3 or .wav.'; });
+}
+function playVoice(onEnd) {
+  stopVoice();
+  const n = ctx.createBufferSource(); n.buffer = voiceBuf;
+  n.connect(analyser); n.connect(ctx.destination); n.connect(recDest);
+  n.onended = () => { if (voiceNode === n) { voiceNode = null; onEnd && onEnd(); } };
+  voiceNode = n; st.vStart = ctx.currentTime; n.start();
+}
+function stopVoice() {
+  if (voiceNode) { const n = voiceNode; voiceNode = null; try { n.stop(); } catch(_){} try { n.disconnect(); } catch(_){} }
+}
+$('fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) setVoice(f, f.name); });
+
+// record a voice line with the mic
+let micRec, micChunks = [];
+$('recVoice').addEventListener('click', async () => {
+  ensureCtx();
+  if (micRec && micRec.state === 'recording') { micRec.stop(); return; }
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({audio:true});
+    micChunks = []; micRec = new MediaRecorder(s);
+    micRec.ondataavailable = e => e.data.size && micChunks.push(e.data);
+    micRec.onstop = () => { s.getTracks().forEach(t => t.stop()); setVoice(new Blob(micChunks, {type: micRec.mimeType}), 'Recorded voice'); $('recVoice').textContent = '🎙 Record voice'; $('recVoice').classList.remove('on'); };
+    micRec.start(); $('recVoice').textContent = '■ Stop recording'; $('recVoice').classList.add('on');
+    $('vStat').textContent = 'Recording… talk now, tap Stop when done.';
+  } catch (err) { $('vStat').textContent = 'Microphone blocked: ' + err.name + '. Check Safari mic permission, or load a clip instead.'; }
+});
+
+// talk live: Bones mirrors the mic
+$('live').addEventListener('click', async () => {
+  ensureCtx();
+  if (liveStream) { stopLive(); return; }
+  try {
+    liveStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    liveSrc = ctx.createMediaStreamSource(liveStream); liveSrc.connect(analyser);
+    $('live').classList.add('on'); $('live').textContent = '■ Stop live';
+    $('vStat').innerHTML = '<b>Live mic</b> · talk and Bones talks. Export now records your live voice until you tap Stop.';
+  } catch (err) { $('vStat').textContent = 'Microphone blocked: ' + err.name; liveStream = null; }
+});
+function stopLive() {
+  if (!liveStream) return;
+  try { liveSrc.disconnect(); } catch(_){}
+  liveStream.getTracks().forEach(t => t.stop()); liveStream = null;
+  $('live').classList.remove('on'); $('live').textContent = 'Talk live';
+  $('vStat').textContent = voiceEl ? 'Live mic off. Voice clip still loaded.' : 'Live mic off.';
+}
+
+function readLevel() {
+  if (!analyser) return 0;
+  analyser.getFloatTimeDomainData(buf);
+  let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+  const rms = Math.sqrt(s / buf.length);
+  return Math.max(0, Math.min(1, rms * st.sens * 1.6 - 0.04));
+}
+
+// ---------- Raven script-to-voice ----------
+const RAVEN_BASE = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+const raven = {w: null, ready: null, voices: new Set(), job: null};
+function ravenInit(say) {
+  if (raven.ready) return raven.ready;
+  if (!window.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined')
+    return Promise.reject(new Error('Raven needs the Hugging Face page. Open the Bones Studio link on your Raven Space.'));
+  raven.voices.clear();
+  const p = new Promise((ok, bad) => {
+    const w = raven.w = new Worker(RAVEN_BASE + 'src/tts-worker-native.js', {type: 'module'});
+    const to = setTimeout(() => bad(new Error('Raven loading timed out')), 240000);
+    w.onerror = e => { clearTimeout(to); bad(new Error('Raven worker crashed: ' + (e.message || 'unknown'))); };
+    w.onmessage = ev => {
+      const d = ev.data || {};
+      if (d.type === 'progress' && d.label) say('Loading voice engine: ' + d.label);
+      else if (d.type === 'ready') w.postMessage({type: 'loadPresets', presets: ['alba','anna','varkos'].map(k => ({key: k, label: k.toUpperCase(), url: RAVEN_BASE + 'presets/' + k + '.emb'}))});
+      else if (d.type === 'voice') { raven.voices.add(d.key); if (raven.voices.size === 3) { clearTimeout(to); ok(); } }
+      else if (d.type === 'chunk' && raven.job) raven.job.parts.push(new Float32Array(d.samples));
+      else if (d.type === 'speakDone' && raven.job) { const j = raven.job; raven.job = null; j.ok(j.parts); }
+      else if (d.type === 'error') { const err = new Error('Raven error: ' + (d.message || 'unknown')); if (raven.job) { const j = raven.job; raven.job = null; j.bad(err); } else { clearTimeout(to); bad(err); } }
+    };
+    w.postMessage({type: 'init', assetBase: '', modelsUrl: RAVEN_BASE + 'models', threads: Math.min(4, navigator.hardwareConcurrency || 4), pool: 2, spin: 1, variant: '', bench: false, soura: false, prepareCaches: false, keepCommas: true});
+  });
+  raven.ready = p;
+  p.catch(() => { raven.ready = null; try { raven.w.terminate(); } catch(_){} raven.w = null; });
+  return p;
+}
+function ravenSay(text, voice) {
+  return new Promise((ok, bad) => { raven.job = {ok, bad, parts: []}; raven.w.postMessage({type: 'speak', text, voiceKey: voice, temperature: 0.45}); });
+}
+function splitScript(txt) {
+  const sents = (txt.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(Boolean);
+  const out = [];
+  for (let s of sents) {
+    while (s.length > 280) { let cut = s.lastIndexOf(',', 280); if (cut < 80) cut = s.lastIndexOf(' ', 280); out.push(s.slice(0, cut + 1).trim()); s = s.slice(cut + 1).trim(); }
+    if (out.length && out[out.length - 1].length < 40 && out[out.length - 1].length + s.length < 280) out[out.length - 1] += ' ' + s; else out.push(s);
+  }
+  return out;
+}
+let genBusy = false;
+$('gen').addEventListener('click', async () => {
+  if (genBusy || st.mode !== 'idle') return;
+  ensureCtx();
+  const segs = splitScript($('script').value);
+  if (!segs.length) { $('sStat').textContent = 'Paste a script first.'; return; }
+  genBusy = true; $('gen').disabled = true;
+  const say = m => $('sStat').textContent = m;
+  try {
+    await ravenInit(say);
+    const voice = $('voice').value, rate = 24000, gap = new Float32Array(Math.round(0.28 * rate));
+    const pcm = [], caps = []; let n = 0;
+    for (let i = 0; i < segs.length; i++) {
+      say(`Bones is reading line ${i + 1} of ${segs.length}…`);
+      const parts = await ravenSay(segs[i], voice);
+      const len = parts.reduce((a, p) => a + p.length, 0);
+      caps.push({text: segs[i], start: n / rate, end: (n + len) / rate});
+      pcm.push(...parts, gap); n += len + gap.length;
+    }
+    const b = ctx.createBuffer(1, n, rate); let o = 0;
+    for (const p of pcm) { b.copyToChannel(p, 0, o); o += p.length; }
+    stopVoice(); voiceBuf = b; voiceEl = {label: 'Script'}; st.caps = caps;
+    $('vStat').innerHTML = `<b>Script voice (${voice})</b> · ${b.duration.toFixed(1)} s, ${segs.length} lines`;
+    say(`Done: ${b.duration.toFixed(1)} s of Bones. Tap Preview or Export below.`);
+  } catch (err) { say(String(err.message || err)); }
+  finally { genBusy = false; $('gen').disabled = false; }
+});
+
+// ---------- captions ----------
+function capChunks(seg) {
+  if (seg._ch) return seg._ch;
+  const words = seg.text.split(' '), total = seg.text.length, dur = seg.end - seg.start;
+  let c = 0; const w = words.map(x => { const s = seg.start + dur * c / total; c += x.length + 1; return {x, s}; });
+  const ch = []; for (let i = 0; i < w.length; i += 4) ch.push(w.slice(i, i + 4));
+  return seg._ch = ch;
+}
+function drawCaption() {
+  if (!$('caps').checked || !st.caps || !voiceNode || !ctx) return;
+  const tt = ctx.currentTime - st.vStart;
+  const seg = st.caps.find(s => tt >= s.start && tt < s.end + 0.25); if (!seg) return;
+  const ch = capChunks(seg); let cur = ch[0];
+  for (const c of ch) if (tt >= c[0].s) cur = c;
+  g.font = '400 92px Anton, Impact, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const words = cur.map(w => w.x.toUpperCase()), sp = 24;
+  const widths = words.map(x => g.measureText(x).width);
+  const lines = [[]]; let lw = 0;
+  words.forEach((x, i) => { if (lw + widths[i] > W - 120 && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
+  lines.forEach((ln, li) => {
+    const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = (W - tw) / 2; const y = 1500 + li * 106;
+    ln.forEach(i => {
+      const active = tt >= cur[i].s && (i === cur.length - 1 || tt < cur[i + 1].s);
+      g.lineWidth = 20; g.strokeStyle = '#111'; g.strokeText(words[i], x, y);
+      g.fillStyle = active ? '#FF6A00' : '#F5F1E6'; g.fillText(words[i], x, y); x += widths[i] + sp;
+    });
+  });
+}
+
+// ---------- playback / export ----------
+function setMode(m) {
+  st.mode = m;
+  $('play').disabled = m !== 'idle'; $('exp').disabled = m !== 'idle'; $('stop').disabled = m === 'idle';
+  $('recTag').classList.toggle('on', m === 'export');
+}
+$('play').addEventListener('click', () => {
+  ensureCtx();
+  if (!voiceBuf) { $('xStat').textContent = 'Load or record a voice clip first.'; return; }
+  setMode('play'); playVoice(() => { if (st.mode === 'play') setMode('idle'); });
+});
+$('stop').addEventListener('click', () => stopAll());
+
+let vidRec, vidChunks = [], outBlob, outType;
+function pickType() {
+  const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+  return c.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+}
+$('exp').addEventListener('click', async () => {
+  ensureCtx();
+  if (!voiceBuf && !liveStream) { $('xStat').textContent = 'Load a voice clip or turn on Talk live first.'; return; }
+  if (!cv.captureStream || !window.MediaRecorder) { $('xStat').textContent = 'This browser cannot record the stage. Use Safari on iOS 15 or newer.'; return; }
+  const vs = cv.captureStream(30);
+  const tracks = [...vs.getVideoTracks()];
+  if (liveStream) tracks.push(...liveStream.getAudioTracks());
+  else tracks.push(...recDest.stream.getAudioTracks());
+  outType = pickType();
+  vidChunks = [];
+  try { vidRec = new MediaRecorder(new MediaStream(tracks), outType ? {mimeType: outType, videoBitsPerSecond: 6e6} : undefined); }
+  catch (e) { $('xStat').textContent = 'Recorder failed: ' + e.message; return; }
+  vidRec.ondataavailable = e => e.data.size && vidChunks.push(e.data);
+  vidRec.onstop = finishExport;
+  vidRec.start(250);
+  setMode('export');
+  $('out').style.display = 'none'; $('save').style.display = 'none';
+  if (liveStream) { $('xStat').textContent = 'Recording live… tap Stop when done.'; }
+  else {
+    setTimeout(() => { if (st.mode === 'export') playVoice(() => { if (st.mode === 'export') { $('xStat').textContent = 'Finishing video…'; setTimeout(stopAll, 2000); } }); }, 600);
+    $('xStat').textContent = `Recording… about ${Math.ceil(voiceBuf.duration + 3)} s.`;
+  }
+});
+function stopAll() {
+  stopVoice();
+  if (st.mode === 'export' && vidRec && vidRec.state !== 'inactive') { try { vidRec.requestData(); } catch(_){} setTimeout(() => vidRec.stop(), 700); }
+  setMode('idle');
+}
+function finishExport() {
+  const type = (vidRec.mimeType || outType || 'video/mp4').split(';')[0];
+  outBlob = new Blob(vidChunks, {type});
+  const out = $('out'); out.src = URL.createObjectURL(outBlob); out.style.display = 'block';
+  $('save').style.display = 'inline-flex';
+  $('xStat').innerHTML = `<b>Done.</b> ${(outBlob.size/1048576).toFixed(1)} MB ${type.includes('mp4') ? 'MP4' : 'WebM'}. Review it, then Save / Share.`;
+}
+$('save').addEventListener('click', async () => {
+  if (!outBlob) return;
+  const ext = outBlob.type.includes('mp4') ? 'mp4' : 'webm';
+  const file = new File([outBlob], `bones-${Date.now()}.${ext}`, {type: outBlob.type});
+  try {
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:'Bones clip'}); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+});
+
+// ---------- drawing ----------
+const W = 1080, H = 1920;
+function drawBg(t) {
+  if (st.bg === 'photo' && st.photo) {
+    const p = st.photo, s = Math.max(W / p.width, H / p.height) * (1.04 + 0.03 * Math.sin(t / 6000));
+    g.drawImage(p, (W - p.width * s) / 2, (H - p.height * s) / 2, p.width * s, p.height * s);
+    const gr = g.createLinearGradient(0, H * .55, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
+  }
+  if (st.bg === 'print') {
+    g.fillStyle = '#0f3a6b'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 2;
+    for (let x = 0; x <= W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y <= H; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 4; g.strokeRect(70, 330, 360, 700);
+    for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(70, 430 + i * 90); g.lineTo(430, 430 + i * 90); g.stroke(); }
+    return;
+  }
+  if (st.bg === 'dark') {
+    const gr = g.createRadialGradient(W / 2, H * .62, 50, W / 2, H * .6, H * .7);
+    gr.addColorStop(0, '#3a2c10'); gr.addColorStop(.5, '#151208'); gr.addColorStop(1, '#050505');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
+  }
+  const sky = g.createLinearGradient(0, 0, 0, H * .72);
+  if (st.bg === 'sky') { sky.addColorStop(0, '#2f7fd1'); sky.addColorStop(1, '#bfe3ff'); }
+  else { sky.addColorStop(0, '#f3a44a'); sky.addColorStop(1, '#fde2b0'); }
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (st.bg === 'site') {
+    // crane silhouette
+    g.fillStyle = 'rgba(40,30,20,.55)';
+    g.fillRect(820, 380, 34, 980); g.fillRect(380, 380, 640, 26); g.fillRect(900, 330, 12, 60);
+    g.beginPath(); g.moveTo(860, 380); g.lineTo(906, 330); g.lineTo(1000, 380); g.fill();
+    g.fillRect(470, 406, 4, 300); g.fillRect(445, 700, 54, 34);
+  }
+  g.fillStyle = st.bg === 'sky' ? '#6c8f3d' : '#8a6a44'; g.fillRect(0, H * .72, W, H * .28);
+  g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, H * .72, W, 14);
+  if (st.bg === 'site') {
+    for (let x = -60; x < W + 60; x += 80) { g.fillStyle = (x / 80) % 2 ? '#111' : '#FF6A00'; g.beginPath(); g.moveTo(x, H - 70); g.lineTo(x + 40, H - 70); g.lineTo(x + 80, H); g.lineTo(x + 40, H); g.fill(); }
+  }
+}
+function wrapText(txt, maxW) {
+  const words = txt.split(/\s+/), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines.slice(0, 4);
+}
+function drawTitle() {
+  const txt = $('title').value.trim().toUpperCase(); if (!txt) return;
+  g.font = '400 104px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+  const lines = wrapText(txt, W - 140);
+  lines.forEach((l, i) => {
+    const y = 150 + i * 118;
+    g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = '#111'; g.strokeText(l, W / 2, y);
+    g.fillStyle = i === lines.length - 1 ? '#FF6A00' : '#F5F1E6'; g.fillText(l, W / 2, y);
+  });
+}
+function pickMouth(t) {
+  if (t < st.winkUntil) return 'wink';
+  if (st.expr === 'o') return 'o';
+  const o = st.open, want = o < 0.1 ? 'closed' : o < 0.38 ? 'slight' : 'wide';
+  if (want !== st.mouth && t - st.mouthT > 70) { st.mouth = want; st.mouthT = t; }
+  return st.mouth;
+}
+function autoGesture(t) {
+  if (!st.auto || st.open < 0.15 || t - st.gestT < 2200) { if (st.auto && st.open < 0.05 && t - st.gestT > 3500 && (st.arm.R !== 'armDown' || st.arm.L !== 'armDown')) { st.arm = {L:'armDown', R:'armDown'}; st.gestT = t; syncArms(); } return; }
+  const opts = [['armDown','armExplain'],['armDown','armPoint'],['armExplain','armDown'],['armDown','armDown'],['armExplain','armExplain'],['armPoint','armDown']];
+  const [L, R] = opts[Math.floor(Math.random() * opts.length)];
+  st.arm = {L, R}; st.gestT = t; syncArms();
+}
+function drawArm(side, t) {
+  const pose = st.arm[side], a = ARMS[pose]; if (!a.im.complete) return;
+  const [sx, sy] = side === 'L' ? A.shL : A.shR;
+  const mirror = pose === 'armDown' ? side === 'R' : side === 'L';
+  const ph = side === 'L' ? 0 : 1.7;
+  let ang = Math.sin(t / 900 + ph) * 0.025;
+  if (pose !== 'armDown') ang += Math.sin(t / 260 + ph) * 0.07 * (0.3 + st.open);
+  g.save(); g.translate(sx, sy); g.rotate(side === 'L' ? ang : -ang);
+  if (mirror) g.scale(-1, 1);
+  g.drawImage(a.im, -a.ax, -a.ay); g.restore();
+}
+function drawBones(t) {
+  if (!A || !BODY || !BODY.complete) return;
+  autoGesture(t);
+  const o = st.open, hc = A.headH.closed, total = A.bodyH + hc - 40;
+  const sc = 1280 / total * st.size / 100;
+  const footX = W / 2 + st.posx * 8, footY = H - 110;
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(footX, footY - 8, A.bodyW * sc * .5, 26, 0, 0, Math.PI * 2); g.fill();
+  const breathe = Math.sin(t / 700) * 0.006;
+  const bounce = o * 14 + Math.abs(Math.sin(t / 150)) * o * 8;
+  const tilt = Math.sin(t / 1300) * 0.01;
+  g.save();
+  g.translate(footX, footY); g.rotate(tilt);
+  g.scale(sc, sc * (1 + breathe));
+  g.translate(-A.bodyW / 2, -A.bodyH - bounce);
+  drawArm('L', t); drawArm('R', t);
+  g.drawImage(BODY, 0, 0);
+  const k = pickMouth(t), h = HEADS[k];
+  if (h.complete) {
+    const [nx, ny] = A.neck;
+    const nod = Math.sin(t / 1100) * 0.03 + Math.sin(t / 170) * o * 0.05;
+    g.save(); g.translate(nx, ny); g.rotate(nod);
+    g.drawImage(h, -h.width / 2, -hc + 40 - o * 6);
+    g.restore();
+  }
+  g.restore();
+}
+function frame(t) {
+  let lv = readLevel();
+  st.level = lv;
+  // fast open, slower close, little jitter so it reads as speech
+  if (st.force != null) lv = st.force;
+  st.open += (lv > st.open ? 0.6 : 0.25) * (lv - st.open);
+  if (st.open < 0.02) st.open = 0;
+  $('lvl').style.width = (lv * 100).toFixed(0) + '%';
+  drawBg(t); drawTitle(); drawBones(t); drawCaption();
+  g.font = '600 30px Inter, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.75)';
+  g.fillText('WORKING BONES: BEHIND THE BUILD', W - 40, H - 84);
+  requestAnimationFrame(frame);
+}
+(document.fonts ? document.fonts.load('104px Anton') : Promise.resolve()).finally(() => requestAnimationFrame(frame));
+document.addEventListener('visibilitychange', () => { if (document.hidden && st.mode === 'export') $('xStat').textContent = 'You left the page during export; the video may have a gap.'; });
+}
+</script>
+</body>
+</html>
