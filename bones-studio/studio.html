@@ -54,7 +54,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.2.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.2.2</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -365,8 +365,8 @@ $('exp').addEventListener('click', async () => {
   $('out').style.display = 'none'; $('save').style.display = 'none';
   if (liveStream) { $('xStat').textContent = 'Recording live… tap Stop when done.'; }
   else {
-    setTimeout(() => { if (st.mode === 'export') playVoice(() => { if (st.mode === 'export') { $('xStat').textContent = 'Finishing video…'; setTimeout(stopAll, 2000); } }); }, 600);
-    $('xStat').textContent = `Recording… about ${Math.ceil(voiceBuf.duration + 3)} s.`;
+    setTimeout(() => { if (st.mode === 'export') playVoice(() => { if (st.mode === 'export') { $('xStat').textContent = 'Finishing video…'; setTimeout(stopAll, 3000); } }); }, 600);
+    $('xStat').textContent = `Recording… about ${Math.ceil(voiceBuf.duration + 4)} s.`;
   }
 });
 function stopAll() {
