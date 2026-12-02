@@ -54,7 +54,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.3.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.3.2</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -430,7 +430,8 @@ $('exp').addEventListener('click', async () => {
   catch (e) { $('xStat').textContent = 'Recorder failed: ' + e.message; return; }
   vidRec.ondataavailable = e => e.data.size && vidChunks.push(e.data);
   vidRec.onstop = finishExport;
-  vidRec.start(250);
+  vidRec.start();
+  st.expectLen = liveStream ? 0 : voiceBuf.duration + 0.6;
   setMode('export');
   $('out').style.display = 'none'; $('save').style.display = 'none';
   if (liveStream) { $('xStat').textContent = 'Recording live… tap Stop when done.'; }
@@ -441,7 +442,7 @@ $('exp').addEventListener('click', async () => {
 });
 function stopAll() {
   stopVoice();
-  if (st.mode === 'export' && vidRec && vidRec.state !== 'inactive') { try { vidRec.requestData(); } catch(_){} setTimeout(() => vidRec.stop(), 700); }
+  if (st.mode === 'export' && vidRec && vidRec.state !== 'inactive') setTimeout(() => vidRec.stop(), 300);
   setMode('idle');
 }
 function finishExport() {
@@ -449,7 +450,13 @@ function finishExport() {
   outBlob = new Blob(vidChunks, {type});
   const out = $('out'); out.src = URL.createObjectURL(outBlob); out.style.display = 'block';
   $('save').style.display = 'inline-flex';
-  $('xStat').innerHTML = `<b>Done.</b> ${(outBlob.size/1048576).toFixed(1)} MB ${type.includes('mp4') ? 'MP4' : 'WebM'}. Review it, then Save / Share.`;
+  $('xStat').innerHTML = `<b>Done.</b> ${(outBlob.size/1048576).toFixed(1)} MB ${type.includes('mp4') ? 'MP4' : 'WebM'}. Checking length…`;
+  out.onloadedmetadata = () => {
+    const d = out.duration, mb = (outBlob.size/1048576).toFixed(1);
+    if (!isFinite(d) || d > 3600) { $('xStat').innerHTML = `<b>⚠️ Video file came out damaged</b> (${mb} MB). Please export again and keep this screen open and unlocked.`; return; }
+    if (st.expectLen && d < st.expectLen - 0.3) { $('xStat').innerHTML = `<b>⚠️ Video is ${d.toFixed(1)} s but the voice is ${st.expectLen.toFixed(1)} s</b>, so the ending got cut. Export again and keep this screen open.`; return; }
+    $('xStat').innerHTML = `<b>✅ Done.</b> ${d.toFixed(1)} s, ${mb} MB. Review it, then Save / Share.`;
+  };
 }
 $('save').addEventListener('click', async () => {
   if (!outBlob) return;
