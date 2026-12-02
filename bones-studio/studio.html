@@ -49,12 +49,18 @@ input[type=text]{width:100%;font:16px Inter;padding:11px 12px;border-radius:10px
 .status b{color:var(--ink)}
 video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none}
 .note{font-size:13px;color:var(--dim);margin:0}
+.scene{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;background:#141414;border:1px solid #333;border-radius:12px;padding:8px;cursor:pointer}
+.scene.sel{border-color:var(--acc)}
+.scene .th{width:64px;height:96px;border-radius:8px;background:#222 center/cover no-repeat;border:1px solid #444}
+.scene b{font:400 16px Anton,Impact,sans-serif;letter-spacing:.3px;color:var(--khaki)}
+.scene p{margin:2px 0 6px;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scene .row{gap:6px}.scene select{min-height:40px;padding:6px 8px;font-size:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.4.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.5</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -65,8 +71,14 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
   <div style="display:grid;gap:14px">
     <section class="panel">
       <h2>1 · Script</h2>
-      <textarea id="script" rows="7" aria-label="Script">Welcome back to Behind the Build. Today: the Leaning Tower of Pisa. Construction started in 1173, and by the time crews reached the third floor, the tower was already sinking on one side. The ground under it was soft clay and sand, basically a bad foundation job. Then war stopped the work for almost a hundred years, and that pause let the soil settle, which probably kept the whole thing from falling over. Same Bones, different job site. See you next time.</textarea>
-      <p class="note">Sample script about Pisa — replace it with your approved script.</p>
+      <textarea id="script" rows="7" aria-label="Script">Welcome back to Behind the Build. Today: the Leaning Tower of Pisa.
+
+Construction started in 1173, and by the time crews reached the third floor, the tower was already sinking on one side. The ground under it was soft clay and sand, basically a bad foundation job.
+
+Then war stopped the work for almost a hundred years, and that pause let the soil settle, which probably kept the whole thing from falling over.
+
+Same Bones, different job site. See you next time.</textarea>
+      <p class="note">Sample script about Pisa — replace it with your approved script. Leave a blank line between paragraphs: each paragraph is its own scene.</p>
       <div class="row">
         <button id="gen" class="go">🗣 Make Bones read it</button>
       </div>
@@ -89,10 +101,15 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
     </section>
 
     <section class="panel">
-      <h2>2 · Scene</h2>
+      <h2>2 · Scenes</h2>
       <input type="text" id="title" value="HOW DID THEY BUILD THE LEANING TOWER?" maxlength="80" aria-label="On-screen title">
-      <div class="row" id="bgs"></div>
-      <label class="file chip">🖼 Use a photo<input id="bgIn" type="file" accept="image/*"></label>
+      <div id="scenes" style="display:grid;gap:10px"></div>
+      <p class="note">Tap a scene to see it on the stage. Photos stay on this phone and are not uploaded.</p>
+      <div class="row">
+        <button class="chip on" id="introT">Intro sting: on</button>
+        <button class="chip on" id="outroT">End card: on</button>
+      </div>
+      <input type="text" id="endLine" value="WORKING BONES MERCH ↓ LINK BELOW" maxlength="60" aria-label="End card line">
       <label class="sl">Mouth sensitivity<input type="range" id="sens" min="1" max="20" value="8"><span id="sensV">8</span></label>
       <label class="sl">Bones size<input type="range" id="size" min="60" max="140" value="115"><span id="sizeV">115</span></label>
       <label class="sl">Left / right<input type="range" id="posx" min="-40" max="40" value="0"><span id="posxV">0</span></label>
@@ -103,7 +120,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
       <div class="row" data-arm="L"><span class="status" style="width:5.5em">Left arm</span><button class="chip sel" data-pose="armDown">Down</button><button class="chip" data-pose="armPoint">Point</button><button class="chip" data-pose="armExplain">Explain</button></div>
       <div class="row" data-arm="R"><span class="status" style="width:5.5em">Right arm</span><button class="chip sel" data-pose="armDown">Down</button><button class="chip" data-pose="armPoint">Point</button><button class="chip" data-pose="armExplain">Explain</button></div>
       <div class="row"><button class="chip on" id="auto">Auto gestures: on</button><button class="chip" id="wink">😉 Wink</button><button class="chip" id="surp">😮 Surprised</button></div>
-      <p class="note">Tap poses during an export and they're recorded live.</p>
+      <p class="note">With Auto gestures on, Bones picks his own moves while he talks.</p>
     </section>
 
     <section class="panel">
@@ -136,22 +153,46 @@ fetch(RIG_URL, {mode: 'cors'}).then(r => { if (!r.ok) throw new Error('HTTP ' + 
 }).catch(err => { $('vStat').textContent = 'Could not load Bones art (' + err.message + '). Check your connection and reload.'; });
 
 // ---------- settings ----------
-const st = {arm:{L:'armDown',R:'armDown'}, auto:true, expr:'normal', winkUntil:0, mouth:'closed', mouthT:0, gestT:0, bg:'site', photo:null, sens:8, size:115, posx:0, open:0, level:0, mode:'idle'};
+const st = {armT:{L:0,R:0}, lastT:0, arm:{L:'armDown',R:'armDown'}, auto:true, expr:'normal', winkUntil:0, mouth:'closed', mouthT:0, gestT:0, bg:'site', photo:null, sens:8, size:115, posx:0, open:0, level:0, mode:'idle'};
 window.BonesStudio = st;
-const BGS = [['site','Job site'],['sky','Blue sky'],['print','Blueprint'],['dark','Black & gold']];
-$('bgs').innerHTML = BGS.map(([k,n]) => `<button class="chip${k==='site'?' sel':''}" data-bg="${k}">${n}</button>`).join('');
-$('bgs').addEventListener('click', e => {
-  const b = e.target.closest('[data-bg]'); if (!b) return;
-  st.bg = b.dataset.bg; document.querySelectorAll('#bgs .chip').forEach(c => c.classList.toggle('sel', c === b));
+const BGK = [['site','Job site'],['sky','Blue sky'],['print','Blueprint'],['dark','Black & gold'],['photo','Photo']];
+st.scenes = []; st.sel = 0; st.intro = true; st.outro = true;
+function paragraphs() { return $('script').value.split(/\n\s*\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean); }
+function renderScenes() {
+  const ps = paragraphs(); if (!ps.length) ps.push('');
+  const order = ['site', 'print', 'sky', 'dark'];
+  while (st.scenes.length < ps.length) st.scenes.push({kind: order[st.scenes.length % 4], photo: null, url: ''});
+  st.scenes.length = ps.length; if (st.sel >= ps.length) st.sel = 0;
+  $('scenes').innerHTML = ps.map((txt, i) => {
+    const sc = st.scenes[i];
+    return `<div class="scene${i === st.sel ? ' sel' : ''}" data-i="${i}"><div class="th" style="${sc.url && sc.kind === 'photo' ? `background-image:url(${sc.url})` : `background:${({site:'linear-gradient(#f3a44a,#fde2b0 70%,#8a6a44 70%)',print:'#0f3a6b',sky:'linear-gradient(#2f7fd1,#bfe3ff 70%,#6c8f3d 70%)',dark:'radial-gradient(#3a2c10,#050505)',photo:'#222'})[sc.kind]}`}"></div><div><b>Scene ${i + 1}</b><p></p>
+      <div class="row"><select data-k="${i}" aria-label="Scene ${i + 1} background">${BGK.map(([k, n]) => `<option value="${k}"${k === sc.kind ? ' selected' : ''}>${n}</option>`).join('')}</select>
+      <label class="file chip">🖼 Photo<input type="file" accept="image/*" data-p="${i}"></label></div></div></div>`;
+  }).join('');
+  $('scenes').querySelectorAll('.scene p').forEach((el, i) => el.textContent = ps[i].length > 60 ? ps[i].slice(0, 60) + '…' : ps[i]);
+}
+$('scenes').addEventListener('click', e => {
+  if (e.target.closest('select,label,input')) return;
+  const c = e.target.closest('.scene'); if (!c) return; st.sel = +c.dataset.i;
+  $('scenes').querySelectorAll('.scene').forEach(x => x.classList.toggle('sel', x === c));
 });
-$('bgIn').addEventListener('change', e => {
-  const f = e.target.files[0]; if (!f) return;
-  const im = new Image(); im.onload = () => { st.photo = im; st.bg = 'photo'; document.querySelectorAll('#bgs .chip').forEach(c => c.classList.remove('sel')); };
-  im.src = URL.createObjectURL(f);
+$('scenes').addEventListener('change', e => {
+  const s = e.target.closest('select'), f = e.target.closest('input[type=file]');
+  if (s) { st.scenes[+s.dataset.k].kind = s.value; st.sel = +s.dataset.k; renderScenes(); }
+  if (f && f.files[0]) {
+    const i = +f.dataset.p, url = URL.createObjectURL(f.files[0]), im = new Image();
+    im.onload = () => { Object.assign(st.scenes[i], {photo: im, url, kind: 'photo'}); st.sel = i; renderScenes(); };
+    im.src = url;
+  }
 });
+let sceneT = 0; $('script').addEventListener('input', () => { clearTimeout(sceneT); sceneT = setTimeout(renderScenes, 400); });
+renderScenes();
+const tog = (id, key, label) => $(id).addEventListener('click', () => { st[key] = !st[key]; $(id).classList.toggle('on', st[key]); $(id).textContent = label + (st[key] ? 'on' : 'off'); buildProgram(); });
+tog('introT', 'intro', 'Intro sting: '); tog('outroT', 'outro', 'End card: ');
+function setArm(side, pose) { if (st.arm[side] !== pose) { st.arm[side] = pose; st.armT[side] = st.lastT || 0; } }
 function syncArms() { document.querySelectorAll('[data-arm]').forEach(r => r.querySelectorAll('[data-pose]').forEach(b => b.classList.toggle('sel', b.dataset.pose === st.arm[r.dataset.arm]))); }
 document.querySelectorAll('[data-arm]').forEach(r => r.addEventListener('click', e => {
-  const b = e.target.closest('[data-pose]'); if (!b) return; st.arm[r.dataset.arm] = b.dataset.pose; syncArms();
+  const b = e.target.closest('[data-pose]'); if (!b) return; setArm(r.dataset.arm, b.dataset.pose); syncArms();
 }));
 $('auto').addEventListener('click', () => { st.auto = !st.auto; $('auto').classList.toggle('on', st.auto); $('auto').textContent = 'Auto gestures: ' + (st.auto ? 'on' : 'off'); });
 $('wink').addEventListener('click', () => { st.winkUntil = performance.now() + 700; });
@@ -176,13 +217,13 @@ function setVoice(blob, label) {
   stopVoice();
   $('vStat').innerHTML = `<b>${label}</b> · decoding…`;
   blob.arrayBuffer().then(ab => new Promise((ok, bad) => ctx.decodeAudioData(ab, ok, bad))).then(b => {
-    voiceBuf = b; voiceEl = {label}; st.caps = null;
+    voiceBuf = b; voiceEl = {label}; st.caps = null; buildProgram();
     $('vStat').innerHTML = `<b>${label}</b> · ${b.duration.toFixed(1)} s`;
   }).catch(err => { voiceBuf = null; voiceEl = null; $('vStat').textContent = 'Could not read that audio (' + (err && err.name || 'error') + '). Try an .m4a, .mp3 or .wav.'; });
 }
 function playVoice(onEnd) {
   stopVoice();
-  const n = ctx.createBufferSource(); n.buffer = voiceBuf;
+  const n = ctx.createBufferSource(); n.buffer = st.prog ? st.prog.buf : voiceBuf;
   n.connect(analyser); n.connect(ctx.destination); n.connect(recDest);
   n.onended = () => { if (voiceNode === n) { voiceNode = null; onEnd && onEnd(); } };
   voiceNode = n; st.vStart = ctx.currentTime; n.start();
@@ -257,6 +298,34 @@ $('voice').innerHTML = VOICES.map(v => `<option value="${v.k}"${v.k === savedVoi
 function voiceNote() { const v = vById[$('voice').value]; $('vNote').textContent = 'Licence: ' + v.lic + '. Your pick is remembered on this phone.'; }
 $('voice').addEventListener('change', () => { try { localStorage.setItem('bonesVoice', $('voice').value); } catch(_){} voiceNote(); });
 voiceNote();
+
+// ---------- program: intro sting + voice + end card on one timeline ----------
+const INTRO = 2.0, OUTRO = 3.2, PR = 48000;
+st.prog = null; let progBuildN = 0;
+async function buildProgram() {
+  if (!voiceBuf) { st.prog = null; return; }
+  ensureCtx();
+  const n = ++progBuildN, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const voiceAt = st.intro ? INTRO : 0.3, total = voiceAt + voiceBuf.duration + (st.outro ? OUTRO : 0.6);
+  const off = new OAC(1, Math.ceil(total * PR), PR);
+  if (st.intro) {
+    // whoosh: noise through a rising band-pass, then a low thump as the logo lands
+    const nb = off.createBuffer(1, Math.round(0.7 * PR), PR), d = nb.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = off.createBufferSource(); ns.buffer = nb;
+    const bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(250, 0.05); bp.frequency.exponentialRampToValueAtTime(3500, 0.6);
+    const ng = off.createGain(); ng.gain.setValueAtTime(0, 0.05); ng.gain.linearRampToValueAtTime(0.35, 0.45); ng.gain.linearRampToValueAtTime(0, 0.7);
+    ns.connect(bp); bp.connect(ng); ng.connect(off.destination); ns.start(0.05);
+    const os = off.createOscillator(); os.frequency.setValueAtTime(110, 0.62); os.frequency.exponentialRampToValueAtTime(45, 1.1);
+    const og = off.createGain(); og.gain.setValueAtTime(0.0001, 0.6); og.gain.exponentialRampToValueAtTime(0.7, 0.63); og.gain.exponentialRampToValueAtTime(0.0001, 1.2);
+    os.connect(og); og.connect(off.destination); os.start(0.6); os.stop(1.25);
+  }
+  const vs = off.createBufferSource(); vs.buffer = voiceBuf; vs.connect(off.destination); vs.start(voiceAt);
+  const buf = await off.startRendering();
+  if (n !== progBuildN) return;
+  st.prog = {buf, voiceAt, voiceDur: voiceBuf.duration, total, outroAt: voiceAt + voiceBuf.duration + 0.4};
+}
 
 // ---------- Raven script-to-voice ----------
 const RAVEN_BASE = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
@@ -339,14 +408,16 @@ let genBusy = false;
 $('gen').addEventListener('click', async () => {
   if (genBusy || st.mode !== 'idle') return;
   ensureCtx();
-  const segs = splitScript($('script').value);
+  const segs = [], sceneOf = [];
+  paragraphs().forEach((para, k) => splitScript(para).forEach(s => { segs.push(s); sceneOf.push(k); }));
   if (!segs.length) { $('sStat').textContent = 'Paste a script first.'; return; }
   genBusy = true; $('gen').disabled = true;
   const say = m => $('sStat').textContent = m;
   try {
     const voice = $('voice').value;
     const {b, caps} = await speakLines(segs, voice, say);
-    stopVoice(); voiceBuf = b; voiceEl = {label: 'Script'}; st.caps = caps;
+    caps.forEach((c, i) => c.scene = sceneOf[i]);
+    stopVoice(); voiceBuf = b; voiceEl = {label: 'Script'}; st.caps = caps; await buildProgram();
     $('vStat').innerHTML = `<b>Script voice (${vById[voice].n})</b> · ${b.duration.toFixed(1)} s, ${segs.length} lines`;
     say(`Done: ${b.duration.toFixed(1)} s of Bones. Tap Preview or Export below.`);
   } catch (err) { say(String(err.message || err)); }
@@ -361,7 +432,7 @@ $('aud').addEventListener('click', async () => {
   try {
     const voice = $('voice').value;
     const {b, caps} = await speakLines(["Hey, I'm Bones! Welcome back to Behind the Build. Grab your hard hat, let's see how they built it."], voice, say);
-    stopVoice(); voiceBuf = b; voiceEl = {label: 'Audition'}; st.caps = caps;
+    stopVoice(); voiceBuf = b; voiceEl = {label: 'Audition'}; st.caps = caps; st.prog = {buf: b, voiceAt: 0, voiceDur: b.duration, total: b.duration, outroAt: 1e9, audition: true};
     $('vStat').innerHTML = `<b>Audition: ${vById[voice].n}</b> · ${b.duration.toFixed(1)} s`;
     say(`That's ${vById[voice].n}. Try another, or tap Make Bones read it.`);
     setMode('play'); playVoice(() => { if (st.mode === 'play') setMode('idle'); });
@@ -403,9 +474,10 @@ function setMode(m) {
   $('play').disabled = m !== 'idle'; $('exp').disabled = m !== 'idle'; $('stop').disabled = m === 'idle';
   $('recTag').classList.toggle('on', m === 'export');
 }
-$('play').addEventListener('click', () => {
+$('play').addEventListener('click', async () => {
   ensureCtx();
   if (!voiceBuf) { $('xStat').textContent = 'Load or record a voice clip first.'; return; }
+  if (!st.prog) await buildProgram();
   setMode('play'); playVoice(() => { if (st.mode === 'play') setMode('idle'); });
 });
 $('stop').addEventListener('click', () => stopAll());
@@ -422,7 +494,7 @@ $('exp').addEventListener('click', async () => {
     const vc = await pickVideoConfig(), ac = vc && await pickAudioConfig();
     if (vc && ac) {
       setMode('export'); $('out').style.display = 'none'; $('save').style.display = 'none';
-      st.expectLen = voiceBuf.duration + 0.4;
+      st.expectLen = st.prog && !st.prog.audition ? st.prog.total : voiceBuf.duration;
       try { showResult(await exportOffline(vc, ac)); }
       catch (e) { $('xStat').textContent = 'Export failed: ' + (e.message || e); }
       finally { setMode('idle'); }
@@ -581,13 +653,14 @@ function levelAt(data, sr, sec) {
   return n ? Math.max(0, Math.min(1, Math.sqrt(s / n) * st.sens * 1.6 - 0.04)) : 0;
 }
 async function exportOffline(vc, ac) {
-  const LEAD = 0.4, TAIL = 0.8, fps = 30;
-  const total = LEAD + voiceBuf.duration + TAIL, N = Math.ceil(total * fps);
+  if (!st.prog || st.prog.audition) await buildProgram();
+  const P = st.prog, LEAD = 0.1, fps = 30;
+  const total = LEAD + P.total, N = Math.ceil(total * fps);
   const say = m => $('xStat').textContent = m;
   // audio: voice placed after a short lead, resampled for AAC
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const off = new OAC(1, Math.ceil(N / fps * ac.sampleRate), ac.sampleRate);
-  const src = off.createBufferSource(); src.buffer = voiceBuf; src.connect(off.destination); src.start(LEAD);
+  const src = off.createBufferSource(); src.buffer = P.buf; src.connect(off.destination); src.start(LEAD);
   const pcm = (await off.startRendering()).getChannelData(0);
   const aSamples = []; let asc = null;
   const ae = new AudioEncoder({output: (chunk, meta) => {
@@ -615,8 +688,8 @@ async function exportOffline(vc, ac) {
   try {
     for (let i = 0; i < N; i++) {
       if (vErr) throw vErr;
-      const t = i / fps, tt = t - LEAD;
-      drawAll(t * 1000, st.force != null ? st.force : levelAt(vdata, vsr, tt), tt >= 0 && tt <= voiceBuf.duration ? tt : null);
+      const t = i / fps, pt = t - LEAD;
+      drawAll(t * 1000, st.force != null ? st.force : levelAt(vdata, vsr, pt - P.voiceAt), pt >= 0 ? pt : null);
       const fr = new VideoFrame(cv, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
       ve.encode(fr, {keyFrame: i % 60 === 0}); fr.close();
       if (i % 10 === 0) { say(`Building video… ${Math.round(i / N * 100)}%`); await new Promise(r => setTimeout(r, 0)); }
@@ -630,14 +703,16 @@ async function exportOffline(vc, ac) {
 
 // ---------- drawing ----------
 const W = 1080, H = 1920;
-function drawBg(t) {
-  if (st.bg === 'photo' && st.photo) {
-    const p = st.photo, s = Math.max(W / p.width, H / p.height) * (1.04 + 0.03 * Math.sin(t / 6000));
+function drawBg(t, sc, prog, flip) {
+  const kind = sc ? sc.kind : 'site', photo = sc && sc.photo;
+  if (kind === 'photo' && photo) {
+    const p = photo, z = prog == null ? 1.04 + 0.03 * Math.sin(t / 6000) : 1.04 + 0.08 * (flip ? 1 - prog : prog);
+    const s = Math.max(W / p.width, H / p.height) * z;
     g.drawImage(p, (W - p.width * s) / 2, (H - p.height * s) / 2, p.width * s, p.height * s);
     const gr = g.createLinearGradient(0, H * .55, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
     g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
   }
-  if (st.bg === 'print') {
+  if (kind === 'print' || (kind === 'photo' && !photo)) {
     g.fillStyle = '#0f3a6b'; g.fillRect(0, 0, W, H);
     g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 2;
     for (let x = 0; x <= W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
@@ -646,26 +721,27 @@ function drawBg(t) {
     for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(70, 430 + i * 90); g.lineTo(430, 430 + i * 90); g.stroke(); }
     return;
   }
-  if (st.bg === 'dark') {
+  if (kind === 'dark') {
     const gr = g.createRadialGradient(W / 2, H * .62, 50, W / 2, H * .6, H * .7);
     gr.addColorStop(0, '#3a2c10'); gr.addColorStop(.5, '#151208'); gr.addColorStop(1, '#050505');
     g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
   }
   const sky = g.createLinearGradient(0, 0, 0, H * .72);
-  if (st.bg === 'sky') { sky.addColorStop(0, '#2f7fd1'); sky.addColorStop(1, '#bfe3ff'); }
+  const bgk = kind;
+  if (bgk === 'sky') { sky.addColorStop(0, '#2f7fd1'); sky.addColorStop(1, '#bfe3ff'); }
   else { sky.addColorStop(0, '#f3a44a'); sky.addColorStop(1, '#fde2b0'); }
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  if (st.bg === 'site') {
+  if (bgk === 'site') {
     // crane silhouette
     g.fillStyle = 'rgba(40,30,20,.55)';
     g.fillRect(820, 380, 34, 980); g.fillRect(380, 380, 640, 26); g.fillRect(900, 330, 12, 60);
     g.beginPath(); g.moveTo(860, 380); g.lineTo(906, 330); g.lineTo(1000, 380); g.fill();
     g.fillRect(470, 406, 4, 300); g.fillRect(445, 700, 54, 34);
   }
-  g.fillStyle = st.bg === 'sky' ? '#6c8f3d' : '#8a6a44'; g.fillRect(0, H * .72, W, H * .28);
+  g.fillStyle = bgk === 'sky' ? '#6c8f3d' : '#8a6a44'; g.fillRect(0, H * .72, W, H * .28);
   g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, H * .72, W, 14);
-  if (st.bg === 'site') {
-    for (let x = -60; x < W + 60; x += 80) { g.fillStyle = (x / 80) % 2 ? '#111' : '#FF6A00'; g.beginPath(); g.moveTo(x, H - 70); g.lineTo(x + 40, H - 70); g.lineTo(x + 80, H); g.lineTo(x + 40, H); g.fill(); }
+  if (bgk === 'site') {
+    for (let i = 0, x = -60; x < W + 60; x += 80, i++) { g.fillStyle = i % 2 ? '#111' : '#FF6A00'; g.beginPath(); g.moveTo(x, H - 70); g.lineTo(x + 40, H - 70); g.lineTo(x + 80, H); g.lineTo(x + 40, H); g.fill(); }
   }
 }
 function wrapText(txt, maxW) {
@@ -691,19 +767,22 @@ function pickMouth(t) {
   return st.mouth;
 }
 function autoGesture(t) {
-  if (!st.auto || st.open < 0.15 || t - st.gestT < 2200) { if (st.auto && st.open < 0.05 && t - st.gestT > 3500 && (st.arm.R !== 'armDown' || st.arm.L !== 'armDown')) { st.arm = {L:'armDown', R:'armDown'}; st.gestT = t; syncArms(); } return; }
+  if (st.forceArms) return;
+  if (!st.auto || st.open < 0.15 || t - st.gestT < 2200) { if (st.auto && st.open < 0.05 && t - st.gestT > 3500 && (st.arm.R !== 'armDown' || st.arm.L !== 'armDown')) { setArm('L', 'armDown'); setArm('R', 'armDown'); st.gestT = t; syncArms(); } return; }
   const opts = [['armDown','armExplain'],['armDown','armPoint'],['armExplain','armDown'],['armDown','armDown'],['armExplain','armExplain'],['armPoint','armDown']];
   const [L, R] = opts[Math.floor(Math.random() * opts.length)];
-  st.arm = {L, R}; st.gestT = t; syncArms();
+  setArm('L', L); setArm('R', R); st.gestT = t; syncArms();
 }
 function drawArm(side, t) {
-  const pose = st.arm[side], a = ARMS[pose]; if (!a.im.complete) return;
+  const pose = (st.forceArms || st.arm)[side], a = ARMS[pose]; if (!a.im.complete) return;
   const [sx, sy] = side === 'L' ? A.shL : A.shR;
   const mirror = pose === 'armDown' ? side === 'R' : side === 'L';
   const ph = side === 'L' ? 0 : 1.7;
   let ang = Math.sin(t / 900 + ph) * 0.025;
   if (pose !== 'armDown') ang += Math.sin(t / 260 + ph) * 0.07 * (0.3 + st.open);
-  g.save(); g.translate(sx, sy); g.rotate(side === 'L' ? ang : -ang);
+  const k = st.forceArms ? 1 : Math.min(1, Math.max(0, (t - st.armT[side]) / 280)), ease = 1 - Math.pow(1 - k, 3);
+  const swing = (1 - ease) * 0.65 * (pose === 'armDown' ? -1 : 1);
+  g.save(); g.translate(sx, sy); g.rotate(side === 'L' ? ang : -ang); g.rotate((side === 'L' ? -1 : 1) * swing);
   if (mirror) g.scale(-1, 1);
   g.drawImage(a.im, -a.ax, -a.ay); g.restore();
 }
@@ -733,13 +812,63 @@ function drawBones(t) {
   }
   g.restore();
 }
-function drawAll(t, lv, tt) {
+function sceneAt(tt) {
+  if (!st.caps || tt == null) return {k: st.sel, start: 0, end: 1e9};
+  let k = 0;
+  for (const c of st.caps) if (tt >= c.start - 0.15 && c.scene != null) k = c.scene;
+  const ks = st.caps.filter(c => c.scene === k);
+  return {k, start: ks.length ? ks[0].start : 0, end: ks.length ? ks[ks.length - 1].end : 1e9};
+}
+function bigText(txt, y, size, fill, stroke = 18) {
+  g.font = `400 ${size}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if (stroke) { g.lineWidth = stroke; g.strokeStyle = '#111'; g.strokeText(txt, W / 2, y); }
+  g.fillStyle = fill; g.fillText(txt, W / 2, y);
+}
+const easeBack = x => { x = Math.min(1, Math.max(0, x)); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+function stripes(y) { for (let i = 0, x = -60; x < W + 60; x += 80, i++) { g.fillStyle = i % 2 ? '#111' : '#FF6A00'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40, y); g.lineTo(x + 80, y + 70); g.lineTo(x + 40, y + 70); g.fill(); } }
+function drawIntro(pt, t) {
+  drawBg(t, {kind: 'dark'}); stripes(0); stripes(H - 70);
+  const hd = HEADS.closed;
+  if (hd && hd.complete) { const s = easeBack((pt - 0.15) / 0.45) * 1.3; if (s > 0) { g.save(); g.translate(W / 2, 760); g.scale(s, s); g.rotate(Math.sin(pt * 6) * 0.04 * Math.max(0, 1 - pt)); g.drawImage(hd, -hd.width / 2, -hd.height / 2); g.restore(); } }
+  const s1 = easeBack((pt - 0.55) / 0.35);
+  if (s1 > 0) { g.save(); g.translate(W / 2, 1200); g.scale(s1, s1); g.translate(-W / 2, -1200); bigText('WORKING BONES', 1200, 150, '#F5F1E6', 22); g.restore(); }
+  const s2 = easeBack((pt - 0.85) / 0.35);
+  if (s2 > 0) { g.save(); g.translate(W / 2, 1360); g.scale(s2, s2); g.translate(-W / 2, -1360); bigText('BEHIND THE BUILD', 1360, 110, '#FF6A00', 18); g.restore(); }
+  if (pt > INTRO - 0.25) { g.fillStyle = `rgba(0,0,0,${Math.min(1, (pt - (INTRO - 0.25)) / 0.25)})`; g.fillRect(0, 0, W, H); }
+}
+function drawOutro(op, t) {
+  drawBg(t, {kind: 'dark'}); stripes(H - 70);
+  st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.open = 0;
+  const keepSize = st.size; st.size = 85; drawBones(t); st.size = keepSize; st.forceArms = null;
+  bigText('THANKS FOR WATCHING!', 250, 96, '#F5F1E6');
+  const pulse = 1 + 0.04 * Math.sin(op * 6);
+  g.save(); g.translate(W / 2, 400); g.scale(pulse, pulse); g.translate(-W / 2, -400);
+  g.fillStyle = '#FF6A00'; g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 330, 340, 660, 120, 60); else g.rect(W / 2 - 330, 340, 660, 120); g.fill();
+  bigText('SUBSCRIBE FOR MORE', 402, 80, '#111', 0); g.restore();
+  const line = $('endLine').value.trim().toUpperCase();
+  if (line) bigText(line, 560, line.length > 26 ? 62 : 78, '#F5F1E6', 16);
+  if (op < 0.3) { g.fillStyle = `rgba(0,0,0,${1 - op / 0.3})`; g.fillRect(0, 0, W, H); }
+}
+function drawAll(t, lv, pt) {
+  st.lastT = t;
+  const P = st.prog;
+  if (pt != null && P && !P.audition && st.intro && pt < P.voiceAt) { drawIntro(pt, t); return; }
+  if (pt != null && P && !P.audition && st.outro && pt >= P.outroAt) { drawOutro(pt - P.outroAt, t); return; }
+  const tt = pt != null && P ? pt - P.voiceAt : null;
   // fast open, slower close, so it reads as speech
   st.open += (lv > st.open ? 0.6 : 0.25) * (lv - st.open);
   if (st.open < 0.02) st.open = 0;
-  drawBg(t); drawTitle(); drawBones(t); drawCaption(tt);
+  const S = sceneAt(tt), sc = st.scenes[S.k] || st.scenes[0];
+  const prog = tt == null ? null : Math.min(1, Math.max(0, (tt - S.start) / Math.max(1, S.end - S.start)));
+  drawBg(t, sc, prog, S.k % 2);
+  if (tt != null && S.k > 0 && tt - S.start < 0.35) {
+    const a = 1 - Math.max(0, tt - S.start + 0.15) / 0.5;
+    if (a > 0) { g.globalAlpha = a; drawBg(t, st.scenes[S.k - 1], 1, (S.k - 1) % 2); g.globalAlpha = 1; }
+  }
+  drawTitle(); drawBones(t); drawCaption(tt);
   g.font = '600 30px Inter, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.75)';
   g.fillText('WORKING BONES: BEHIND THE BUILD', W - 40, H - 84);
+  if (pt != null && P && !P.audition && st.intro && tt < 0.3) { g.fillStyle = `rgba(0,0,0,${Math.max(0, 1 - tt / 0.3)})`; g.fillRect(0, 0, W, H); }
 }
 function frame(t) {
   if (!st.offline) {
