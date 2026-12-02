@@ -54,7 +54,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.3.2</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.4</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -113,7 +113,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
         <button id="exp" class="go">● Export video</button>
         <button id="stop" disabled>■ Stop</button>
       </div>
-      <div class="status" id="xStat">Export plays the clip once and records it in real time. Keep this screen open.</div>
+      <div class="status" id="xStat">Export builds the video frame by frame. Keep this screen open until it says Done.</div>
       <video id="out" controls playsinline></video>
       <div class="row"><button id="save" style="display:none">⬆ Save / Share video</button></div>
       <p class="note">Rig: Ava's Worksite Bones parts kit (5 heads, 3 arm poses, body).</p>
@@ -377,9 +377,8 @@ function capChunks(seg) {
   const ch = []; for (let i = 0; i < w.length; i += 4) ch.push(w.slice(i, i + 4));
   return seg._ch = ch;
 }
-function drawCaption() {
-  if (!$('caps').checked || !st.caps || !voiceNode || !ctx) return;
-  const tt = ctx.currentTime - st.vStart;
+function drawCaption(tt) {
+  if (tt == null || !$('caps').checked || !st.caps) return;
   const seg = st.caps.find(s => tt >= s.start && tt < s.end + 0.25); if (!seg) return;
   const ch = capChunks(seg); let cur = ch[0];
   for (const c of ch) if (tt >= c[0].s) cur = c;
@@ -419,6 +418,17 @@ function pickType() {
 $('exp').addEventListener('click', async () => {
   ensureCtx();
   if (!voiceBuf && !liveStream) { $('xStat').textContent = 'Load a voice clip or turn on Talk live first.'; return; }
+  if (!liveStream && voiceBuf) {
+    const vc = await pickVideoConfig(), ac = vc && await pickAudioConfig();
+    if (vc && ac) {
+      setMode('export'); $('out').style.display = 'none'; $('save').style.display = 'none';
+      st.expectLen = voiceBuf.duration + 0.4;
+      try { showResult(await exportOffline(vc, ac)); }
+      catch (e) { $('xStat').textContent = 'Export failed: ' + (e.message || e); }
+      finally { setMode('idle'); }
+      return;
+    }
+  }
   if (!cv.captureStream || !window.MediaRecorder) { $('xStat').textContent = 'This browser cannot record the stage. Use Safari on iOS 15 or newer.'; return; }
   const vs = cv.captureStream(30);
   const tracks = [...vs.getVideoTracks()];
@@ -447,7 +457,10 @@ function stopAll() {
 }
 function finishExport() {
   const type = (vidRec.mimeType || outType || 'video/mp4').split(';')[0];
-  outBlob = new Blob(vidChunks, {type});
+  showResult(new Blob(vidChunks, {type}));
+}
+function showResult(blob) {
+  outBlob = blob; const type = blob.type;
   const out = $('out'); out.src = URL.createObjectURL(outBlob); out.style.display = 'block';
   $('save').style.display = 'inline-flex';
   $('xStat').innerHTML = `<b>Done.</b> ${(outBlob.size/1048576).toFixed(1)} MB ${type.includes('mp4') ? 'MP4' : 'WebM'}. Checking length…`;
@@ -467,6 +480,137 @@ $('save').addEventListener('click', async () => {
   } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
 });
+
+// ---------- offline export: build the MP4 frame by frame (WebCodecs + tiny MP4 writer) ----------
+function mp4Write(v, a) {
+  // v: {w,h,fps,desc,samples:[{data,key}]}, a: {rate,ch,asc,samples:[Uint8Array]} or null
+  const u32 = n => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const u16 = n => [(n >>> 8) & 255, n & 255];
+  const str = s => [...s].map(c => c.charCodeAt(0));
+  const box = (type, ...parts) => { const body = parts.flat(Infinity); return [...u32(body.length + 8), ...str(type), ...body]; };
+  const full = (type, ver, flags, ...parts) => box(type, ver, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255, ...parts);
+  const vDur = v.samples.length * 1000, vTS = v.fps * 1000;            // video timescale fps*1000, delta 1000
+  const durMs = Math.round(v.samples.length / v.fps * 1000);
+  const ident = [0,1,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,1,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 64,0,0,0];
+  const stco = offs => full('stco', 0, 0, u32(offs.length), offs.map(u32));
+  const stsz = s => full('stsz', 0, 0, u32(0), u32(s.length), s.map(x => u32(x.length)));
+  const stsc = full('stsc', 0, 0, u32(1), u32(1), u32(1), u32(1));
+  const dinf = box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1)));
+  function vTrak(offs) {
+    const keys = []; v.samples.forEach((s, i) => s.key && keys.push(i + 1));
+    const avc1 = box('avc1', [0,0,0,0,0,0], u16(1), new Array(16).fill(0), u16(v.w), u16(v.h),
+      u32(0x00480000), u32(0x00480000), u32(0), u16(1), new Array(32).fill(0), u16(0x18), u16(0xffff), box('avcC', [...v.desc]));
+    return box('trak',
+      full('tkhd', 0, 3, u32(0), u32(0), u32(1), u32(0), u32(durMs), u32(0), u32(0), u16(0), u16(0), u16(0), u16(0), ident, u32(v.w << 16), u32(v.h << 16)),
+      box('mdia',
+        full('mdhd', 0, 0, u32(0), u32(0), u32(vTS), u32(vDur), u16(0x55c4), u16(0)),
+        full('hdlr', 0, 0, u32(0), str('vide'), u32(0), u32(0), u32(0), str('Bones'), 0),
+        box('minf', full('vmhd', 0, 1, u16(0), u16(0), u16(0), u16(0)), dinf,
+          box('stbl', full('stsd', 0, 0, u32(1), avc1),
+            full('stts', 0, 0, u32(1), u32(v.samples.length), u32(1000)),
+            full('stss', 0, 0, u32(keys.length), keys.map(u32)),
+            stsc, stsz(v.samples.map(s => s.data)), stco(offs)))));
+  }
+  function aTrak(offs) {
+    const asc = [...a.asc];
+    const desc = (tag, body) => [tag, body.length, ...body];
+    const esds = full('esds', 0, 0, desc(3, [...u16(2), 0, ...desc(4, [0x40, 0x15, 0, 0, 0, ...u32(128000), ...u32(128000), ...desc(5, asc)]), ...desc(6, [2])]));
+    const mp4a = box('mp4a', [0,0,0,0,0,0], u16(1), u32(0), u32(0), u16(a.ch), u16(16), u16(0), u16(0), u32(a.rate << 16), esds);
+    const aDur = a.samples.length * 1024;
+    return box('trak',
+      full('tkhd', 0, 3, u32(0), u32(0), u32(2), u32(0), u32(Math.round(aDur / a.rate * 1000)), u32(0), u32(0), u16(0), u16(0), u16(0x0100), u16(0), ident, u32(0), u32(0)),
+      box('mdia',
+        full('mdhd', 0, 0, u32(0), u32(0), u32(a.rate), u32(aDur), u16(0x55c4), u16(0)),
+        full('hdlr', 0, 0, u32(0), str('soun'), u32(0), u32(0), u32(0), str('Bones'), 0),
+        box('minf', full('smhd', 0, 0, u16(0), u16(0)), dinf,
+          box('stbl', full('stsd', 0, 0, u32(1), mp4a),
+            full('stts', 0, 0, u32(1), u32(a.samples.length), u32(1024)),
+            stsc, stsz(a.samples), stco(offs)))));
+  }
+  const ftyp = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41'));
+  const moovFor = (vo, ao) => box('moov',
+    full('mvhd', 0, 0, u32(0), u32(0), u32(1000), u32(durMs), u32(0x00010000), u16(0x0100), u16(0), u32(0), u32(0), ident, new Array(24).fill(0), u32(a ? 3 : 2)),
+    vTrak(vo), a ? aTrak(ao) : []);
+  const vZero = v.samples.map(() => 0), aZero = a ? a.samples.map(() => 0) : [];
+  const moovLen = moovFor(vZero, aZero).length;
+  let off = ftyp.length + moovLen + 8;
+  const vo = v.samples.map(s => { const o = off; off += s.data.length; return o; });
+  const ao = a ? a.samples.map(s => { const o = off; off += s.length; return o; }) : [];
+  const moov = moovFor(vo, ao);
+  const mdatLen = off - ftyp.length - moov.length;
+  const head = new Uint8Array([...ftyp, ...moov, ...u32(mdatLen), ...str('mdat')]);
+  return new Blob([head, ...v.samples.map(s => s.data), ...(a ? a.samples : [])], {type: 'video/mp4'});
+}
+
+async function pickVideoConfig() {
+  if (!window.VideoEncoder) return null;
+  for (const codec of ['avc1.42E02A', 'avc1.4D002A', 'avc1.640028', 'avc1.42E028']) {
+    const c = {codec, width: W, height: H, bitrate: 6e6, framerate: 30, avc: {format: 'avc'}};
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch(_){}
+  }
+  return null;
+}
+async function pickAudioConfig() {
+  if (!window.AudioEncoder) return null;
+  for (const sampleRate of [48000, 44100]) {
+    const c = {codec: 'mp4a.40.2', sampleRate, numberOfChannels: 1, bitrate: 128000};
+    try { if ((await AudioEncoder.isConfigSupported(c)).supported) return c; } catch(_){}
+  }
+  return null;
+}
+function levelAt(data, sr, sec) {
+  const c = Math.round(sec * sr), half = 512;
+  if (c < 0 || c >= data.length) return 0;
+  let s = 0, n = 0;
+  for (let i = Math.max(0, c - half); i < Math.min(data.length, c + half); i++) { s += data[i] * data[i]; n++; }
+  return n ? Math.max(0, Math.min(1, Math.sqrt(s / n) * st.sens * 1.6 - 0.04)) : 0;
+}
+async function exportOffline(vc, ac) {
+  const LEAD = 0.4, TAIL = 0.8, fps = 30;
+  const total = LEAD + voiceBuf.duration + TAIL, N = Math.ceil(total * fps);
+  const say = m => $('xStat').textContent = m;
+  // audio: voice placed after a short lead, resampled for AAC
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new OAC(1, Math.ceil(N / fps * ac.sampleRate), ac.sampleRate);
+  const src = off.createBufferSource(); src.buffer = voiceBuf; src.connect(off.destination); src.start(LEAD);
+  const pcm = (await off.startRendering()).getChannelData(0);
+  const aSamples = []; let asc = null;
+  const ae = new AudioEncoder({output: (chunk, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description && !asc) asc = new Uint8Array(meta.decoderConfig.description);
+      const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b); aSamples.push(b); },
+    error: e => { throw e; }});
+  ae.configure(ac);
+  for (let i = 0; i < pcm.length; i += 1024) {
+    const n = Math.min(1024, pcm.length - i), part = new Float32Array(1024); part.set(pcm.subarray(i, i + n));
+    const ad = new AudioData({format: 'f32-planar', sampleRate: ac.sampleRate, numberOfFrames: 1024, numberOfChannels: 1, timestamp: Math.round(i / ac.sampleRate * 1e6), data: part});
+    ae.encode(ad); ad.close();
+  }
+  await ae.flush(); ae.close();
+  if (!asc) { const fi = {96000:0,88200:1,64000:2,48000:3,44100:4,32000:5,24000:6}[ac.sampleRate]; asc = new Uint8Array([(2 << 3) | (fi >> 1), ((fi & 1) << 7) | (1 << 3)]); }
+  // video: draw each frame at its exact time, encode
+  const vSamples = []; let desc = null, vErr = null;
+  const ve = new VideoEncoder({output: (chunk, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description && !desc) desc = new Uint8Array(meta.decoderConfig.description);
+      const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b); vSamples.push({data: b, key: chunk.type === 'key'}); },
+    error: e => { vErr = e; }});
+  ve.configure(vc);
+  const vdata = voiceBuf.getChannelData(0), vsr = voiceBuf.sampleRate;
+  st.offline = true; st.open = 0;
+  try {
+    for (let i = 0; i < N; i++) {
+      if (vErr) throw vErr;
+      const t = i / fps, tt = t - LEAD;
+      drawAll(t * 1000, st.force != null ? st.force : levelAt(vdata, vsr, tt), tt >= 0 && tt <= voiceBuf.duration ? tt : null);
+      const fr = new VideoFrame(cv, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
+      ve.encode(fr, {keyFrame: i % 60 === 0}); fr.close();
+      if (i % 10 === 0) { say(`Building video… ${Math.round(i / N * 100)}%`); await new Promise(r => setTimeout(r, 0)); }
+      while (ve.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5));
+    }
+    await ve.flush(); ve.close();
+  } finally { st.offline = false; }
+  if (!desc) throw new Error('Encoder gave no H.264 header');
+  return mp4Write({w: W, h: H, fps, desc, samples: vSamples}, {rate: ac.sampleRate, ch: 1, asc, samples: aSamples});
+}
 
 // ---------- drawing ----------
 const W = 1080, H = 1920;
@@ -573,17 +717,22 @@ function drawBones(t) {
   }
   g.restore();
 }
-function frame(t) {
-  let lv = readLevel();
-  st.level = lv;
-  // fast open, slower close, little jitter so it reads as speech
-  if (st.force != null) lv = st.force;
+function drawAll(t, lv, tt) {
+  // fast open, slower close, so it reads as speech
   st.open += (lv > st.open ? 0.6 : 0.25) * (lv - st.open);
   if (st.open < 0.02) st.open = 0;
-  $('lvl').style.width = (lv * 100).toFixed(0) + '%';
-  drawBg(t); drawTitle(); drawBones(t); drawCaption();
+  drawBg(t); drawTitle(); drawBones(t); drawCaption(tt);
   g.font = '600 30px Inter, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.75)';
   g.fillText('WORKING BONES: BEHIND THE BUILD', W - 40, H - 84);
+}
+function frame(t) {
+  if (!st.offline) {
+    let lv = readLevel();
+    if (st.force != null) lv = st.force;
+    st.level = lv;
+    $('lvl').style.width = (lv * 100).toFixed(0) + '%';
+    drawAll(t, lv, voiceNode && ctx ? ctx.currentTime - st.vStart : null);
+  }
   requestAnimationFrame(frame);
 }
 (document.fonts ? document.fonts.load('104px Anton') : Promise.resolve()).finally(() => requestAnimationFrame(frame));
