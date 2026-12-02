@@ -54,7 +54,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.2.2</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.3-voices</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -68,9 +68,11 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
       <textarea id="script" rows="7" aria-label="Script">Welcome back to Behind the Build. Today: the Leaning Tower of Pisa. Construction started in 1173, and by the time crews reached the third floor, the tower was already sinking on one side. The ground under it was soft clay and sand, basically a bad foundation job. Then war stopped the work for almost a hundred years, and that pause let the soil settle, which probably kept the whole thing from falling over. Same Bones, different job site. See you next time.</textarea>
       <p class="note">Sample script about Pisa — replace it with your approved script.</p>
       <div class="row">
-        <select id="voice" aria-label="Bones voice"><option value="varkos">Varkos (male)</option><option value="alba">Alba</option><option value="anna">Anna</option></select>
         <button id="gen" class="go">🗣 Make Bones read it</button>
       </div>
+      <h2 style="margin-top:6px">Bones' voice</h2>
+      <div class="row"><select id="voice" aria-label="Bones voice"></select><button id="aud">▶ Audition</button></div>
+      <p class="note" id="vNote"></p>
       <div class="status" id="sStat">First run downloads the Raven voice engine (about 30 seconds on Wi-Fi).</div>
       <label class="sl" style="grid-template-columns:auto 1fr"><input type="checkbox" id="caps" checked style="width:22px;height:22px;accent-color:var(--acc)"> Captions on video</label>
     </section>
@@ -232,9 +234,33 @@ function readLevel() {
   return Math.max(0, Math.min(1, rms * st.sens * 1.6 - 0.04));
 }
 
+// ---------- Bones voice list ----------
+const KY = 'https://huggingface.co/kyutai/tts-voices/resolve/main/';
+const VCTK = 'CSTR VCTK Corpus, CC BY 4.0 (credit needed in video descriptions)';
+const VOICES = [
+  {k: 'v_p334', n: 'US male · p334', url: KY + 'vctk/p334_023_enhanced.wav', lic: VCTK},
+  {k: 'v_p360', n: 'US male · p360', url: KY + 'vctk/p360_023_enhanced.wav', lic: VCTK},
+  {k: 'v_p311', n: 'US male · p311', url: KY + 'vctk/p311_023_enhanced.wav', lic: VCTK},
+  {k: 'v_p345', n: 'US male · p345', url: KY + 'vctk/p345_023_enhanced.wav', lic: VCTK},
+  {k: 'v_p302', n: 'Canadian male · p302', url: KY + 'vctk/p302_023_enhanced.wav', lic: VCTK},
+  {k: 'v_p316', n: 'Canadian male · p316', url: KY + 'vctk/p316_023_enhanced.wav', lic: VCTK},
+  {k: 'v_p363', n: 'Canadian male · p363', url: KY + 'vctk/p363_023_enhanced.wav', lic: VCTK},
+  {k: 'v_kyu', n: 'Kyutai default voice', url: KY + 'unmute-prod-website/default_voice.wav', lic: 'Kyutai recording, CC0 (no credit needed)'},
+  {k: 'varkos', n: 'Varkos (old)', preset: true, lic: 'Raven preset'},
+  {k: 'alba', n: 'Alba', preset: true, lic: 'Raven preset'},
+  {k: 'anna', n: 'Anna', preset: true, lic: 'Raven preset'}
+];
+const vById = Object.fromEntries(VOICES.map(v => [v.k, v]));
+let savedVoice = 'v_p334'; try { savedVoice = localStorage.getItem('bonesVoice') || savedVoice; } catch(_){}
+if (!vById[savedVoice]) savedVoice = 'v_p334';
+$('voice').innerHTML = VOICES.map(v => `<option value="${v.k}"${v.k === savedVoice ? ' selected' : ''}>${v.n}</option>`).join('');
+function voiceNote() { const v = vById[$('voice').value]; $('vNote').textContent = 'Licence: ' + v.lic + '. Your pick is remembered on this phone.'; }
+$('voice').addEventListener('change', () => { try { localStorage.setItem('bonesVoice', $('voice').value); } catch(_){} voiceNote(); });
+voiceNote();
+
 // ---------- Raven script-to-voice ----------
 const RAVEN_BASE = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
-const raven = {w: null, ready: null, voices: new Set(), job: null};
+const raven = {w: null, ready: null, voices: new Set(), job: null, clone: null};
 function ravenInit(say) {
   if (raven.ready) return raven.ready;
   if (!window.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined')
@@ -248,10 +274,10 @@ function ravenInit(say) {
       const d = ev.data || {};
       if (d.type === 'progress' && d.label) say('Loading voice engine: ' + d.label);
       else if (d.type === 'ready') w.postMessage({type: 'loadPresets', presets: ['alba','anna','varkos'].map(k => ({key: k, label: k.toUpperCase(), url: RAVEN_BASE + 'presets/' + k + '.emb'}))});
-      else if (d.type === 'voice') { raven.voices.add(d.key); if (raven.voices.size === 3) { clearTimeout(to); ok(); } }
+      else if (d.type === 'voice') { raven.voices.add(d.key); if (raven.clone && raven.clone.key === d.key) { const c = raven.clone; raven.clone = null; c.ok(); } else if (['alba','anna','varkos'].every(k => raven.voices.has(k))) { clearTimeout(to); ok(); } }
       else if (d.type === 'chunk' && raven.job) raven.job.parts.push(new Float32Array(d.samples));
       else if (d.type === 'speakDone' && raven.job) { const j = raven.job; raven.job = null; j.ok(j.parts); }
-      else if (d.type === 'error') { const err = new Error('Raven error: ' + (d.message || 'unknown')); if (raven.job) { const j = raven.job; raven.job = null; j.bad(err); } else { clearTimeout(to); bad(err); } }
+      else if (d.type === 'error') { const err = new Error('Raven error: ' + (d.message || 'unknown')); if (raven.clone) { const c = raven.clone; raven.clone = null; c.bad(err); } else if (raven.job) { const j = raven.job; raven.job = null; j.bad(err); } else { clearTimeout(to); bad(err); } }
     };
     w.postMessage({type: 'init', assetBase: '', modelsUrl: RAVEN_BASE + 'models', threads: Math.min(4, navigator.hardwareConcurrency || 4), pool: 2, spin: 1, variant: '', bench: false, soura: false, prepareCaches: false, keepCommas: true});
   });
@@ -260,7 +286,45 @@ function ravenInit(say) {
   return p;
 }
 function ravenSay(text, voice) {
-  return new Promise((ok, bad) => { raven.job = {ok, bad, parts: []}; raven.w.postMessage({type: 'speak', text, voiceKey: voice, temperature: 0.45}); });
+  return new Promise((ok, bad) => { raven.job = {ok, bad, parts: []}; raven.w.postMessage({type: 'speak', text, voiceKey: voice, temperature: 0.45, seed: 1234}); });
+}
+async function ensureVoice(key, say) {
+  const v = vById[key];
+  if (v.preset || raven.voices.has(key)) return;
+  say('Downloading voice sample…');
+  const r = await fetch(v.url, {mode: 'cors'});
+  if (!r.ok) throw new Error('Voice sample download failed (HTTP ' + r.status + ')');
+  const ab = await r.arrayBuffer();
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const dec = await new Promise((ok, bad) => new OAC(1, 1, 24000).decodeAudioData(ab, ok, bad));
+  let pcm = dec.getChannelData(0);
+  if (dec.sampleRate !== 24000) {
+    const off = new OAC(1, Math.ceil(dec.duration * 24000), 24000);
+    const s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start();
+    pcm = (await off.startRendering()).getChannelData(0);
+  }
+  const audio = new Float32Array(pcm);
+  say('Teaching Raven the new voice… (first time only, about 30–60 s)');
+  await new Promise((ok, bad) => {
+    raven.clone = {key, ok, bad};
+    raven.w.postMessage({type: 'clone', key, label: v.n, audio: audio.buffer, capSeconds: 12}, [audio.buffer]);
+  });
+}
+async function speakLines(segs, voice, say) {
+  await ravenInit(say);
+  await ensureVoice(voice, say);
+  const rate = 24000, gap = new Float32Array(Math.round(0.28 * rate));
+  const pcm = [], caps = []; let n = 0;
+  for (let i = 0; i < segs.length; i++) {
+    say(segs.length > 1 ? `Bones is reading line ${i + 1} of ${segs.length}…` : 'Bones is warming up his voice…');
+    const parts = await ravenSay(segs[i], voice);
+    const len = parts.reduce((a, p) => a + p.length, 0);
+    caps.push({text: segs[i], start: n / rate, end: (n + len) / rate});
+    pcm.push(...parts, gap); n += len + gap.length;
+  }
+  const b = ctx.createBuffer(1, n, rate); let o = 0;
+  for (const p of pcm) { b.copyToChannel(p, 0, o); o += p.length; }
+  return {b, caps};
 }
 function splitScript(txt) {
   const sents = (txt.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(Boolean);
@@ -280,23 +344,29 @@ $('gen').addEventListener('click', async () => {
   genBusy = true; $('gen').disabled = true;
   const say = m => $('sStat').textContent = m;
   try {
-    await ravenInit(say);
-    const voice = $('voice').value, rate = 24000, gap = new Float32Array(Math.round(0.28 * rate));
-    const pcm = [], caps = []; let n = 0;
-    for (let i = 0; i < segs.length; i++) {
-      say(`Bones is reading line ${i + 1} of ${segs.length}…`);
-      const parts = await ravenSay(segs[i], voice);
-      const len = parts.reduce((a, p) => a + p.length, 0);
-      caps.push({text: segs[i], start: n / rate, end: (n + len) / rate});
-      pcm.push(...parts, gap); n += len + gap.length;
-    }
-    const b = ctx.createBuffer(1, n, rate); let o = 0;
-    for (const p of pcm) { b.copyToChannel(p, 0, o); o += p.length; }
+    const voice = $('voice').value;
+    const {b, caps} = await speakLines(segs, voice, say);
     stopVoice(); voiceBuf = b; voiceEl = {label: 'Script'}; st.caps = caps;
-    $('vStat').innerHTML = `<b>Script voice (${voice})</b> · ${b.duration.toFixed(1)} s, ${segs.length} lines`;
+    $('vStat').innerHTML = `<b>Script voice (${vById[voice].n})</b> · ${b.duration.toFixed(1)} s, ${segs.length} lines`;
     say(`Done: ${b.duration.toFixed(1)} s of Bones. Tap Preview or Export below.`);
   } catch (err) { say(String(err.message || err)); }
   finally { genBusy = false; $('gen').disabled = false; }
+});
+
+$('aud').addEventListener('click', async () => {
+  if (genBusy || st.mode !== 'idle') return;
+  ensureCtx();
+  genBusy = true; $('gen').disabled = $('aud').disabled = true;
+  const say = m => $('sStat').textContent = m;
+  try {
+    const voice = $('voice').value;
+    const {b, caps} = await speakLines(["Hey, I'm Bones! Welcome back to Behind the Build. Grab your hard hat, let's see how they built it."], voice, say);
+    stopVoice(); voiceBuf = b; voiceEl = {label: 'Audition'}; st.caps = caps;
+    $('vStat').innerHTML = `<b>Audition: ${vById[voice].n}</b> · ${b.duration.toFixed(1)} s`;
+    say(`That's ${vById[voice].n}. Try another, or tap Make Bones read it.`);
+    setMode('play'); playVoice(() => { if (st.mode === 'play') setMode('idle'); });
+  } catch (err) { say(String(err.message || err)); }
+  finally { genBusy = false; $('gen').disabled = $('aud').disabled = false; }
 });
 
 // ---------- captions ----------
