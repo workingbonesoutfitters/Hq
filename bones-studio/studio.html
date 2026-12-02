@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.6.2</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.6.3</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -71,16 +71,16 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
   <div style="display:grid;gap:14px">
     <section class="panel">
       <h2>1 · Script</h2>
-      <textarea id="script" rows="7" aria-label="Script">[pic: Leaning Tower of Pisa] Hey, I'm Bones, and this is Behind the Build. Today's job site: the Leaning Tower of Pisa. Eight hundred years old, and still standing crooked.
+      <textarea id="script" rows="7" aria-label="Script">[pic: Pisa tower] Hey, I'm Bones, and this is Behind the Build. Today's job site: the Leaning Tower of Pisa. Eight hundred years old, and still standing crooked.
 
-[pic: Piazza dei Miracoli Pisa] Crews broke ground in 1173. Just five years later, only a few floors up, the whole thing started sinking on one side. The foundation was only about three meters deep, sitting on soft clay and sand. Any dirt guy would've told 'em: you've gotta dig deeper.
+[pic: Pisa tower, base] Crews broke ground in 1173. Just five years later, only a few floors up, the whole thing started sinking on one side. The foundation was only about three meters deep, sitting on soft clay and sand. Any dirt guy would've told 'em: you've gotta dig deeper.
 
-[pic: Torre di Pisa engraving] Then war broke out, and work stopped for almost a hundred years. Lucky break! That long pause let the soil firm up. When crews came back, they built the upper floors taller on the short side to try and straighten it out, so the tower actually has a slight bend. It wasn't finished until 1372.
+[pic: Pisa tower, engraving] Then war broke out, and work stopped for almost a hundred years. Lucky break! That long pause let the soil firm up. When crews came back, they built the upper floors taller on the short side to try and straighten it out, so the tower actually has a slight bend. It wasn't finished until 1372.
 
-[pic: Leaning Tower of Pisa base] By 1990 it was leaning so bad they closed it to the public. The fix? Engineers drilled under the high side and pulled out small bits of soil, a little at a time, so the tower could settle back. They straightened it out about forty-four centimeters.
+[pic: Pisa tower, restoration] By 1990 it was leaning so bad they closed it to the public. The fix? Engineers drilled under the high side and pulled out small bits of soil, a little at a time, so the tower could settle back. They straightened it out about forty-four centimeters.
 
-[pic: Pisa tower tourists] Now engineers say it's good for at least another two hundred years. If you dug this one, hit like and subscribe. And drop a comment: what should Bones build behind next? Same Bones, different job site. See you next time!</textarea>
-      <p class="note">Pisa episode, written by Claude and fact-checked. Edit anything before you export. Leave a blank line between scenes. Start a scene with [pic: what to show] and the Studio finds a free picture for it.</p>
+[pic: Pisa tower, sunset] Now engineers say it's good for at least another two hundred years. If you dug this one, hit like and subscribe. And drop a comment: what should Bones build behind next? Same Bones, different job site. See you next time!</textarea>
+      <p class="note">Pisa episode, written by Claude and fact-checked. Edit anything before you export. Leave a blank line between scenes. Start a scene with [pic: must-have words, extra words], e.g. [pic: Pisa tower, night]. Every picture's file name must contain the must-have words.</p>
       <div class="row">
         <button id="gen" class="go">🗣 Make Bones read it</button>
       </div>
@@ -202,9 +202,15 @@ renderScenes();
 // ---------- free pictures from Wikimedia Commons ----------
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const stripHtml = h => { const d = document.createElement('div'); d.innerHTML = h; return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+const SYN = {tower: ['tower', 'torre', 'campanile', 'turm'], leaning: ['leaning', 'pendente', 'schiefe'], bridge: ['bridge', 'ponte', 'pont', 'brucke'], church: ['church', 'cathedral', 'duomo', 'basilica']};
+function hintParts(hint) {
+  const [must, extra = ''] = hint.split(',');
+  const words = must.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !['the', 'and', 'of'].includes(w));
+  return {query: (must + ' ' + extra).trim(), must: words.map(w => SYN[w] || [w]), extra: extra.toLowerCase().split(/\s+/).filter(Boolean)};
+}
 async function commonsSearch(q) {
   const u = COMMONS + '?' + new URLSearchParams({action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6',
-    gsrsearch: q + ' filetype:bitmap', gsrlimit: '40', prop: 'imageinfo', iiprop: 'url|extmetadata|size|mime', iiurlwidth: '1400'});
+    gsrsearch: q + ' filetype:bitmap', gsrlimit: '50', prop: 'imageinfo', iiprop: 'url|extmetadata|size|mime', iiurlwidth: '1400'});
   const r = await fetch(u, {mode: 'cors'}); if (!r.ok) throw new Error('Commons search failed (HTTP ' + r.status + ')');
   const j = await r.json();
   return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index).map(pg => {
@@ -212,7 +218,7 @@ async function commonsSearch(q) {
     const m = ii.extmetadata || {}, lic = String((m.License && m.License.value) || '').toLowerCase();
     const free = lic.startsWith('pd') || lic === 'cc0' || /^cc-by-\d/.test(lic);   // no share-alike, no unknown licences
     if (!free || !/jpeg|png/.test(ii.mime || '') || (ii.width || 0) < 700) return null;
-    return {url: ii.thumburl || ii.url, page: ii.descriptionurl, title: pg.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
+    return {w: ii.width, h: ii.height, url: ii.thumburl || ii.url, page: ii.descriptionurl, title: pg.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
       artist: stripHtml((m.Artist && m.Artist.value) || 'Unknown').slice(0, 80), lic: stripHtml((m.LicenseShortName && m.LicenseShortName.value) || lic)};
   }).filter(Boolean);
 }
@@ -220,7 +226,20 @@ async function findPic(i, next) {
   const sc = st.scenes[i], hint = picHints()[i] || 'construction';
   $('pStat').textContent = `Finding a picture for scene ${i + 1}: "${hint}"…`;
   try {
-    if (!sc.results || sc.hint !== hint) { sc.results = await commonsSearch(hint); sc.hint = hint; sc.ri = -1; }
+    if (!sc.results || sc.hint !== hint) {
+      const hp = hintParts(hint), norm = s => s.toLowerCase().replace(/[_\-.,()]+/g, ' ');
+      // keep only pictures whose file name has every must-have word, then rank: extra words, upright shape, size
+      let pool = await commonsSearch(hp.query);
+      const keep = r => hp.must.every(alts => alts.some(a => norm(r.title).includes(a)));
+      if (pool.filter(keep).length < 6 && hp.extra.length) {   // widen: must-have words only
+        const seen = new Set(pool.map(r => r.page));
+        pool = pool.concat((await commonsSearch(hint.split(',')[0])).filter(r => !seen.has(r.page)));
+      }
+      sc.results = pool.filter(r => hp.must.every(alts => alts.some(a => norm(r.title).includes(a))))
+        .map((r, k) => ({r, s: hp.extra.filter(w => norm(r.title).includes(w)).length * 3 + (r.h >= r.w ? 2 : 0) + (r.w >= 1500 ? 1 : 0) - k * 0.02}))
+        .sort((a, b) => b.s - a.s).map(x => x.r);
+      sc.hint = hint; sc.ri = -1;
+    }
     if (!sc.results.length) { $('pStat').textContent = `No free picture found for "${hint}". Change the [pic: …] words or add your own photo.`; return; }
     const used = new Set(st.scenes.filter((s, k) => k !== i && s.credit).map(s => s.credit.page));
     let tries = 0; sc.ri = next || sc.ri < 0 ? (sc.ri + 1) % sc.results.length : sc.ri;
