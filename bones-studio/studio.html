@@ -54,7 +54,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.3-voices</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.3.1</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -238,12 +238,12 @@ function readLevel() {
 const KY = 'https://huggingface.co/kyutai/tts-voices/resolve/main/';
 const VCTK = 'CSTR VCTK Corpus, CC BY 4.0 (credit needed in video descriptions)';
 const VOICES = [
+  {k: 'v_p316', n: '★ Bones (p316)', url: KY + 'vctk/p316_023_enhanced.wav', lic: VCTK},
   {k: 'v_p334', n: 'US male · p334', url: KY + 'vctk/p334_023_enhanced.wav', lic: VCTK},
   {k: 'v_p360', n: 'US male · p360', url: KY + 'vctk/p360_023_enhanced.wav', lic: VCTK},
   {k: 'v_p311', n: 'US male · p311', url: KY + 'vctk/p311_023_enhanced.wav', lic: VCTK},
   {k: 'v_p345', n: 'US male · p345', url: KY + 'vctk/p345_023_enhanced.wav', lic: VCTK},
   {k: 'v_p302', n: 'Canadian male · p302', url: KY + 'vctk/p302_023_enhanced.wav', lic: VCTK},
-  {k: 'v_p316', n: 'Canadian male · p316', url: KY + 'vctk/p316_023_enhanced.wav', lic: VCTK},
   {k: 'v_p363', n: 'Canadian male · p363', url: KY + 'vctk/p363_023_enhanced.wav', lic: VCTK},
   {k: 'v_kyu', n: 'Kyutai default voice', url: KY + 'unmute-prod-website/default_voice.wav', lic: 'Kyutai recording, CC0 (no credit needed)'},
   {k: 'varkos', n: 'Varkos (old)', preset: true, lic: 'Raven preset'},
@@ -251,8 +251,8 @@ const VOICES = [
   {k: 'anna', n: 'Anna', preset: true, lic: 'Raven preset'}
 ];
 const vById = Object.fromEntries(VOICES.map(v => [v.k, v]));
-let savedVoice = 'v_p334'; try { savedVoice = localStorage.getItem('bonesVoice') || savedVoice; } catch(_){}
-if (!vById[savedVoice]) savedVoice = 'v_p334';
+let savedVoice = 'v_p316'; try { savedVoice = localStorage.getItem('bonesVoice') || savedVoice; } catch(_){}
+if (!vById[savedVoice]) savedVoice = 'v_p316';
 $('voice').innerHTML = VOICES.map(v => `<option value="${v.k}"${v.k === savedVoice ? ' selected' : ''}>${v.n}</option>`).join('');
 function voiceNote() { const v = vById[$('voice').value]; $('vNote').textContent = 'Licence: ' + v.lic + '. Your pick is remembered on this phone.'; }
 $('voice').addEventListener('change', () => { try { localStorage.setItem('bonesVoice', $('voice').value); } catch(_){} voiceNote(); });
