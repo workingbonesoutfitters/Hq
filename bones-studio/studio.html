@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.5</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.6</h1>
     <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -71,14 +71,16 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
   <div style="display:grid;gap:14px">
     <section class="panel">
       <h2>1 · Script</h2>
-      <textarea id="script" rows="7" aria-label="Script">Welcome back to Behind the Build. Today: the Leaning Tower of Pisa.
+      <textarea id="script" rows="7" aria-label="Script">[pic: Leaning Tower of Pisa] Hey, I'm Bones, and this is Behind the Build. Today's job site: the Leaning Tower of Pisa. Eight hundred years old, and still standing crooked.
 
-Construction started in 1173, and by the time crews reached the third floor, the tower was already sinking on one side. The ground under it was soft clay and sand, basically a bad foundation job.
+[pic: Piazza dei Miracoli Pisa] Crews broke ground in 1173. Just five years later, only a few floors up, the whole thing started sinking on one side. The foundation was only about three meters deep, sitting on soft clay and sand. Any dirt guy would've told 'em: you've gotta dig deeper.
 
-Then war stopped the work for almost a hundred years, and that pause let the soil settle, which probably kept the whole thing from falling over.
+[pic: Torre di Pisa engraving] Then war broke out, and work stopped for almost a hundred years. Lucky break! That long pause let the soil firm up. When crews came back, they built the upper floors taller on the short side to try and straighten it out, so the tower actually has a slight bend. It wasn't finished until 1372.
 
-Same Bones, different job site. See you next time.</textarea>
-      <p class="note">Sample script about Pisa — replace it with your approved script. Leave a blank line between paragraphs: each paragraph is its own scene.</p>
+[pic: Leaning Tower of Pisa base] By 1990 it was leaning so bad they closed it to the public. The fix? Engineers drilled under the high side and pulled out small bits of soil, a little at a time, so the tower could settle back. They straightened it out about forty-four centimeters.
+
+[pic: Pisa tower tourists] Now engineers say it's good for at least another two hundred years. Same Bones, different job site. See you next time!</textarea>
+      <p class="note">Pisa episode, written by Claude and fact-checked. Edit anything before you export. Leave a blank line between scenes. Start a scene with [pic: what to show] and the Studio finds a free picture for it.</p>
       <div class="row">
         <button id="gen" class="go">🗣 Make Bones read it</button>
       </div>
@@ -103,6 +105,8 @@ Same Bones, different job site. See you next time.</textarea>
     <section class="panel">
       <h2>2 · Scenes</h2>
       <input type="text" id="title" value="HOW DID THEY BUILD THE LEANING TOWER?" maxlength="80" aria-label="On-screen title">
+      <div class="row"><button id="findAll" class="go">🔎 Find pictures for me</button></div>
+      <div class="status" id="pStat">Pictures come from Wikimedia Commons: public domain, CC0 or CC BY only (all OK for monetized videos with credit).</div>
       <div id="scenes" style="display:grid;gap:10px"></div>
       <p class="note">Tap a scene to see it on the stage. Photos stay on this phone and are not uploaded.</p>
       <div class="row">
@@ -110,6 +114,9 @@ Same Bones, different job site. See you next time.</textarea>
         <button class="chip on" id="outroT">End card: on</button>
       </div>
       <input type="text" id="endLine" value="WORKING BONES MERCH ↓ LINK BELOW" maxlength="60" aria-label="End card line">
+      <h2 style="margin-top:6px">Credits for the video description</h2>
+      <textarea id="credits" rows="5" readonly aria-label="Credits"></textarea>
+      <div class="row"><button id="copyCred">📋 Copy credits</button></div>
       <label class="sl">Mouth sensitivity<input type="range" id="sens" min="1" max="20" value="8"><span id="sensV">8</span></label>
       <label class="sl">Bones size<input type="range" id="size" min="60" max="140" value="115"><span id="sizeV">115</span></label>
       <label class="sl">Left / right<input type="range" id="posx" min="-40" max="40" value="0"><span id="posxV">0</span></label>
@@ -157,7 +164,10 @@ const st = {armT:{L:0,R:0}, lastT:0, arm:{L:'armDown',R:'armDown'}, auto:true, e
 window.BonesStudio = st;
 const BGK = [['site','Job site'],['sky','Blue sky'],['print','Blueprint'],['dark','Black & gold'],['photo','Photo']];
 st.scenes = []; st.sel = 0; st.intro = true; st.outro = true;
-function paragraphs() { return $('script').value.split(/\n\s*\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean); }
+const PIC_RE = /^\s*\[pic:\s*([^\]]*)\]\s*/i;
+function rawParas() { return $('script').value.split(/\n\s*\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean); }
+function paragraphs() { return rawParas().map(s => s.replace(PIC_RE, '').trim()); }
+function picHints() { return rawParas().map(s => { const m = s.match(PIC_RE); return m ? m[1].trim() : s.replace(PIC_RE, '').split(' ').slice(0, 5).join(' '); }); }
 function renderScenes() {
   const ps = paragraphs(); if (!ps.length) ps.push('');
   const order = ['site', 'print', 'sky', 'dark'];
@@ -167,11 +177,12 @@ function renderScenes() {
     const sc = st.scenes[i];
     return `<div class="scene${i === st.sel ? ' sel' : ''}" data-i="${i}"><div class="th" style="${sc.url && sc.kind === 'photo' ? `background-image:url(${sc.url})` : `background:${({site:'linear-gradient(#f3a44a,#fde2b0 70%,#8a6a44 70%)',print:'#0f3a6b',sky:'linear-gradient(#2f7fd1,#bfe3ff 70%,#6c8f3d 70%)',dark:'radial-gradient(#3a2c10,#050505)',photo:'#222'})[sc.kind]}`}"></div><div><b>Scene ${i + 1}</b><p></p>
       <div class="row"><select data-k="${i}" aria-label="Scene ${i + 1} background">${BGK.map(([k, n]) => `<option value="${k}"${k === sc.kind ? ' selected' : ''}>${n}</option>`).join('')}</select>
-      <label class="file chip">🖼 Photo<input type="file" accept="image/*" data-p="${i}"></label></div></div></div>`;
+      <label class="file chip">🖼 Photo<input type="file" accept="image/*" data-p="${i}"></label><button class="chip" data-n="${i}" aria-label="Find another picture">↻</button></div></div></div>`;
   }).join('');
   $('scenes').querySelectorAll('.scene p').forEach((el, i) => el.textContent = ps[i].length > 60 ? ps[i].slice(0, 60) + '…' : ps[i]);
 }
 $('scenes').addEventListener('click', e => {
+  const nb = e.target.closest('[data-n]'); if (nb) { findPic(+nb.dataset.n, true); return; }
   if (e.target.closest('select,label,input')) return;
   const c = e.target.closest('.scene'); if (!c) return; st.sel = +c.dataset.i;
   $('scenes').querySelectorAll('.scene').forEach(x => x.classList.toggle('sel', x === c));
@@ -181,12 +192,62 @@ $('scenes').addEventListener('change', e => {
   if (s) { st.scenes[+s.dataset.k].kind = s.value; st.sel = +s.dataset.k; renderScenes(); }
   if (f && f.files[0]) {
     const i = +f.dataset.p, url = URL.createObjectURL(f.files[0]), im = new Image();
-    im.onload = () => { Object.assign(st.scenes[i], {photo: im, url, kind: 'photo'}); st.sel = i; renderScenes(); };
+    im.onload = () => { Object.assign(st.scenes[i], {photo: im, url, kind: 'photo', credit: null}); st.sel = i; renderScenes(); updateCredits(); };
     im.src = url;
   }
 });
 let sceneT = 0; $('script').addEventListener('input', () => { clearTimeout(sceneT); sceneT = setTimeout(renderScenes, 400); });
 renderScenes();
+
+// ---------- free pictures from Wikimedia Commons ----------
+const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+const stripHtml = h => { const d = document.createElement('div'); d.innerHTML = h; return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+async function commonsSearch(q) {
+  const u = COMMONS + '?' + new URLSearchParams({action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6',
+    gsrsearch: q + ' filetype:bitmap', gsrlimit: '40', prop: 'imageinfo', iiprop: 'url|extmetadata|size|mime', iiurlwidth: '1400'});
+  const r = await fetch(u, {mode: 'cors'}); if (!r.ok) throw new Error('Commons search failed (HTTP ' + r.status + ')');
+  const j = await r.json();
+  return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index).map(pg => {
+    const ii = pg.imageinfo && pg.imageinfo[0]; if (!ii) return null;
+    const m = ii.extmetadata || {}, lic = String((m.License && m.License.value) || '').toLowerCase();
+    const free = lic.startsWith('pd') || lic === 'cc0' || /^cc-by-\d/.test(lic);   // no share-alike, no unknown licences
+    if (!free || !/jpeg|png/.test(ii.mime || '') || (ii.width || 0) < 700) return null;
+    return {url: ii.thumburl || ii.url, page: ii.descriptionurl, title: pg.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
+      artist: stripHtml((m.Artist && m.Artist.value) || 'Unknown').slice(0, 80), lic: stripHtml((m.LicenseShortName && m.LicenseShortName.value) || lic)};
+  }).filter(Boolean);
+}
+async function findPic(i, next) {
+  const sc = st.scenes[i], hint = picHints()[i] || 'construction';
+  $('pStat').textContent = `Finding a picture for scene ${i + 1}: "${hint}"…`;
+  try {
+    if (!sc.results || sc.hint !== hint) { sc.results = await commonsSearch(hint); sc.hint = hint; sc.ri = -1; }
+    if (!sc.results.length) { $('pStat').textContent = `No free picture found for "${hint}". Change the [pic: …] words or add your own photo.`; return; }
+    const used = new Set(st.scenes.filter((s, k) => k !== i && s.credit).map(s => s.credit.page));
+    let tries = 0; sc.ri = next || sc.ri < 0 ? (sc.ri + 1) % sc.results.length : sc.ri;
+    while (used.has(sc.results[sc.ri].page) && tries++ < sc.results.length) sc.ri = (sc.ri + 1) % sc.results.length;
+    const r = sc.results[sc.ri], im = new Image(); im.crossOrigin = 'anonymous';
+    await new Promise((ok, bad) => { im.onload = ok; im.onerror = () => bad(new Error('picture would not load')); im.src = r.url; });
+    Object.assign(sc, {photo: im, url: r.url, kind: 'photo', credit: r}); st.sel = i; renderScenes(); updateCredits();
+    $('pStat').textContent = `Scene ${i + 1}: ${r.title} (${r.lic}). Tap ↻ for a different one.`;
+  } catch (err) { $('pStat').textContent = 'Picture search problem: ' + (err.message || err); }
+}
+$('findAll').addEventListener('click', async () => {
+  $('findAll').disabled = true;
+  for (let i = 0; i < st.scenes.length; i++) await findPic(i, false);
+  $('findAll').disabled = false;
+  $('pStat').textContent = 'Pictures added. Tap ↻ on any scene to swap it. Credits are filled in below.';
+});
+function updateCredits() {
+  const lines = st.scenes.map((sc, i) => sc.credit ? `Scene ${i + 1} photo: "${sc.credit.title}" by ${sc.credit.artist}, ${sc.credit.lic}, via Wikimedia Commons ${sc.credit.page}` : null).filter(Boolean);
+  const v = vById[$('voice').value];
+  if (v && /VCTK/.test(v.lic)) lines.push("Bones' voice based on the CSTR VCTK Corpus (CC BY 4.0).");
+  $('credits').value = lines.join('\n');
+}
+$('copyCred').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('credits').value); $('copyCred').textContent = '✅ Copied'; }
+  catch (_) { $('credits').select(); $('copyCred').textContent = 'Select all + Copy'; }
+  setTimeout(() => $('copyCred').textContent = '📋 Copy credits', 2000);
+});
 const tog = (id, key, label) => $(id).addEventListener('click', () => { st[key] = !st[key]; $(id).classList.toggle('on', st[key]); $(id).textContent = label + (st[key] ? 'on' : 'off'); buildProgram(); });
 tog('introT', 'intro', 'Intro sting: '); tog('outroT', 'outro', 'End card: ');
 function setArm(side, pose) { if (st.arm[side] !== pose) { st.arm[side] = pose; st.armT[side] = st.lastT || 0; } }
@@ -296,8 +357,8 @@ let savedVoice = 'v_p316'; try { savedVoice = localStorage.getItem('bonesVoice')
 if (!vById[savedVoice]) savedVoice = 'v_p316';
 $('voice').innerHTML = VOICES.map(v => `<option value="${v.k}"${v.k === savedVoice ? ' selected' : ''}>${v.n}</option>`).join('');
 function voiceNote() { const v = vById[$('voice').value]; $('vNote').textContent = 'Licence: ' + v.lic + '. Your pick is remembered on this phone.'; }
-$('voice').addEventListener('change', () => { try { localStorage.setItem('bonesVoice', $('voice').value); } catch(_){} voiceNote(); });
-voiceNote();
+$('voice').addEventListener('change', () => { try { localStorage.setItem('bonesVoice', $('voice').value); } catch(_){} voiceNote(); updateCredits(); });
+voiceNote(); updateCredits();
 
 // ---------- program: intro sting + voice + end card on one timeline ----------
 const INTRO = 2.0, OUTRO = 3.2, PR = 48000;
