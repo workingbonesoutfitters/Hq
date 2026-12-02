@@ -53,7 +53,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.1.1</h1>
     <p>Working Bones: Behind the Build. Load a voice line, Bones talks it, export a vertical video. Everything stays on this phone.</p>
   </div>
 
@@ -142,7 +142,7 @@ for (const k of ['sens','size','posx']) {
 }
 
 // ---------- audio ----------
-let ctx, analyser, buf, voiceEl, voiceSrc, recDest, liveStream, liveSrc;
+let ctx, analyser, buf, voiceEl, voiceBuf, voiceNode, recDest, liveStream, liveSrc;
 function ensureCtx() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -154,13 +154,22 @@ function ensureCtx() {
 }
 function setVoice(blob, label) {
   ensureCtx();
-  if (voiceEl) { voiceEl.pause(); try { voiceSrc.disconnect(); } catch(_){} }
-  voiceEl = new Audio(); voiceEl.playsInline = true; voiceEl.src = URL.createObjectURL(blob);
-  voiceSrc = ctx.createMediaElementSource(voiceEl);
-  voiceSrc.connect(analyser); voiceSrc.connect(ctx.destination); voiceSrc.connect(recDest);
-  voiceEl.onloadedmetadata = () => $('vStat').innerHTML = `<b>${label}</b> · ${isFinite(voiceEl.duration) ? voiceEl.duration.toFixed(1)+' s' : 'ready'}`;
-  voiceEl.onended = () => { if (st.mode === 'export') stopAll(); else if (st.mode === 'play') setMode('idle'); };
-  $('vStat').innerHTML = `<b>${label}</b> loaded`;
+  stopVoice();
+  $('vStat').innerHTML = `<b>${label}</b> · decoding…`;
+  blob.arrayBuffer().then(ab => new Promise((ok, bad) => ctx.decodeAudioData(ab, ok, bad))).then(b => {
+    voiceBuf = b; voiceEl = {label};
+    $('vStat').innerHTML = `<b>${label}</b> · ${b.duration.toFixed(1)} s`;
+  }).catch(err => { voiceBuf = null; voiceEl = null; $('vStat').textContent = 'Could not read that audio (' + (err && err.name || 'error') + '). Try an .m4a, .mp3 or .wav.'; });
+}
+function playVoice(onEnd) {
+  stopVoice();
+  const n = ctx.createBufferSource(); n.buffer = voiceBuf;
+  n.connect(analyser); n.connect(ctx.destination); n.connect(recDest);
+  n.onended = () => { if (voiceNode === n) { voiceNode = null; onEnd && onEnd(); } };
+  voiceNode = n; n.start();
+}
+function stopVoice() {
+  if (voiceNode) { const n = voiceNode; voiceNode = null; try { n.stop(); } catch(_){} try { n.disconnect(); } catch(_){} }
 }
 $('fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) setVoice(f, f.name); });
 
@@ -214,8 +223,8 @@ function setMode(m) {
 }
 $('play').addEventListener('click', () => {
   ensureCtx();
-  if (!voiceEl) { $('xStat').textContent = 'Load or record a voice clip first.'; return; }
-  voiceEl.currentTime = 0; voiceEl.play().then(() => setMode('play')).catch(e => $('xStat').textContent = 'Playback blocked: ' + e.name);
+  if (!voiceBuf) { $('xStat').textContent = 'Load or record a voice clip first.'; return; }
+  setMode('play'); playVoice(() => { if (st.mode === 'play') setMode('idle'); });
 });
 $('stop').addEventListener('click', () => stopAll());
 
@@ -226,7 +235,7 @@ function pickType() {
 }
 $('exp').addEventListener('click', async () => {
   ensureCtx();
-  if (!voiceEl && !liveStream) { $('xStat').textContent = 'Load a voice clip or turn on Talk live first.'; return; }
+  if (!voiceBuf && !liveStream) { $('xStat').textContent = 'Load a voice clip or turn on Talk live first.'; return; }
   if (!cv.captureStream || !window.MediaRecorder) { $('xStat').textContent = 'This browser cannot record the stage. Use Safari on iOS 15 or newer.'; return; }
   const vs = cv.captureStream(30);
   const tracks = [...vs.getVideoTracks()];
@@ -243,14 +252,13 @@ $('exp').addEventListener('click', async () => {
   $('out').style.display = 'none'; $('save').style.display = 'none';
   if (liveStream) { $('xStat').textContent = 'Recording live… tap Stop when done.'; }
   else {
-    voiceEl.currentTime = 0;
-    setTimeout(() => voiceEl.play().catch(e => { $('xStat').textContent = 'Playback blocked: ' + e.name; stopAll(); }), 400);
-    $('xStat').textContent = 'Recording… this takes as long as the clip.';
+    setTimeout(() => { if (st.mode === 'export') playVoice(() => { if (st.mode === 'export') setTimeout(stopAll, 600); }); }, 400);
+    $('xStat').textContent = `Recording… about ${Math.ceil(voiceBuf.duration + 1)} s.`;
   }
 });
 function stopAll() {
-  if (voiceEl) voiceEl.pause();
-  if (st.mode === 'export' && vidRec && vidRec.state !== 'inactive') setTimeout(() => vidRec.stop(), 500);
+  stopVoice();
+  if (st.mode === 'export' && vidRec && vidRec.state !== 'inactive') setTimeout(() => vidRec.stop(), 300);
   setMode('idle');
 }
 function finishExport() {
