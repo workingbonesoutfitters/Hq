@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.7</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.7.1</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -71,25 +71,26 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
   <div style="display:grid;gap:14px">
     <section class="panel">
       <h2>1 · Script</h2>
-      <textarea id="script" rows="7" aria-label="Script">[shot: wide][pic: Leaning Tower of Pisa][big: SHOULD'VE FALLEN] More than fourteen thousand tons of stone, on soft ground. It leaned before it was even finished.
+      <textarea id="script" rows="7" aria-label="Script">[shot: wide][pic: Leaning Tower of Pisa][big: SHOULD'VE FALLEN] This tower should've fallen down eight hundred years ago. Over fourteen thousand tons of stone, on soft ground.
 
 [sting][shot: waist][bones: enter][gesture: explain] I'm Bones. Somebody's got some explaining to do.
 
 [shot: diagram][diagram: foundation] Eleven seventy-three: a stone tower on a shallow foundation.
 [diagram: soil][duck] Under it? Soft, squishy clay.
-[shot: close][gesture: surprised] Any dirt guy would've stopped the job right there.
+[shot: close][gesture: surprised][pause] Any dirt guy would've stopped the job right there.
 
 [shot: diagram][diagram: settle][sfx: creak] Three floors up, one side starts sinking.
 [shot: waist][gesture: point][pause] But here's the crazy part.
-[shot: diagram][diagram: war] Work stops for almost a century, most likely because of Pisa's wars. The clay firms up. That break probably saved it.
-[diagram: floors][sfx: thud] The next crews build new floors taller on the low side. Now it doesn't just lean. It bends.
+[shot: diagram][diagram: war] Work stops for almost a century, most likely because of Pisa's wars. The clay firms up.
+[shot: close][gesture: laugh] That break probably saved it.
+[shot: diagram][diagram: floors][sfx: thud] The next crews build new floors taller on the low side. Now it doesn't just lean. It bends.
 
 [shot: full][pic: Leaning Tower of Pisa, night][big: 5.5° LEAN][sfx: crack] By nineteen ninety: five and a half degrees. They shut it down.
 [shot: close][gesture: both] The fix? Make the other side sink.
 [shot: diagram][diagram: extract][sfx: drill] Pull soil from under the high side, a little at a time.
 [diagram: compare][sfx: ding] About forty centimeters straighter.
 
-[shot: waist][bg: site][verdict: Wouldn't pass inspection] Foreman's verdict? Wouldn't pass inspection. Still standing anyway.
+[shot: waist][bg: site][pause][verdict: 2 out of 10] Foreman's verdict? Two out of ten. Lucky the war showed up.
 [shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
       <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [diagram: name] [gesture: point/explain/both/surprised/laugh/wink] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding] [sting] [pause] [bones: enter/exit] [duck]. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
@@ -1031,9 +1032,9 @@ function drawDiagram(name, lt, S) {
       for (let d = 0; d < 3; d++) {
         const len = clamp01((lt - .2 - d * .15) / .8), x0 = TX - 380 - d * 46, y0 = GROUND - 4, x1 = TX - 150 + d * 30, y1 = GROUND + 96 + d * 28;
         const xe = x0 + (x1 - x0) * len, ye = y0 + (y1 - y0) * len;
-        g.save(); g.lineCap = 'round'; g.strokeStyle = '#cfcfcf'; g.lineWidth = 14; g.beginPath(); g.moveTo(x0, y0); g.lineTo(xe, ye); g.stroke();
-        g.strokeStyle = '#555'; g.lineWidth = 4; g.setLineDash([8, 10]); g.lineDashOffset = -lt * 60; g.beginPath(); g.moveTo(x0, y0); g.lineTo(xe, ye); g.stroke(); g.restore();
-        if (len >= 1) for (let p = 0; p < 4; p++) { const q = (lt * .8 + p / 4 + d * .13) % 1; g.fillStyle = '#8796a6'; g.beginPath(); g.arc(x1 + (x0 - x1) * q, y1 + (y0 - y1) * q - 14, 9, 0, Math.PI * 2); g.fill(); }
+        g.save(); g.lineCap = 'round'; g.strokeStyle = '#e6e6e6'; g.lineWidth = 26; g.beginPath(); g.moveTo(x0, y0); g.lineTo(xe, ye); g.stroke();
+        g.strokeStyle = '#444'; g.lineWidth = 8; g.setLineDash([12, 12]); g.lineDashOffset = -lt * 80; g.beginPath(); g.moveTo(x0, y0); g.lineTo(xe, ye); g.stroke(); g.restore();
+        if (len >= 1) for (let p = 0; p < 4; p++) { const q = (lt * .8 + p / 4 + d * .13) % 1; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x1 + (x0 - x1) * q, y1 + (y0 - y1) * q - 22, 13, 0, Math.PI * 2); g.fill(); }
       }
       tower(TX + 40, GROUND, 8, (5.5 - .5 * k) * EX, {bend: .6, scale: .8}); tag('1999–2001 · THE FIX'); note();
       dLabel('PULL SOIL OUT', 50, 420, a2, {size: 42}); dLabel('FROM UNDER THE', 50, 474, a2, {size: 42}); dLabel('HIGH SIDE', 50, 528, a2, {size: 42, color: '#FF6A00'});
