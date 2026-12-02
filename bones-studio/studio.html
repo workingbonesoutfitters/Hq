@@ -60,8 +60,8 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.6.4</h1>
-    <p>Working Bones: Behind the Build. Paste a script, Bones reads it in his Raven voice with captions, export a vertical Short. Everything runs on this phone.</p>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.7</h1>
+    <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
   <div>
@@ -71,16 +71,29 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
   <div style="display:grid;gap:14px">
     <section class="panel">
       <h2>1 · Script</h2>
-      <textarea id="script" rows="7" aria-label="Script">[pic: Pisa tower] Hey, I'm Bones, and this is Behind the Build. Today's job site: the Leaning Tower of Pisa. Eight hundred years old, and still standing crooked.
+      <textarea id="script" rows="7" aria-label="Script">[shot: wide][pic: Leaning Tower of Pisa][big: SHOULD'VE FALLEN] More than fourteen thousand tons of stone, on soft ground. It leaned before it was even finished.
 
-[pic: Leaning Tower of Pisa, cathedral] Crews broke ground in 1173. Just five years later, only a few floors up, the whole thing started sinking on one side. The foundation was only about three meters deep, sitting on soft clay and sand. Any dirt guy would've told 'em: you've gotta dig deeper.
+[sting][shot: waist][bones: enter][gesture: explain] I'm Bones. Somebody's got some explaining to do.
 
-[pic: Pisa tower, engraving] Then war broke out, and work stopped for almost a hundred years. Lucky break! That long pause let the soil firm up. When crews came back, they built the upper floors taller on the short side to try and straighten it out, so the tower actually has a slight bend. It wasn't finished until 1372.
+[shot: diagram][diagram: foundation] Eleven seventy-three: a stone tower on a shallow foundation.
+[diagram: soil][duck] Under it? Soft, squishy clay.
+[shot: close][gesture: surprised] Any dirt guy would've stopped the job right there.
 
-[pic: Leaning Tower of Pisa, detail] By 1990 it was leaning so bad they closed it to the public. The fix? Engineers drilled under the high side and pulled out small bits of soil, a little at a time, so the tower could settle back. They straightened it out about forty-four centimeters.
+[shot: diagram][diagram: settle][sfx: creak] Three floors up, one side starts sinking.
+[shot: waist][gesture: point][pause] But here's the crazy part.
+[shot: diagram][diagram: war] Work stops for almost a century, most likely because of Pisa's wars. The clay firms up. That break probably saved it.
+[diagram: floors][sfx: thud] The next crews build new floors taller on the low side. Now it doesn't just lean. It bends.
 
-[pic: Pisa tower, sunset] Now engineers say it's good for at least another two hundred years. If you dug this one, hit like and subscribe. And drop a comment: what should Bones build behind next? Same Bones, different job site. See you next time!</textarea>
-      <p class="note">Pisa episode, written by Claude and fact-checked. Edit anything before you export. Leave a blank line between scenes. Start a scene with [pic: must-have words, extra words], e.g. [pic: Pisa tower, night]. Every picture's file name must contain the must-have words.</p>
+[shot: full][pic: Leaning Tower of Pisa, night][big: 5.5° LEAN][sfx: crack] By nineteen ninety: five and a half degrees. They shut it down.
+[shot: close][gesture: both] The fix? Make the other side sink.
+[shot: diagram][diagram: extract][sfx: drill] Pull soil from under the high side, a little at a time.
+[diagram: compare][sfx: ding] About forty centimeters straighter.
+
+[shot: waist][bg: site][verdict: Wouldn't pass inspection] Foreman's verdict? Wouldn't pass inspection. Still standing anyway.
+[shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
+      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [diagram: name] [gesture: point/explain/both/surprised/laugh/wink] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding] [sting] [pause] [bones: enter/exit] [duck]. Autosaved on this phone.</p>
+      <div class="status" id="cueStat"></div>
+      <div class="row"><button class="chip" id="resetScript">↺ Load the Pisa benchmark script</button></div>
       <div class="row">
         <button id="gen" class="go">🗣 Make Bones read it</button>
       </div>
@@ -103,23 +116,25 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
     </section>
 
     <section class="panel">
-      <h2>2 · Scenes</h2>
-      <input type="text" id="title" value="HOW DID THEY BUILD THE LEANING TOWER?" maxlength="80" aria-label="On-screen title">
+      <h2>2 · Pictures, music &amp; ending</h2>
       <div class="row"><button id="findAll" class="go">🔎 Find pictures for me</button></div>
       <div class="status" id="pStat">Pictures come from Wikimedia Commons: public domain, CC0 or CC BY only (all OK for monetized videos with credit).</div>
       <div id="scenes" style="display:grid;gap:10px"></div>
-      <p class="note">Tap a scene to see it on the stage. Photos stay on this phone and are not uploaded.</p>
+      <p class="note">Each [pic: …] cue gets a slot here. Tap a slot to see it on the stage, ↻ to swap it, or use your own photo.</p>
       <div class="row">
-        <button class="chip on" id="introT">Intro sting: on</button>
+        <button class="chip on" id="musicT">Music: on</button>
         <button class="chip on" id="outroT">End card: on</button>
       </div>
-      <input type="text" id="endLine" value="WORKING BONES MERCH ↓ LINK BELOW" maxlength="60" aria-label="End card line">
+      <input type="text" id="endLine" value="WORKING BONES MERCH ↓ LINK BELOW" maxlength="60" aria-label="End card small line">
+      <h2 style="margin-top:6px">Cover frame (thumbnail)</h2>
+      <input type="text" id="title" value="SHOULD'VE FALLEN" maxlength="40" aria-label="Cover text">
+      <div class="row"><button id="cover">🖼 Save cover frame</button></div>
       <h2 style="margin-top:6px">Credits for the video description</h2>
       <textarea id="credits" rows="5" readonly aria-label="Credits"></textarea>
       <div class="row"><button id="copyCred">📋 Copy credits</button></div>
+      <h2 style="margin-top:6px">Quality check</h2>
+      <textarea id="qc" rows="9" readonly aria-label="Quality check"></textarea>
       <label class="sl">Mouth sensitivity<input type="range" id="sens" min="1" max="20" value="8"><span id="sensV">8</span></label>
-      <label class="sl">Bones size<input type="range" id="size" min="60" max="140" value="115"><span id="sizeV">115</span></label>
-      <label class="sl">Left / right<input type="range" id="posx" min="-40" max="40" value="0"><span id="posxV">0</span></label>
     </section>
 
     <section class="panel">
@@ -127,7 +142,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
       <div class="row" data-arm="L"><span class="status" style="width:5.5em">Left arm</span><button class="chip sel" data-pose="armDown">Down</button><button class="chip" data-pose="armPoint">Point</button><button class="chip" data-pose="armExplain">Explain</button></div>
       <div class="row" data-arm="R"><span class="status" style="width:5.5em">Right arm</span><button class="chip sel" data-pose="armDown">Down</button><button class="chip" data-pose="armPoint">Point</button><button class="chip" data-pose="armExplain">Explain</button></div>
       <div class="row"><button class="chip on" id="auto">Auto gestures: on</button><button class="chip" id="wink">😉 Wink</button><button class="chip" id="surp">😮 Surprised</button></div>
-      <p class="note">With Auto gestures on, Bones picks his own moves while he talks.</p>
+      <p class="note">During playback the script's [gesture] cues lead; between them, Auto gestures keeps him moving.</p>
     </section>
 
     <section class="panel">
@@ -163,40 +178,85 @@ fetch(RIG_URL, {mode: 'cors'}).then(r => { if (!r.ok) throw new Error('HTTP ' + 
 const st = {armT:{L:0,R:0}, lastT:0, arm:{L:'armDown',R:'armDown'}, auto:true, expr:'normal', winkUntil:0, mouth:'closed', mouthT:0, gestT:0, bg:'site', photo:null, sens:8, size:115, posx:0, open:0, level:0, mode:'idle'};
 window.BonesStudio = st;
 const BGK = [['site','Job site'],['sky','Blue sky'],['print','Blueprint'],['dark','Black & gold'],['photo','Photo']];
-st.scenes = []; st.sel = 0; st.intro = true; st.outro = true;
-const PIC_RE = /^\s*\[pic:\s*([^\]]*)\]\s*/i;
-function rawParas() { return $('script').value.split(/\n\s*\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean); }
-function paragraphs() { return rawParas().map(s => s.replace(PIC_RE, '').trim()); }
-function picHints() { return rawParas().map(s => { const m = s.match(PIC_RE); return m ? m[1].trim() : s.replace(PIC_RE, '').split(' ').slice(0, 5).join(' '); }); }
+st.scenes = []; st.sel = 0; st.music = true; st.outro = true; st.timeline = null;
+
+// ---------- cue script: the approved script drives shots, diagrams, gestures, sounds ----------
+const CUE_RE = /\[\s*([a-z-]+)\s*(?::\s*([^\]]*))?\]/gi;
+const SHOTS = ['wide', 'full', 'waist', 'close', 'diagram'];
+const GESTURES = {point: {L: 'armDown', R: 'armPoint'}, explain: {L: 'armDown', R: 'armExplain'}, both: {L: 'armExplain', R: 'armExplain'},
+  down: {L: 'armDown', R: 'armDown'}, surprised: {L: 'armExplain', R: 'armExplain', face: 'o'}, laugh: {L: 'armDown', R: 'armExplain', face: 'wide'},
+  wink: {L: 'armDown', R: 'armPoint', face: 'wink'}};
+const GESTURE_FALLBACK = {shrug: 'both', 'hands-hips': 'both', crossed: 'down', thumbs: 'point'};   // until the new parts kit exists
+const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp'];
+const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare'];
+const CUE_NAMES = {shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
+function parseScript(txt) {
+  const beats = [], errs = [], pics = []; let pending = [], last = 0, m;
+  const flush = s => { for (const sent of splitScript(s)) { beats.push({text: sent, cues: pending}); pending = []; } };
+  CUE_RE.lastIndex = 0;
+  while ((m = CUE_RE.exec(txt))) {
+    const before = txt.slice(last, m.index).trim(); if (before) flush(before);
+    last = CUE_RE.lastIndex;
+    const name = m[1].toLowerCase(); let val = (m[2] || '').trim();
+    if (!CUE_NAMES[name]) { errs.push(`Unknown cue [${m[1]}], ignored.`); continue; }
+    const lv = val.toLowerCase();
+    if (name === 'shot') { if (!SHOTS.includes(lv)) { errs.push(`[shot: ${val}] isn't a shot (${SHOTS.join(', ')}); using full.`); val = 'full'; } else val = lv; }
+    if (name === 'diagram') { if (!DIAGRAMS.includes(lv)) { errs.push(`[diagram: ${val}] doesn't exist yet, ignored.`); continue; } val = lv; }
+    if (name === 'sfx') { if (!SFX.includes(lv)) { errs.push(`[sfx: ${val}] isn't a sound (${SFX.join(', ')}), ignored.`); continue; } val = lv; }
+    if (name === 'bg') { if (!['site', 'sky', 'print', 'dark'].includes(lv)) { errs.push(`[bg: ${val}] unknown; using site.`); val = 'site'; } else val = lv; }
+    if (name === 'gesture') {
+      if (!GESTURES[lv]) { const fb = GESTURE_FALLBACK[lv]; if (fb) { errs.push(`[gesture: ${val}] needs new puppet art; using "${fb}" for now.`); val = fb; } else { errs.push(`[gesture: ${val}] unknown, ignored.`); continue; } }
+      else val = lv;
+    }
+    if (name === 'bones' && !['enter', 'exit'].includes(lv)) { errs.push(`[bones: ${val}]: use enter or exit.`); continue; }
+    if (name === 'bones') val = lv;
+    if ((name === 'big' || name === 'verdict') && !val) { errs.push(`[${name}:] needs text.`); continue; }
+    if (name === 'pic') { if (!val) { errs.push('[pic:] needs words.'); continue; } pics.push(val); val = pics.length - 1; }
+    pending.push({name, val});
+  }
+  const rest = txt.slice(last).trim(); if (rest) flush(rest);
+  if (pending.length) errs.push('Cues at the very end have no line after them, ignored.');
+  return {beats, errs, pics};
+}
+function picHints() { return parseScript($('script').value).pics; }
 function renderScenes() {
-  const ps = paragraphs(); if (!ps.length) ps.push('');
-  const order = ['site', 'print', 'sky', 'dark'];
-  while (st.scenes.length < ps.length) st.scenes.push({kind: order[st.scenes.length % 4], photo: null, url: ''});
-  st.scenes.length = ps.length; if (st.sel >= ps.length) st.sel = 0;
-  $('scenes').innerHTML = ps.map((txt, i) => {
-    const sc = st.scenes[i];
-    return `<div class="scene${i === st.sel ? ' sel' : ''}" data-i="${i}"><div class="th" style="${sc.url && sc.kind === 'photo' ? `background-image:url(${sc.url})` : `background:${({site:'linear-gradient(#f3a44a,#fde2b0 70%,#8a6a44 70%)',print:'#0f3a6b',sky:'linear-gradient(#2f7fd1,#bfe3ff 70%,#6c8f3d 70%)',dark:'radial-gradient(#3a2c10,#050505)',photo:'#222'})[sc.kind]}`}"></div><div><b>Scene ${i + 1}</b><p></p>
-      <div class="row"><select data-k="${i}" aria-label="Scene ${i + 1} background">${BGK.map(([k, n]) => `<option value="${k}"${k === sc.kind ? ' selected' : ''}>${n}</option>`).join('')}</select>
-      <label class="file chip">🖼 Photo<input type="file" accept="image/*" data-p="${i}"></label><button class="chip" data-n="${i}" aria-label="Find another picture">↻</button></div></div></div>`;
-  }).join('');
-  $('scenes').querySelectorAll('.scene p').forEach((el, i) => el.textContent = ps[i].length > 60 ? ps[i].slice(0, 60) + '…' : ps[i]);
+  const P = parseScript($('script').value), hs = P.pics;
+  $('cueStat').textContent = P.errs.length ? '⚠️ ' + P.errs.join(' ') : `✅ Script OK: ${P.beats.length} lines, ${hs.length} pictures.`;
+  while (st.scenes.length < hs.length) st.scenes.push({kind: 'photo', photo: null, url: ''});
+  st.scenes.length = hs.length; if (st.sel >= hs.length) st.sel = 0;
+  $('scenes').innerHTML = hs.map((h, i) => { const sc = st.scenes[i];
+    return `<div class="scene${i === st.sel ? ' sel' : ''}" data-i="${i}"><div class="th" style="${sc.url ? `background-image:url(${sc.url})` : 'background:#222'}"></div><div><b>Picture ${i + 1}</b><p></p>
+      <div class="row"><label class="file chip">🖼 My photo<input type="file" accept="image/*" data-p="${i}"></label><button class="chip" data-n="${i}" aria-label="Find another picture">↻</button></div></div></div>`; }).join('');
+  $('scenes').querySelectorAll('.scene p').forEach((el, i) => el.textContent = hs[i]);
+  st.preview = null; if (typeof updateQC === 'function') updateQC();
 }
 $('scenes').addEventListener('click', e => {
   const nb = e.target.closest('[data-n]'); if (nb) { findPic(+nb.dataset.n, true); return; }
-  if (e.target.closest('select,label,input')) return;
-  const c = e.target.closest('.scene'); if (!c) return; st.sel = +c.dataset.i;
+  if (e.target.closest('label,input')) return;
+  const c = e.target.closest('.scene'); if (!c) return; st.sel = +c.dataset.i; st.showSel = true;
   $('scenes').querySelectorAll('.scene').forEach(x => x.classList.toggle('sel', x === c));
 });
 $('scenes').addEventListener('change', e => {
-  const s = e.target.closest('select'), f = e.target.closest('input[type=file]');
-  if (s) { st.scenes[+s.dataset.k].kind = s.value; st.sel = +s.dataset.k; renderScenes(); }
+  const f = e.target.closest('input[type=file]');
   if (f && f.files[0]) {
     const i = +f.dataset.p, url = URL.createObjectURL(f.files[0]), im = new Image();
-    im.onload = () => { Object.assign(st.scenes[i], {photo: im, url, kind: 'photo', credit: null}); st.sel = i; renderScenes(); updateCredits(); };
+    im.onload = () => { Object.assign(st.scenes[i], {photo: im, url, kind: 'photo', credit: null}); st.sel = i; st.showSel = true; renderScenes(); updateCredits(); };
     im.src = url;
   }
 });
-let sceneT = 0; $('script').addEventListener('input', () => { clearTimeout(sceneT); sceneT = setTimeout(renderScenes, 400); });
+// the script is the episode file: autosave it on this phone, keep the last 5 versions
+const SKEY = 'bonesEpisodeScript';
+try { const s = localStorage.getItem(SKEY); if (s) $('script').value = s; } catch (_) {}
+let sceneT = 0, saveT = 0;
+$('script').addEventListener('input', () => {
+  clearTimeout(sceneT); sceneT = setTimeout(renderScenes, 400);
+  clearTimeout(saveT); saveT = setTimeout(() => { try {
+    localStorage.setItem(SKEY, $('script').value);
+    const h = JSON.parse(localStorage.getItem(SKEY + '.history') || '[]'); h.unshift({t: Date.now(), s: $('script').value});
+    localStorage.setItem(SKEY + '.history', JSON.stringify(h.slice(0, 5)));
+  } catch (_) {} }, 1500);
+});
+$('resetScript').addEventListener('click', () => { $('script').value = $('script').defaultValue; try { localStorage.removeItem(SKEY); } catch (_) {} renderScenes(); });
 renderScenes();
 
 // ---------- free pictures from Wikimedia Commons ----------
@@ -223,8 +283,8 @@ async function commonsSearch(q) {
   }).filter(Boolean);
 }
 async function findPic(i, next) {
-  const sc = st.scenes[i], hint = picHints()[i] || 'construction';
-  $('pStat').textContent = `Finding a picture for scene ${i + 1}: "${hint}"…`;
+  const sc = st.scenes[i], hint = picHints()[i] || 'construction'; if (!sc) return;
+  $('pStat').textContent = `Finding picture ${i + 1}: "${hint}"…`;
   try {
     if (!sc.results || sc.hint !== hint) {
       const hp = hintParts(hint), norm = s => s.toLowerCase().replace(/[_\-.,()]+/g, ' ');
@@ -247,17 +307,17 @@ async function findPic(i, next) {
     const r = sc.results[sc.ri], im = new Image(); im.crossOrigin = 'anonymous';
     await new Promise((ok, bad) => { im.onload = ok; im.onerror = () => bad(new Error('picture would not load')); im.src = r.url; });
     Object.assign(sc, {photo: im, url: r.url, kind: 'photo', credit: r}); st.sel = i; renderScenes(); updateCredits();
-    $('pStat').textContent = `Scene ${i + 1}: ${r.title} (${r.lic}). Tap ↻ for a different one.`;
+    $('pStat').textContent = `Picture ${i + 1}: ${r.title} (${r.lic}). Tap ↻ for a different one.`;
   } catch (err) { $('pStat').textContent = 'Picture search problem: ' + (err.message || err); }
 }
 $('findAll').addEventListener('click', async () => {
   $('findAll').disabled = true;
   for (let i = 0; i < st.scenes.length; i++) await findPic(i, false);
   $('findAll').disabled = false;
-  $('pStat').textContent = 'Pictures added. Tap ↻ on any scene to swap it. Credits are filled in below.';
+  $('pStat').textContent = 'Pictures added. Tap ↻ on any slot to swap it. Credits are filled in below.'; updateQC();
 });
 function updateCredits() {
-  const lines = st.scenes.map((sc, i) => sc.credit ? `Scene ${i + 1} photo: "${sc.credit.title}" by ${sc.credit.artist}, ${sc.credit.lic}, via Wikimedia Commons ${sc.credit.page}` : null).filter(Boolean);
+  const lines = st.scenes.map((sc, i) => sc.credit ? `Picture ${i + 1}: "${sc.credit.title}" by ${sc.credit.artist}, ${sc.credit.lic}, via Wikimedia Commons ${sc.credit.page}` : null).filter(Boolean);
   const v = vById[$('voice').value];
   if (v && /VCTK/.test(v.lic)) lines.push("Bones' voice based on the CSTR VCTK Corpus (CC BY 4.0).");
   $('credits').value = lines.join('\n');
@@ -268,7 +328,7 @@ $('copyCred').addEventListener('click', async () => {
   setTimeout(() => $('copyCred').textContent = '📋 Copy credits', 2000);
 });
 const tog = (id, key, label) => $(id).addEventListener('click', () => { st[key] = !st[key]; $(id).classList.toggle('on', st[key]); $(id).textContent = label + (st[key] ? 'on' : 'off'); buildProgram(); });
-tog('introT', 'intro', 'Intro sting: '); tog('outroT', 'outro', 'End card: ');
+tog('musicT', 'music', 'Music: '); tog('outroT', 'outro', 'End card: ');
 function setArm(side, pose) { if (st.arm[side] !== pose) { st.arm[side] = pose; st.armT[side] = st.lastT || 0; } }
 function syncArms() { document.querySelectorAll('[data-arm]').forEach(r => r.querySelectorAll('[data-pose]').forEach(b => b.classList.toggle('sel', b.dataset.pose === st.arm[r.dataset.arm]))); }
 document.querySelectorAll('[data-arm]').forEach(r => r.addEventListener('click', e => {
@@ -277,7 +337,7 @@ document.querySelectorAll('[data-arm]').forEach(r => r.addEventListener('click',
 $('auto').addEventListener('click', () => { st.auto = !st.auto; $('auto').classList.toggle('on', st.auto); $('auto').textContent = 'Auto gestures: ' + (st.auto ? 'on' : 'off'); });
 $('wink').addEventListener('click', () => { st.winkUntil = performance.now() + 700; });
 $('surp').addEventListener('click', () => { st.expr = st.expr === 'o' ? 'normal' : 'o'; $('surp').classList.toggle('on', st.expr === 'o'); });
-for (const k of ['sens','size','posx']) {
+for (const k of ['sens']) {
   $(k).addEventListener('input', () => { st[k] = +$(k).value; $(k+'V').textContent = $(k).value; });
 }
 
@@ -297,7 +357,7 @@ function setVoice(blob, label) {
   stopVoice();
   $('vStat').innerHTML = `<b>${label}</b> · decoding…`;
   blob.arrayBuffer().then(ab => new Promise((ok, bad) => ctx.decodeAudioData(ab, ok, bad))).then(b => {
-    voiceBuf = b; voiceEl = {label}; st.caps = null; buildProgram();
+    voiceBuf = b; voiceEl = {label}; st.caps = null; st.timeline = null; buildProgram();
     $('vStat').innerHTML = `<b>${label}</b> · ${b.duration.toFixed(1)} s`;
   }).catch(err => { voiceBuf = null; voiceEl = null; $('vStat').textContent = 'Could not read that audio (' + (err && err.name || 'error') + '). Try an .m4a, .mp3 or .wav.'; });
 }
@@ -379,35 +439,112 @@ function voiceNote() { const v = vById[$('voice').value]; $('vNote').textContent
 $('voice').addEventListener('change', () => { try { localStorage.setItem('bonesVoice', $('voice').value); } catch(_){} voiceNote(); updateCredits(); });
 voiceNote(); updateCredits();
 
-// ---------- program: intro sting + voice + end card on one timeline ----------
-const INTRO = 2.0, OUTRO = 3.2, PR = 48000;
+// ---------- program: voice + cue sound effects + music bed + end card on one timeline ----------
+const OUTRO = 2.6, PR = 48000, LEAD_IN = 0.25;
 st.prog = null; let progBuildN = 0;
+let noiseBuf = null;
+function noise(off) {
+  if (!noiseBuf || noiseBuf.sampleRate !== off.sampleRate) { noiseBuf = off.createBuffer(1, off.sampleRate, off.sampleRate); const d = noiseBuf.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; } }
+  const n = off.createBufferSource(); n.buffer = noiseBuf; return n;
+}
+function env(off, out, t, peak, attack, decay) { const gn = off.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(peak, t + attack); gn.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay); gn.connect(out); return gn; }
+function sfx(off, out, name, t) {
+  if (name === 'thud' || name === 'stamp') {
+    const o = off.createOscillator(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + .3); o.connect(env(off, out, t, .8, .005, .4)); o.start(t); o.stop(t + .5);
+    const n = noise(off), lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = name === 'stamp' ? 3000 : 900; n.connect(lp); lp.connect(env(off, out, t, .5, .002, .08)); n.start(t); n.stop(t + .12);
+  } else if (name === 'creak') {
+    const o = off.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.linearRampToValueAtTime(140, t + .35); o.frequency.linearRampToValueAtTime(88, t + .8);
+    const bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 850; bp.Q.value = 6; o.connect(bp); bp.connect(env(off, out, t, .35, .08, .8)); o.start(t); o.stop(t + 1);
+  } else if (name === 'drill') {
+    const o = off.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 96; const am = off.createGain(); am.gain.value = .5;
+    const lfo = off.createOscillator(); lfo.frequency.value = 28; const lg = off.createGain(); lg.gain.value = .5; lfo.connect(lg); lg.connect(am.gain);
+    const bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 1.5; o.connect(bp); bp.connect(am);
+    const gn = off.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(.22, t + .1); gn.gain.setValueAtTime(.22, t + 1.1); gn.gain.linearRampToValueAtTime(0.0001, t + 1.4);
+    am.connect(gn); gn.connect(out); o.start(t); lfo.start(t); o.stop(t + 1.5); lfo.stop(t + 1.5);
+  } else if (name === 'crack') {
+    const n = noise(off), hp = off.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200; n.connect(hp); hp.connect(env(off, out, t, .6, .002, .18)); n.start(t); n.stop(t + .25);
+    sfx(off, out, 'thud', t + .03);
+  } else if (name === 'ding') {
+    for (const [f, a] of [[1320, .22], [2640, .07]]) { const o = off.createOscillator(); o.frequency.value = f; o.connect(env(off, out, t, a, .005, 1.1)); o.start(t); o.stop(t + 1.2); }
+  } else if (name === 'whoosh') {
+    const n = noise(off), bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(250, t); bp.frequency.exponentialRampToValueAtTime(3500, t + .5);
+    const gn = off.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.3, t + .35); gn.gain.linearRampToValueAtTime(0, t + .6);
+    n.connect(bp); bp.connect(gn); gn.connect(out); n.start(t); n.stop(t + .65);
+  }
+}
+// light, original job-site groove: kick, hat, bass, soft pad. Ducks under Bones' voice.
+function addMusic(off, out, total, voiceAt) {
+  const bus = off.createGain(); bus.connect(out);
+  const vd = voiceBuf.getChannelData(0), vsr = voiceBuf.sampleRate, win = Math.round(vsr * .08), HI = .12, LO = .035;
+  bus.gain.setValueAtTime(HI, 0);
+  for (let i = 0; i < vd.length; i += win) {
+    let s = 0, c = 0; for (let j = i; j < Math.min(vd.length, i + win); j += 4) { s += vd[j] * vd[j]; c++; }
+    bus.gain.setTargetAtTime(Math.sqrt(s / Math.max(1, c)) > .015 ? LO : HI, voiceAt + i / vsr, .12);
+  }
+  bus.gain.setTargetAtTime(HI, voiceAt + voiceBuf.duration + .1, .2);
+  const beat = 60 / 96, roots = [45, 41, 48, 43], hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  for (let k = 0, t = 0; t < total - .2; k++, t = k * beat) {
+    const bar = Math.floor(k / 4), r = roots[bar % 4];
+    if (k % 2 === 0) { const o = off.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); o.connect(env(off, bus, t, .7, .003, .22)); o.start(t); o.stop(t + .3); }
+    const hn = noise(off), hp = off.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000; hn.connect(hp); hp.connect(env(off, bus, t + beat / 2, .18, .002, .05)); hn.start(t + beat / 2); hn.stop(t + beat / 2 + .08);
+    if (k % 4 === 0) {
+      const b = off.createOscillator(); b.type = 'triangle'; b.frequency.value = hz(r); const lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; b.connect(lp);
+      const bg = off.createGain(); bg.gain.setValueAtTime(.0001, t); bg.gain.exponentialRampToValueAtTime(.45, t + .02); bg.gain.exponentialRampToValueAtTime(.12, t + beat * 3.8); lp.connect(bg); bg.connect(bus); b.start(t); b.stop(t + beat * 4);
+      for (const iv of [12, 16, 19]) { const p = off.createOscillator(); p.frequency.value = hz(r + iv); const pg = off.createGain(); pg.gain.setValueAtTime(.0001, t); pg.gain.linearRampToValueAtTime(.05, t + .4); pg.gain.linearRampToValueAtTime(.0001, t + beat * 4); p.connect(pg); pg.connect(bus); p.start(t); p.stop(t + beat * 4); }
+    }
+  }
+}
 async function buildProgram() {
   if (!voiceBuf) { st.prog = null; return; }
   ensureCtx();
   const n = ++progBuildN, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  const voiceAt = st.intro ? INTRO : 0.3, total = voiceAt + voiceBuf.duration + (st.outro ? OUTRO : 0.6);
+  const voiceAt = LEAD_IN, outroAt = voiceAt + voiceBuf.duration + .3;
+  const total = st.outro ? outroAt + OUTRO : voiceAt + voiceBuf.duration + .6;
   const off = new OAC(1, Math.ceil(total * PR), PR);
-  if (st.intro) {
-    // whoosh: noise through a rising band-pass, then a low thump as the logo lands
-    const nb = off.createBuffer(1, Math.round(0.7 * PR), PR), d = nb.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const ns = off.createBufferSource(); ns.buffer = nb;
-    const bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
-    bp.frequency.setValueAtTime(250, 0.05); bp.frequency.exponentialRampToValueAtTime(3500, 0.6);
-    const ng = off.createGain(); ng.gain.setValueAtTime(0, 0.05); ng.gain.linearRampToValueAtTime(0.35, 0.45); ng.gain.linearRampToValueAtTime(0, 0.7);
-    ns.connect(bp); bp.connect(ng); ng.connect(off.destination); ns.start(0.05);
-    const os = off.createOscillator(); os.frequency.setValueAtTime(110, 0.62); os.frequency.exponentialRampToValueAtTime(45, 1.1);
-    const og = off.createGain(); og.gain.setValueAtTime(0.0001, 0.6); og.gain.exponentialRampToValueAtTime(0.7, 0.63); og.gain.exponentialRampToValueAtTime(0.0001, 1.2);
-    os.connect(og); og.connect(off.destination); os.start(0.6); os.stop(1.25);
-  }
   const vs = off.createBufferSource(); vs.buffer = voiceBuf; vs.connect(off.destination); vs.start(voiceAt);
-  const buf = await off.startRendering();
+  if (st.music) addMusic(off, off.destination, total, voiceAt);
+  for (const ev of st.timeline || []) {
+    if (ev.name === 'sfx') sfx(off, off.destination, ev.val, voiceAt + ev.t);
+    if (ev.name === 'sting') sfx(off, off.destination, 'whoosh', voiceAt + ev.t);
+    if (ev.name === 'verdict') sfx(off, off.destination, 'stamp', voiceAt + ev.t + .05);
+  }
+  if (st.outro) sfx(off, off.destination, 'ding', outroAt + .15);
+  let buf;
+  try { buf = await off.startRendering(); }
+  catch (e) { $('xStat').textContent = 'Audio mix failed (' + (e.message || e) + '). The iPhone may be low on memory: close other tabs and try again.'; return; }
   if (n !== progBuildN) return;
-  st.prog = {buf, voiceAt, voiceDur: voiceBuf.duration, total, outroAt: voiceAt + voiceBuf.duration + 0.4};
+  // normalize to -1 dBFS peak, measure voice loudness for the QC report
+  const d = buf.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
+  const gain = pk > 0 ? Math.min(4, .891 / pk) : 1; if (gain !== 1) for (let i = 0; i < d.length; i++) d[i] *= gain;
+  let s = 0, c = 0; for (let i = Math.round(voiceAt * PR); i < Math.min(d.length, Math.round((voiceAt + voiceBuf.duration) * PR)); i += 8) { s += d[i] * d[i]; c++; }
+  st.prog = {buf, voiceAt, voiceDur: voiceBuf.duration, total, outroAt: st.outro ? outroAt : 1e9, peakDb: 20 * Math.log10(pk * gain || 1e-9), rmsDb: 10 * Math.log10(s / Math.max(1, c) || 1e-9)};
+  updateQC();
+}
+function updateQC(extra) {
+  const P = parseScript($('script').value), L = [], pr = st.prog;
+  L.push(P.errs.length ? `⚠️ Script cues: ${P.errs.length} note(s): ${P.errs.join(' ')}` : '✅ Script cues: all valid');
+  if (pr && !pr.audition) {
+    L.push(`${pr.total >= 40 && pr.total <= 64 ? '✅' : '⚠️'} Length: ${pr.total.toFixed(1)} s (target about 45–60 s)`);
+    L.push(`${pr.peakDb <= -.5 ? '✅' : '⚠️'} Audio: peak ${pr.peakDb.toFixed(1)} dBFS, voice ${pr.rmsDb.toFixed(1)} dB RMS, music ${st.music ? 'on (ducks under voice)' : 'off'}`);
+  } else L.push('… Voice not made yet: tap Make Bones read it');
+  if (st.timeline) {
+    const shots = new Set(st.timeline.filter(e => e.name === 'shot').map(e => e.val)), diags = new Set(st.timeline.filter(e => e.name === 'diagram').map(e => e.val));
+    L.push(`${shots.size >= 5 ? '✅' : '⚠️'} Camera shots: ${shots.size} kinds (${[...shots].join(', ')})`);
+    L.push(`✅ Diagrams: ${diags.size} (${[...diags].join(', ')})`);
+  }
+  const miss = st.scenes.filter(s => !s.photo).length, own = st.scenes.filter(s => s.photo && !s.credit).length;
+  L.push(`${miss ? '⚠️' : '✅'} Pictures: ${st.scenes.length - miss} of ${st.scenes.length} ready${miss ? ' (tap Find pictures)' : ''}`);
+  if (own) L.push(`⚠️ ${own} picture(s) are your own photos: only use photos you own`);
+  L.push('✅ Picture licences: public domain, CC0 or CC BY only (share-alike blocked)');
+  let v = null; try { v = vById[$('voice').value]; } catch (_) {} if (v) L.push(`✅ Voice: ${v.n} (${v.lic})`);
+  L.push('✅ Captions and big text stay inside phone safe zones');
+  L.push("🎧 Listening review: needs you, since Claude can't hear audio");
+  if (extra) L.push(extra);
+  $('qc').value = L.join('\n');
 }
 
-// ---------- Raven script-to-voice ----------
+// ---------- Raven script-to-voice ----------// ---------- Raven script-to-voice ----------
 const RAVEN_BASE = location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
 const raven = {w: null, ready: null, voices: new Set(), job: null, clone: null};
 function ravenInit(say) {
@@ -459,13 +596,14 @@ async function ensureVoice(key, say) {
     raven.w.postMessage({type: 'clone', key, label: v.n, audio: audio.buffer, capSeconds: 12}, [audio.buffer]);
   });
 }
-async function speakLines(segs, voice, say) {
+async function speakLines(segs, voice, say, pauses = []) {
   await ravenInit(say);
   await ensureVoice(voice, say);
-  const rate = 24000, gap = new Float32Array(Math.round(0.28 * rate));
+  const rate = 24000, gap = new Float32Array(Math.round(0.2 * rate));
   const pcm = [], caps = []; let n = 0;
   for (let i = 0; i < segs.length; i++) {
     say(segs.length > 1 ? `Bones is reading line ${i + 1} of ${segs.length}…` : 'Bones is warming up his voice…');
+    if (pauses[i]) { const z = new Float32Array(Math.round(pauses[i] * rate)); pcm.push(z); n += z.length; }
     const parts = await ravenSay(segs[i], voice);
     const len = parts.reduce((a, p) => a + p.length, 0);
     caps.push({text: segs[i], start: n / rate, end: (n + len) / rate});
@@ -488,15 +626,15 @@ let genBusy = false;
 $('gen').addEventListener('click', async () => {
   if (genBusy || st.mode !== 'idle') return;
   ensureCtx();
-  const segs = [], sceneOf = [];
-  paragraphs().forEach((para, k) => splitScript(para).forEach(s => { segs.push(s); sceneOf.push(k); }));
+  const PS = parseScript($('script').value), segs = PS.beats.map(b => b.text), pauses = PS.beats.map(b => b.cues.some(c => c.name === 'pause') ? .6 : 0);
   if (!segs.length) { $('sStat').textContent = 'Paste a script first.'; return; }
   genBusy = true; $('gen').disabled = true;
   const say = m => $('sStat').textContent = m;
   try {
     const voice = $('voice').value;
-    const {b, caps} = await speakLines(segs, voice, say);
-    caps.forEach((c, i) => c.scene = sceneOf[i]);
+    const {b, caps} = await speakLines(segs, voice, say, pauses);
+    st.timeline = [];
+    caps.forEach((c, i) => PS.beats[i].cues.forEach(q => st.timeline.push({t: c.start, name: q.name, val: q.val})));
     stopVoice(); voiceBuf = b; voiceEl = {label: 'Script'}; st.caps = caps; await buildProgram();
     $('vStat').innerHTML = `<b>Script voice (${vById[voice].n})</b> · ${b.duration.toFixed(1)} s, ${segs.length} lines`;
     say(`Done: ${b.duration.toFixed(1)} s of Bones. Tap Preview or Export below.`);
@@ -512,7 +650,7 @@ $('aud').addEventListener('click', async () => {
   try {
     const voice = $('voice').value;
     const {b, caps} = await speakLines(["Hey, I'm Bones! Welcome back to Behind the Build. Grab your hard hat, let's see how they built it."], voice, say);
-    stopVoice(); voiceBuf = b; voiceEl = {label: 'Audition'}; st.caps = caps; st.prog = {buf: b, voiceAt: 0, voiceDur: b.duration, total: b.duration, outroAt: 1e9, audition: true};
+    stopVoice(); voiceBuf = b; voiceEl = {label: 'Audition'}; st.caps = caps; st.timeline = null; st.prog = {buf: b, voiceAt: 0, voiceDur: b.duration, total: b.duration, outroAt: 1e9, audition: true};
     $('vStat').innerHTML = `<b>Audition: ${vById[voice].n}</b> · ${b.duration.toFixed(1)} s`;
     say(`That's ${vById[voice].n}. Try another, or tap Make Bones read it.`);
     setMode('play'); playVoice(() => { if (st.mode === 'play') setMode('idle'); });
@@ -525,10 +663,10 @@ function capChunks(seg) {
   if (seg._ch) return seg._ch;
   const words = seg.text.split(' '), total = seg.text.length, dur = seg.end - seg.start;
   let c = 0; const w = words.map(x => { const s = seg.start + dur * c / total; c += x.length + 1; return {x, s}; });
-  const ch = []; for (let i = 0; i < w.length; i += 4) ch.push(w.slice(i, i + 4));
+  const ch = []; for (let i = 0; i < w.length; i += 3) ch.push(w.slice(i, i + 3));
   return seg._ch = ch;
 }
-function drawCaption(tt) {
+function drawCaption(tt, shot) {
   if (tt == null || !$('caps').checked || !st.caps) return;
   const seg = st.caps.find(s => tt >= s.start && tt < s.end + 0.25); if (!seg) return;
   const ch = capChunks(seg); let cur = ch[0];
@@ -537,9 +675,9 @@ function drawCaption(tt) {
   const words = cur.map(w => w.x.toUpperCase()), sp = 24;
   const widths = words.map(x => g.measureText(x).width);
   const lines = [[]]; let lw = 0;
-  words.forEach((x, i) => { if (lw + widths[i] > W - 120 && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
+  words.forEach((x, i) => { if (lw + widths[i] > 820 && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
   lines.forEach((ln, li) => {
-    const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = (W - tw) / 2; const y = 1500 + li * 106;
+    const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = 500 - tw / 2; const y = (shot === 'diagram' ? 1215 : 1420) + li * 106;
     ln.forEach(i => {
       const active = tt >= cur[i].s && (i === cur.length - 1 || tt < cur[i + 1].s);
       g.lineWidth = 20; g.strokeStyle = '#111'; g.strokeText(words[i], x, y);
@@ -576,7 +714,7 @@ $('exp').addEventListener('click', async () => {
       setMode('export'); $('out').style.display = 'none'; $('save').style.display = 'none';
       st.expectLen = st.prog && !st.prog.audition ? st.prog.total : voiceBuf.duration;
       try { showResult(await exportOffline(vc, ac)); }
-      catch (e) { $('xStat').textContent = 'Export failed: ' + (e.message || e); }
+      catch (e) { $('xStat').textContent = 'Export failed: ' + (e.message || e) + (/memory|quota|allocation|range/i.test(String(e && (e.name + e.message))) ? '. The iPhone ran out of memory: close other Safari tabs and apps, then try again.' : ''); }
       finally { setMode('idle'); }
       return;
     }
@@ -621,8 +759,16 @@ function showResult(blob) {
     if (!isFinite(d) || d > 3600) { $('xStat').innerHTML = `<b>⚠️ Video file came out damaged</b> (${mb} MB). Please export again and keep this screen open and unlocked.`; return; }
     if (st.expectLen && d < st.expectLen - 0.3) { $('xStat').innerHTML = `<b>⚠️ Video is ${d.toFixed(1)} s but the voice is ${st.expectLen.toFixed(1)} s</b>, so the ending got cut. Export again and keep this screen open.`; return; }
     $('xStat').innerHTML = `<b>✅ Done.</b> ${d.toFixed(1)} s, ${mb} MB. Review it, then Save / Share.`;
+    updateQC(`✅ Exported video: ${d.toFixed(1)} s, ${mb} MB, 1080×1920, 30 fps, H.264 + AAC 48 kHz`);
   };
 }
+$('cover').addEventListener('click', async () => {
+  st.offline = true; drawCover();
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')); st.offline = false;
+  const file = new File([blob], 'bones-cover.png', {type: 'image/png'});
+  try { if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Bones cover'}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+});
 $('save').addEventListener('click', async () => {
   if (!outBlob) return;
   const ext = outBlob.type.includes('mp4') ? 'mp4' : 'webm';
@@ -783,6 +929,128 @@ async function exportOffline(vc, ac) {
 
 // ---------- drawing ----------
 const W = 1080, H = 1920;
+// ---------- engineering diagrams, drawn in code (no extra art, sharp at any size) ----------
+const DEG = Math.PI / 180, EX = 1.5;   // lean drawn 1.5x so it reads on a phone; diagrams say so
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const easeIO = x => { x = clamp01(x); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
+const GROUND = 840, TX = 640;
+function blueprint() {
+  g.fillStyle = '#0d2f57'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 2;
+  for (let x = 0; x <= W; x += 54) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y <= H; y += 54) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+}
+function dLabel(txt, x, y, a = 1, o = {}) {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a;
+  g.font = `800 ${o.size || 36}px Inter, sans-serif`; g.textAlign = o.align || 'left'; g.textBaseline = 'middle';
+  if (o.box) { const w = g.measureText(txt).width + 32, bx = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w + 16 : x - 16; g.fillStyle = o.box; g.fillRect(bx, y - (o.size || 36) * .85, w, (o.size || 36) * 1.7); }
+  g.fillStyle = o.color || '#F5F1E6'; g.fillText(txt, x, y); g.restore();
+}
+function dArrow(x1, y1, x2, y2, a = 1, col = '#FF6A00') {
+  if (a <= 0) return; g.save(); g.globalAlpha *= a; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 8; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  const an = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2);
+  g.lineTo(x2 - 30 * Math.cos(an - .45), y2 - 30 * Math.sin(an - .45)); g.lineTo(x2 - 30 * Math.cos(an + .45), y2 - 30 * Math.sin(an + .45)); g.closePath(); g.fill(); g.restore();
+}
+function soil(compact = 0) {
+  for (const [c, a, b] of [['#b38d58', 0, 90], ['#6f7f8f', 90, 250], ['#c4a46c', 250, 330]]) { g.fillStyle = c; g.fillRect(0, GROUND + a, W, b - a); }
+  g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 3; const step = 34 - 16 * compact;      // clay lines tighten as it consolidates
+  for (let y = GROUND + 90 + step; y < GROUND + 248; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.fillStyle = '#e9dcc0'; g.fillRect(0, GROUND - 6, W, 8);
+}
+function soilLabels(a) { dLabel('SANDY SILT', 36, GROUND + 45, a, {size: 30}); dLabel('SOFT CLAY', 36, GROUND + 170, a, {size: 30}); dLabel('DENSE SAND', 36, GROUND + 292, a, {size: 30, color: '#3a2a10'}); }
+// the tower: 8 tiers, shallow footing, optional bend (upper floors set back) and low-side wedge highlight
+function tower(cx, baseY, floors, tilt, o = {}) {
+  g.save(); g.translate(cx, baseY); g.rotate(tilt * DEG); g.scale(o.scale || 1, o.scale || 1);
+  if (!o.ghost) { g.fillStyle = '#5b5b5b'; g.fillRect(-150, 0, 300, 46); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(-150, 0, 300, 46); }
+  for (let i = 0; i < 8; i++) {
+    const f = Math.min(1, floors - i); if (f <= 0) break;
+    const h = (i === 0 ? 118 : i === 7 ? 66 : 72) * f, w = i === 7 ? 150 : 210;
+    if (o.bend && i >= 3) g.rotate(-o.bend * DEG);
+    if (o.ghost) { g.setLineDash([14, 10]); g.strokeStyle = '#ff6b5b'; g.lineWidth = 5; g.strokeRect(-w / 2, -h, w, h); g.setLineDash([]); }
+    else {
+      g.fillStyle = '#efe7d3'; g.fillRect(-w / 2, -h, w, h); g.strokeStyle = '#1a1a1a'; g.lineWidth = 4; g.strokeRect(-w / 2, -h, w, h);
+      if (f >= 1 && i < 7) { g.lineWidth = 3; for (let k = 0; k < 5; k++) { const ax = -w / 2 + 21 + k * 42; g.beginPath(); g.moveTo(ax - 13, -6); g.lineTo(ax - 13, -h * .5); g.arc(ax, -h * .5, 13, Math.PI, 0); g.lineTo(ax + 13, -6); g.stroke(); } }
+      if (i === 7 && f >= 1) { g.fillStyle = '#c9bfa6'; g.fillRect(-w / 2 + 20, -h + 14, w - 40, 22); }
+      if (o.wedge && i >= 3 && f >= 1) { g.fillStyle = '#FF6A00'; g.beginPath(); g.moveTo(-w / 2, -h); g.lineTo(w / 2, -h - 1); g.lineTo(w / 2, -h - 12); g.closePath(); g.fill(); }
+    }
+    g.translate(0, -h);
+  }
+  g.restore();
+}
+function duck(x, y, s) {   // Working Bones Easter egg: tiny rubber duck in a hard hat
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 4; g.strokeStyle = '#3a2a00';
+  g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(0, 0, 34, 22, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath(); g.arc(22, -24, 16, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = '#ff8a1f'; g.beginPath(); g.moveTo(36, -26); g.lineTo(52, -21); g.lineTo(36, -16); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#111'; g.beginPath(); g.arc(27, -28, 3, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(21, -36, 14, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.fillRect(3, -38, 36, 5);
+  g.restore();
+}
+function drawDiagram(name, lt, S) {
+  blueprint();
+  const a1 = clamp01(lt / .4), a2 = clamp01((lt - .6) / .4), a3 = clamp01((lt - 1.4) / .4);
+  const tag = txt => dLabel(txt, 66, 250, a1, {size: 34, box: '#FF6A00', color: '#111'});
+  const note = () => dLabel('lean exaggerated', W - 50, 250, .8, {align: 'right', size: 24, color: '#9fb6d1'});
+  switch (name) {
+    case 'foundation': {
+      soil(); tower(TX, GROUND, 3 * easeIO(lt / 2), 0); tag('PISA · 1173');
+      dLabel('SHALLOW FOUNDATION', 66, 430, a2, {size: 44}); dLabel('just a few meters deep', 66, 486, a2, {size: 32, color: '#ffd6b3'});
+      dArrow(360, 520, TX - 170, GROUND + 22, a2); break;
+    }
+    case 'soil': {
+      soil(); tower(TX, GROUND, 3, 0); soilLabels(a1); tag("WHAT'S UNDERNEATH");
+      g.save(); g.globalAlpha = a2; g.strokeStyle = '#FF6A00'; g.lineWidth = 6; g.setLineDash([16, 10]); g.strokeRect(10, GROUND + 93, W - 20, 154); g.setLineDash([]); g.restore();
+      dLabel('SOFT, SQUISHY CLAY', 66, 450, a2, {size: 44, color: '#FF6A00'});
+      if (S && S.duck === 'soil') duck(W - 70, GROUND + 230, .5);
+      break;
+    }
+    case 'settle': {
+      soil(); const k = easeIO((lt - .3) / 2.2); tower(TX + 8 * k, GROUND + 22 * k, 3, 4 * EX * k); soilLabels(.5); tag('1178 · IT STARTS SINKING'); note();
+      dLabel('ONE SIDE', 66, 430, a2, {size: 48}); dLabel('SINKS MORE', 66, 490, a2, {size: 48, color: '#FF6A00'});
+      dArrow(TX + 150, GROUND + 70, TX + 150, GROUND + 190, a2); break;
+    }
+    case 'war': {
+      const c = easeIO((lt - .3) / 2.4); soil(c); tower(TX, GROUND, 3.3, 1.2 * EX); tag('WORK STOPS'); note();
+      dLabel(String(Math.round(1178 + 94 * c)), 66, 440, 1, {size: 140, color: '#FF6A00'});
+      dLabel('~100 YEARS, NO WORK', 66, 545, a1, {size: 40});
+      for (let k = 0; k < 4; k++) dArrow(140 + k * 250, GROUND + 98, 140 + k * 250, GROUND + 98 + 70 * c, a2 * .9, '#ffd23f');
+      dLabel('CLAY SQUEEZES DOWN AND FIRMS UP', W / 2, GROUND + 290, a3, {align: 'center', size: 30, box: 'rgba(0,0,0,.6)'});
+      if (S && S.duck === 'war') duck(W - 70, GROUND + 230, .5);
+      break;
+    }
+    case 'floors': {
+      soil(1); const f = 3.3 + 4.7 * easeIO((lt - .2) / 3.4); tower(TX + 40, GROUND, f, 1.6 * EX, {bend: .6, wedge: true, scale: .8}); tag('BACK TO WORK'); note();
+      dLabel('NEW FLOORS', 50, 420, a2, {size: 42}); dLabel('BUILT TALLER ON', 50, 474, a2, {size: 42}); dLabel('THE LOW SIDE', 50, 528, a2, {size: 42, color: '#FF6A00'});
+      dLabel('= IT BENDS', 50, 600, a3, {size: 42, color: '#ffd6b3'});
+      if (f >= 7.95) dLabel('DONE: 1372', 50, 690, clamp01((lt - 3.6) / .3), {size: 42, box: '#F5F1E6', color: '#111'});
+      break;
+    }
+    case 'extract': {
+      soil(1); const k = easeIO((lt - 1.2) / 3);
+      for (let d = 0; d < 3; d++) {
+        const len = clamp01((lt - .2 - d * .15) / .8), x0 = TX - 380 - d * 46, y0 = GROUND - 4, x1 = TX - 150 + d * 30, y1 = GROUND + 96 + d * 28;
+        const xe = x0 + (x1 - x0) * len, ye = y0 + (y1 - y0) * len;
+        g.save(); g.lineCap = 'round'; g.strokeStyle = '#cfcfcf'; g.lineWidth = 14; g.beginPath(); g.moveTo(x0, y0); g.lineTo(xe, ye); g.stroke();
+        g.strokeStyle = '#555'; g.lineWidth = 4; g.setLineDash([8, 10]); g.lineDashOffset = -lt * 60; g.beginPath(); g.moveTo(x0, y0); g.lineTo(xe, ye); g.stroke(); g.restore();
+        if (len >= 1) for (let p = 0; p < 4; p++) { const q = (lt * .8 + p / 4 + d * .13) % 1; g.fillStyle = '#8796a6'; g.beginPath(); g.arc(x1 + (x0 - x1) * q, y1 + (y0 - y1) * q - 14, 9, 0, Math.PI * 2); g.fill(); }
+      }
+      tower(TX + 40, GROUND, 8, (5.5 - .5 * k) * EX, {bend: .6, scale: .8}); tag('1999–2001 · THE FIX'); note();
+      dLabel('PULL SOIL OUT', 50, 420, a2, {size: 42}); dLabel('FROM UNDER THE', 50, 474, a2, {size: 42}); dLabel('HIGH SIDE', 50, 528, a2, {size: 42, color: '#FF6A00'});
+      dLabel('so that side settles', 50, 596, a3, {size: 32, color: '#ffd6b3'});
+      break;
+    }
+    case 'compare': {
+      soil(1); const k = easeIO(lt / 1.2);
+      tower(TX + 40, GROUND, 8, 5.5 * EX, {bend: .6, scale: .8, ghost: true}); tower(TX + 40, GROUND, 8, (5.5 - .5 * k) * EX, {bend: .6, scale: .8});
+      tag('BEFORE AND AFTER'); note();
+      dLabel('1990', 50, 420, a1, {size: 42, color: '#ff8a7a'}); dLabel('2001', 50, 476, a1, {size: 42});
+      dLabel('ABOUT 40 CM', 50, 560, a2, {size: 50, color: '#FF6A00'}); dLabel('STRAIGHTER', 50, 618, a2, {size: 50, color: '#FF6A00'});
+      break;
+    }
+  }
+}
+
 function drawBg(t, sc, prog, flip) {
   const kind = sc ? sc.kind : 'site', photo = sc && sc.photo;
   if (kind === 'photo' && photo) {
@@ -829,54 +1097,32 @@ function wrapText(txt, maxW) {
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines.slice(0, 4);
 }
-function drawTitle() {
-  const txt = $('title').value.trim().toUpperCase(); if (!txt) return;
-  g.font = '400 104px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
-  const lines = wrapText(txt, W - 140);
-  lines.forEach((l, i) => {
-    const y = 150 + i * 118;
-    g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = '#111'; g.strokeText(l, W / 2, y);
-    g.fillStyle = i === lines.length - 1 ? '#FF6A00' : '#F5F1E6'; g.fillText(l, W / 2, y);
-  });
-}
 function pickMouth(t) {
+  if (st.faceOverride) return st.faceOverride;
   if (t < st.winkUntil) return 'wink';
   if (st.expr === 'o') return 'o';
   const o = st.open, want = o < 0.1 ? 'closed' : o < 0.38 ? 'slight' : 'wide';
   if (want !== st.mouth && t - st.mouthT > 70) { st.mouth = want; st.mouthT = t; }
   return st.mouth;
 }
-function autoGesture(t) {
-  if (st.forceArms) return;
-  if (!st.auto || st.open < 0.15 || t - st.gestT < 2200) { if (st.auto && st.open < 0.05 && t - st.gestT > 3500 && (st.arm.R !== 'armDown' || st.arm.L !== 'armDown')) { setArm('L', 'armDown'); setArm('R', 'armDown'); st.gestT = t; syncArms(); } return; }
-  const opts = [['armDown','armExplain'],['armDown','armPoint'],['armExplain','armDown'],['armDown','armDown'],['armExplain','armExplain'],['armPoint','armDown']];
-  const [L, R] = opts[Math.floor(Math.random() * opts.length)];
-  setArm('L', L); setArm('R', R); st.gestT = t; syncArms();
-}
 function drawArm(side, t) {
-  const pose = (st.forceArms || st.arm)[side], a = ARMS[pose]; if (!a.im.complete) return;
+  const pose = (st.forceArms || st.arm)[side], a = ARMS[pose]; if (!a || !a.im.complete) return;
   const [sx, sy] = side === 'L' ? A.shL : A.shR;
   const mirror = pose === 'armDown' ? side === 'R' : side === 'L';
   const ph = side === 'L' ? 0 : 1.7;
   let ang = Math.sin(t / 900 + ph) * 0.025;
   if (pose !== 'armDown') ang += Math.sin(t / 260 + ph) * 0.07 * (0.3 + st.open);
-  const k = st.forceArms ? 1 : Math.min(1, Math.max(0, (t - st.armT[side]) / 280)), ease = 1 - Math.pow(1 - k, 3);
-  const swing = (1 - ease) * 0.65 * (pose === 'armDown' ? -1 : 1);
+  const k = st.forceArms ? clamp01((st.tt - st.armSince) / 0.28) : clamp01((t - st.armT[side]) / 280), ease = 1 - Math.pow(1 - k, 3);
+  const swing = pose === 'armDown' ? 0 : (1 - ease) * 0.65;
   g.save(); g.translate(sx, sy); g.rotate(side === 'L' ? ang : -ang); g.rotate((side === 'L' ? -1 : 1) * swing);
   if (mirror) g.scale(-1, 1);
   g.drawImage(a.im, -a.ax, -a.ay); g.restore();
 }
-function drawBones(t) {
+function drawBones(t, cam) {
   if (!A || !BODY || !BODY.complete) return;
-  autoGesture(t);
   const o = st.open, hc = A.headH.closed, total = A.bodyH + hc - 40;
-  // on photo scenes Bones steps aside so the picture stays visible
-  const lay = st.lay || (st.lay = {s: st.size, x: st.posx});
-  const tgtS = st.photoScene ? st.size * 0.78 : st.size, tgtX = st.photoScene ? Math.min(40, st.posx + 30) : st.posx;
-  lay.s += (tgtS - lay.s) * 0.12; lay.x += (tgtX - lay.x) * 0.12;
-  const sc = 1280 / total * lay.s / 100;
-  const footX = W / 2 + lay.x * 8, footY = H - 110;
-  g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(footX, footY - 8, A.bodyW * sc * .5, 26, 0, 0, Math.PI * 2); g.fill();
+  const sc = 1280 / total * cam.s / 100, footX = W / 2 + cam.x, footY = cam.y;
+  if (footY < H + 40) { g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(footX, footY - 8, A.bodyW * sc * .5, 26 * cam.s / 100, 0, 0, Math.PI * 2); g.fill(); }
   const breathe = Math.sin(t / 700) * 0.006;
   const bounce = o * 14 + Math.abs(Math.sin(t / 150)) * o * 8;
   const tilt = Math.sin(t / 1300) * 0.01;
@@ -886,8 +1132,8 @@ function drawBones(t) {
   g.translate(-A.bodyW / 2, -A.bodyH - bounce);
   drawArm('L', t); drawArm('R', t);
   g.drawImage(BODY, 0, 0);
-  const k = pickMouth(t), h = HEADS[k];
-  if (h.complete) {
+  const h = HEADS[pickMouth(t)];
+  if (h && h.complete) {
     const [nx, ny] = A.neck;
     const nod = Math.sin(t / 1100) * 0.03 + Math.sin(t / 170) * o * 0.05;
     g.save(); g.translate(nx, ny); g.rotate(nod);
@@ -896,13 +1142,6 @@ function drawBones(t) {
   }
   g.restore();
 }
-function sceneAt(tt) {
-  if (!st.caps || tt == null) return {k: st.sel, start: 0, end: 1e9};
-  let k = 0;
-  for (const c of st.caps) if (tt >= c.start - 0.15 && c.scene != null) k = c.scene;
-  const ks = st.caps.filter(c => c.scene === k);
-  return {k, start: ks.length ? ks[0].start : 0, end: ks.length ? ks[ks.length - 1].end : 1e9};
-}
 function bigText(txt, y, size, fill, stroke = 18) {
   g.font = `400 ${size}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   if (stroke) { g.lineWidth = stroke; g.strokeStyle = '#111'; g.strokeText(txt, W / 2, y); }
@@ -910,51 +1149,147 @@ function bigText(txt, y, size, fill, stroke = 18) {
 }
 const easeBack = x => { x = Math.min(1, Math.max(0, x)); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 function stripes(y) { for (let i = 0, x = -60; x < W + 60; x += 80, i++) { g.fillStyle = i % 2 ? '#111' : '#FF6A00'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40, y); g.lineTo(x + 80, y + 70); g.lineTo(x + 40, y + 70); g.fill(); } }
-function drawIntro(pt, t) {
-  drawBg(t, {kind: 'dark'}); stripes(0); stripes(H - 70);
-  const hd = HEADS.closed;
-  if (hd && hd.complete) { const s = easeBack((pt - 0.15) / 0.45) * 1.3; if (s > 0) { g.save(); g.translate(W / 2, 760); g.scale(s, s); g.rotate(Math.sin(pt * 6) * 0.04 * Math.max(0, 1 - pt)); g.drawImage(hd, -hd.width / 2, -hd.height / 2); g.restore(); } }
-  const s1 = easeBack((pt - 0.55) / 0.35);
-  if (s1 > 0) { g.save(); g.translate(W / 2, 1200); g.scale(s1, s1); g.translate(-W / 2, -1200); bigText('WORKING BONES', 1200, 150, '#F5F1E6', 22); g.restore(); }
-  const s2 = easeBack((pt - 0.85) / 0.35);
-  if (s2 > 0) { g.save(); g.translate(W / 2, 1360); g.scale(s2, s2); g.translate(-W / 2, -1360); bigText('BEHIND THE BUILD', 1360, 110, '#FF6A00', 18); g.restore(); }
-  if (pt > INTRO - 0.25) { g.fillStyle = `rgba(0,0,0,${Math.min(1, (pt - (INTRO - 0.25)) / 0.25)})`; g.fillRect(0, 0, W, H); }
+
+// ---------- timeline state: everything on screen is a pure function of time ----------
+function previewTimeline() {
+  const key = $('script').value;
+  if (st.preview && st.preview.key === key) return st.preview.tl;
+  const P = parseScript(key), tl = [];
+  P.beats.forEach((b, i) => b.cues.forEach(c => tl.push({t: i * 1000, name: c.name, val: c.val})));
+  st.preview = {key, tl}; return tl;
+}
+function stateAt(tt, tl) {
+  const S = {shot: 'full', prevShot: 'full', shotT: -9, bg: {kind: 'site'}, prevBg: null, bgT: -9, prevBgT: -9, gesture: null, gestT: -9,
+    big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null};
+  for (const ev of tl) {
+    if (ev.t > tt) break;
+    const v = ev.val;
+    if (ev.name === 'shot') { if (v !== S.shot) { S.prevShot = S.shot; S.shot = v; S.shotT = ev.t; } }
+    else if (ev.name === 'pic' || ev.name === 'bg' || ev.name === 'diagram') {
+      S.prevBg = S.bg; S.prevBgT = S.bgT; S.bgT = ev.t;
+      S.bg = ev.name === 'pic' ? {kind: 'pic', i: v} : ev.name === 'bg' ? {kind: v} : {kind: 'diagram', d: v};
+    }
+    else if (ev.name === 'gesture') { S.gesture = v; S.gestT = ev.t; }
+    else if (ev.name === 'big') { S.big = v; S.bigT = ev.t; }
+    else if (ev.name === 'verdict') { S.verdict = v; S.verdT = ev.t; }
+    else if (ev.name === 'sting') S.sting = ev.t;
+    else if (ev.name === 'bones') { S.bones = v === 'enter'; S.bonesT = ev.t; }
+    else if (ev.name === 'duck') S.duck = S.bg.kind === 'diagram' ? S.bg.d : 'any';
+  }
+  return S;
+}
+// camera shots: how big Bones is and where he stands (safe zones respected)
+const SHOT = {wide: {s: 62, x: 260, y: H - 120}, full: {s: 106, x: 0, y: H - 110}, side: {s: 86, x: 250, y: H - 120},
+  waist: {s: 160, x: 0, y: H + 585}, close: {s: 240, x: 0, y: H + 1330}, diagram: {s: 46, x: -390, y: H - 50}};
+const shotKey = (name, bg) => name === 'full' && bg && bg.kind === 'pic' ? 'side' : name;
+function camAt(S, tt) {
+  const a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = SHOT[shotKey(S.shot, S.bg)], k = S.shotT < -1 ? 1 : easeIO((tt - S.shotT) / .45);
+  const c = {s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k};
+  if (S.bonesT > -1) { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; }
+  c.visible = S.bones || tt - S.bonesT < .5;
+  return c;
+}
+const AUTO = [['armDown', 'armExplain'], ['armDown', 'armPoint'], ['armExplain', 'armDown'], ['armDown', 'armDown'], ['armExplain', 'armExplain'], ['armPoint', 'armDown']];
+function armsAt(S, tt, live) {
+  if (S.gesture && tt - S.gestT < 2.6) { const gz = GESTURES[S.gesture]; return {L: gz.L, R: gz.R, face: tt - S.gestT < 1.4 ? gz.face : null, since: S.gestT}; }
+  if (!st.auto || !live) return {L: st.arm.L, R: st.arm.R, since: -9};
+  const w = Math.floor(tt / 2.6), [L, R] = AUTO[(w * 7 + 3) % AUTO.length];
+  return {L, R, since: w * 2.6};
+}
+function drawBgOne(b, lt, t, S) {
+  if (b.kind === 'diagram') { drawDiagram(b.d, lt, S); return; }
+  if (b.kind === 'pic') {
+    const sc = st.scenes[b.i];
+    if (sc && sc.photo) {
+      const p = sc.photo, s = Math.max(W / p.width, H / p.height) * (1.03 + 0.06 * clamp01(lt / 8)), ox = (b.i % 2 ? -1 : 1) * 24 * clamp01(lt / 8);
+      g.drawImage(p, (W - p.width * s) / 2 + ox, (H - p.height * s) / 2, p.width * s, p.height * s);
+      const gr = g.createLinearGradient(0, H * .5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
+    }
+    drawBg(t, {kind: 'print'}); return;
+  }
+  drawBg(t, {kind: b.kind});
+}
+function drawBack(S, tt, t) {
+  drawBgOne(S.bg, tt - S.bgT, t, S);
+  const ft = tt - S.bgT;
+  if (S.prevBg && S.bgT > -1 && ft < .3) { g.globalAlpha = 1 - ft / .3; drawBgOne(S.prevBg, tt - S.prevBgT, t, S); g.globalAlpha = 1; }
+}
+function drawBig(S, tt) {
+  if (!S.big) return; const lt = tt - S.bigT; if (lt < 0 || lt > 2.3) return;
+  const s = easeBack(lt / .3), a = 1 - clamp01((lt - 2) / .3), txt = S.big.toUpperCase();
+  g.save(); g.globalAlpha = a; g.translate(W / 2 - 40, 330); g.rotate(-3 * DEG); g.scale(s, s);
+  let size = 130; g.font = `400 ${size}px Anton, Impact, sans-serif`;
+  while (g.measureText(txt).width > 860 && size > 60) { size -= 6; g.font = `400 ${size}px Anton, Impact, sans-serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 24; g.strokeStyle = '#111'; g.strokeText(txt, 0, 0);
+  g.fillStyle = '#FF6A00'; g.fillText(txt, 0, 0); g.restore();
+}
+function drawVerdict(S, tt) {
+  if (!S.verdict) return; const lt = tt - S.verdT; if (lt < 0 || lt > 3) return;
+  const s = 1 + .8 * (1 - clamp01(lt / .18)), a = 1 - clamp01((lt - 2.7) / .3), txt = S.verdict.toUpperCase();
+  g.save(); g.globalAlpha = a; g.translate(W / 2 - 30, 330); g.rotate(-7 * DEG); g.scale(s, s);
+  let size = 92; g.font = `400 ${size}px Anton, Impact, sans-serif`;
+  while (g.measureText(txt).width > 780 && size > 50) { size -= 6; g.font = `400 ${size}px Anton, Impact, sans-serif`; }
+  const w = Math.max(560, g.measureText(txt).width + 90);
+  g.fillStyle = 'rgba(245,241,230,.94)'; g.fillRect(-w / 2, -115, w, 230); g.strokeStyle = '#d9381e'; g.lineWidth = 12; g.strokeRect(-w / 2 + 12, -103, w - 24, 206);
+  g.fillStyle = '#d9381e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 30);
+  g.font = '800 38px Inter, sans-serif'; g.fillText("FOREMAN'S VERDICT", 0, -55); g.restore();
+}
+function drawSting(S, tt) {
+  const lt = tt - S.sting; if (lt < 0 || lt > .95) return;
+  const k = easeIO(lt / .22), out = clamp01((lt - .7) / .25);
+  g.save(); g.globalAlpha = 1 - out; g.translate(0, 860); g.rotate(-4 * DEG);
+  g.fillStyle = '#111'; g.fillRect(-60, -95, (W + 120) * k, 190);
+  g.fillStyle = '#FF6A00'; g.fillRect(-60, -95, (W + 120) * k, 14); g.fillRect(-60, 81, (W + 120) * k, 14);
+  g.globalAlpha = (1 - out) * clamp01((lt - .1) / .15);
+  g.font = '400 70px Anton, Impact, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const w1 = g.measureText('WORKING BONES  ').width, w2 = g.measureText('BEHIND THE BUILD').width, x0 = (W - w1 - w2) / 2;
+  g.fillStyle = '#F5F1E6'; g.fillText('WORKING BONES  ', x0, 0); g.fillStyle = '#FF6A00'; g.fillText('BEHIND THE BUILD', x0 + w1, 0);
+  g.restore();
 }
 function drawOutro(op, t) {
   drawBg(t, {kind: 'dark'}); stripes(H - 70);
-  st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.open = 0; st.photoScene = false; st.lay = null;
-  const keepSize = st.size; st.size = 85; drawBones(t); st.size = keepSize; st.forceArms = null;
-  bigText('THANKS FOR WATCHING!', 250, 96, '#F5F1E6');
+  st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.armSince = -9; st.tt = 99; st.open = 0;
+  drawBones(t, {s: 82, x: 0, y: H - 150}); st.forceArms = null;
+  const a = clamp01(op / .3); g.globalAlpha = a;
+  bigText('SAME BONES.', 300, 130, '#F5F1E6', 20); bigText('DIFFERENT JOB.', 440, 130, '#FF6A00', 20);
   const pulse = 1 + 0.04 * Math.sin(op * 6);
-  g.save(); g.translate(W / 2, 400); g.scale(pulse, pulse); g.translate(-W / 2, -400);
-  g.fillStyle = '#FF6A00'; g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 330, 340, 660, 120, 60); else g.rect(W / 2 - 330, 340, 660, 120); g.fill();
-  bigText('SUBSCRIBE FOR MORE', 402, 80, '#111', 0); g.restore();
-  const line = $('endLine').value.trim().toUpperCase();
-  if (line) bigText(line, 560, line.length > 26 ? 62 : 78, '#F5F1E6', 16);
-  if (op < 0.3) { g.fillStyle = `rgba(0,0,0,${1 - op / 0.3})`; g.fillRect(0, 0, W, H); }
+  g.save(); g.translate(W / 2, 600); g.scale(pulse, pulse); g.translate(-W / 2, -600);
+  g.fillStyle = '#FF6A00'; g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 230, 545, 460, 110, 55); else g.rect(W / 2 - 230, 545, 460, 110); g.fill();
+  bigText('SUBSCRIBE', 602, 76, '#111', 0); g.restore();
+  const line = $('endLine').value.trim().toUpperCase(); if (line) bigText(line, 730, 40, '#c9c2b2', 0);
+  g.globalAlpha = 1;
 }
 function drawAll(t, lv, pt) {
   st.lastT = t;
   const P = st.prog;
-  if (pt != null && P && !P.audition && st.intro && pt < P.voiceAt) { drawIntro(pt, t); return; }
-  if (pt != null && P && !P.audition && st.outro && pt >= P.outroAt) { drawOutro(pt - P.outroAt, t); return; }
-  const tt = pt != null && P ? pt - P.voiceAt : null;
-  // fast open, slower close, so it reads as speech
+  if (pt != null && P && !P.audition && pt >= P.outroAt) { drawOutro(pt - P.outroAt, t); return; }
+  const tt = pt != null && P ? Math.max(0, pt - P.voiceAt) : null;
   st.open += (lv > st.open ? 0.6 : 0.25) * (lv - st.open);
   if (st.open < 0.02) st.open = 0;
-  const S = sceneAt(tt), sc = st.scenes[S.k] || st.scenes[0];
-  st.photoScene = !!(sc && sc.kind === 'photo' && sc.photo);
-  const prog = tt == null ? null : Math.min(1, Math.max(0, (tt - S.start) / Math.max(1, S.end - S.start)));
-  drawBg(t, sc, prog, S.k % 2);
-  if (tt != null && S.k > 0 && tt - S.start < 0.35) {
-    const a = 1 - Math.max(0, tt - S.start + 0.15) / 0.5;
-    if (a > 0) { g.globalAlpha = a; drawBg(t, st.scenes[S.k - 1], 1, (S.k - 1) % 2); g.globalAlpha = 1; }
-  }
-  drawTitle(); drawBones(t); drawCaption(tt);
-  g.font = '600 30px Inter, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.75)';
-  g.fillText('WORKING BONES: BEHIND THE BUILD', W - 40, H - 84);
-  if (pt != null && P && !P.audition && st.intro && tt < 0.3) { g.fillStyle = `rgba(0,0,0,${Math.max(0, 1 - tt / 0.3)})`; g.fillRect(0, 0, W, H); }
+  const live = tt != null && st.timeline && P && !P.audition, tl = live ? st.timeline : previewTimeline(), at = live ? tt : 0;
+  const S = stateAt(at, tl);
+  if (!live && st.showSel && st.scenes[st.sel]) { S.bg = {kind: 'pic', i: st.sel}; S.prevBg = null; }
+  drawBack(S, at, t);
+  const cam = camAt(S, at), arms = armsAt(S, at, live);
+  st.forceArms = {L: arms.L, R: arms.R}; st.armSince = arms.since; st.tt = at; st.faceOverride = arms.face || null;
+  if (cam.visible) drawBones(t, cam);
+  st.forceArms = null; st.faceOverride = null;
+  drawBig(S, at); drawVerdict(S, at); drawCaption(tt, S.shot); drawSting(S, at);
+  g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.55)';
+  g.fillText('WORKING BONES', 50, 150);
 }
+function drawCover() {
+  const S = {duck: null}, b = st.scenes.findIndex(s => s.photo);
+  drawBgOne(b >= 0 ? {kind: 'pic', i: b} : {kind: 'site'}, 0, 0, S);
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, W, H);
+  st.forceArms = {L: 'armDown', R: 'armPoint'}; st.armSince = -9; st.tt = 99; st.faceOverride = 'o'; st.open = 0;
+  drawBones(0, {s: 150, x: 170, y: H + 360}); st.forceArms = null; st.faceOverride = null;
+  const txt = ($('title').value.trim() || "SHOULD'VE FALLEN").toUpperCase();
+  g.font = '400 160px Anton, Impact, sans-serif'; const lines = wrapText(txt, W - 120);
+  lines.forEach((l, i) => bigText(l, 300 + i * 175, 160, i % 2 ? '#FF6A00' : '#F5F1E6', 26));
+}
+
 function frame(t) {
   if (!st.offline) {
     let lv = readLevel();
