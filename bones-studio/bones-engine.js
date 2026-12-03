@@ -52,21 +52,32 @@ E.load = async url => {
 // the hard hat as its own piece: cut it off the head art along the brim, and give the bare skull a cranium
 const BRIM = x => 292 + 100 * Math.pow((x - 300) / 300, 2);   // brim's lower edge in head-art pixels (600 x 731)
 function splitHat() {
-  IM.hatless = {}; const mk = () => { const c = document.createElement('canvas'); c.width = 600; c.height = 731; return c; };
+  IM.hatless = {}; const mk = (h = 731) => { const c = document.createElement('canvas'); c.width = 600; c.height = h; return c; };
   const below = g => { g.beginPath(); g.moveTo(0, 731); for (let x = 0; x <= 600; x += 10) g.lineTo(x, BRIM(x)); g.lineTo(600, 731); g.closePath(); };
+  const face = g => {   // the face below the brim, kept inside the skull's sides so no brim tips poke out
+    g.beginPath(); g.moveTo(0, 900); g.lineTo(0, 418); g.lineTo(76, 418);
+    for (let x = 76; x <= 524; x += 8) g.lineTo(x, BRIM(x) + 6);
+    g.lineTo(524, 418); g.lineTo(600, 418); g.lineTo(600, 900); g.closePath(); };
+  // bone colour sampled from the forehead, so the new cranium matches the art
+  const smp = document.createElement('canvas'); smp.width = 600; smp.height = 731; const sg = smp.getContext('2d'); sg.drawImage(IM.heads.closed, 0, 0);
+  const px = sg.getImageData(290, 318, 20, 8).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; n++; }
+  const bone = n ? `rgb(${r / n | 0},${gg / n | 0},${b / n | 0})` : '#f3e8d2';
   for (const k in IM.heads) {
-    const c = mk(), g = c.getContext('2d');
-    g.fillStyle = '#efe3c6'; g.strokeStyle = '#141414'; g.lineWidth = 16;
-    g.beginPath(); g.ellipse(300, 335, 226, 212, 0, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(520, 420); g.lineTo(80, 420); g.closePath(); g.fill();
-    g.beginPath(); g.ellipse(300, 335, 226, 212, 0, Math.PI * 1.02, Math.PI * 1.98); g.stroke();
-    g.strokeStyle = 'rgba(20,20,20,.35)'; g.lineWidth = 6; g.beginPath(); g.moveTo(300, 140); g.quadraticCurveTo(290, 190, 305, 230); g.stroke();   // a little suture line
-    g.save(); below(g); g.clip(); g.drawImage(IM.heads[k], 0, 0); g.restore();
+    const c = mk(IM.heads[k].naturalHeight || 731), g = c.getContext('2d');
+    const gr = g.createRadialGradient(240, 210, 20, 300, 320, 260); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(.55, bone); gr.addColorStop(1, '#d9c7a6');
+    g.fillStyle = gr; g.strokeStyle = '#141414'; g.lineWidth = 15;
+    g.beginPath(); g.ellipse(300, 338, 222, 208, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(90,70,40,.35)'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(300, 135); g.bezierCurveTo(285, 175, 315, 205, 298, 250); g.stroke();   // sagittal suture
+    g.beginPath(); g.moveTo(120, 300); g.quadraticCurveTo(140, 230, 200, 190); g.stroke(); g.beginPath(); g.moveTo(480, 300); g.quadraticCurveTo(460, 230, 400, 190); g.stroke();   // temples
+    g.save(); face(g); g.clip(); g.drawImage(IM.heads[k], 0, 0); g.restore();
     IM.hatless[k] = c;
   }
   const h = mk(), hg = h.getContext('2d'); hg.save(); hg.beginPath(); hg.moveTo(0, 0); hg.lineTo(600, 0); for (let x = 600; x >= 0; x -= 10) hg.lineTo(x, BRIM(x) + 4); hg.closePath(); hg.clip(); hg.drawImage(IM.heads.closed, 0, 0); hg.restore();
   IM.hat = h;
 }
 E.hasHat = () => !!IM.hat;
+E.hatArt = () => ({hat: IM.hat, hatless: IM.hatless});   // for previews and tests
 const sub = (a, b) => V(a.x - b.x, a.y - b.y), hyp = v => Math.hypot(v.x, v.y);
 const rot = (v, a) => V(v.x * Math.cos(a) - v.y * Math.sin(a), v.x * Math.sin(a) + v.y * Math.cos(a));
 const shinVec = side => sub(SOLE[side], KNEE[side]);
