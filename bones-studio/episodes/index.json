@@ -1,0 +1,26 @@
+[
+ {
+  "id": "tacoma-narrows",
+  "title": "Tacoma Narrows Bridge (1940)",
+  "dir": "tacoma-narrows",
+  "script": "script.txt",
+  "credits": "credits.txt",
+  "pics": [
+   "01-hook-twisting.jpg",
+   "02-sting-standing-on-it.jpg",
+   "03-stick-around-deck-tilting.jpg",
+   "04-galloping-gertie-rolling.jpg",
+   "05-drivers-opening-day-cars.jpg",
+   "06-seasick-car-on-heaving-deck.jpg",
+   "07-diagram-new-deck.png",
+   "08-narrow-deck-diving-board.jpg",
+   "09-wind-hits-twisting-deck.jpg",
+   "10-clipboard-running-off-deck.jpg",
+   "11-diagram-new-flutter.png",
+   "12-diagram-new-flutter-not-resonance.png",
+   "13-collapse-into-puget-sound.jpg",
+   "14-aftermath-broken-span.jpg",
+   "15-diagram-new-truss.png"
+  ]
+ }
+]

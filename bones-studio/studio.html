@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.13.0</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.14.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -96,6 +96,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
       <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [bg: site/sky/print/dark/office] [diagram: name] [gesture: point/explain/both/down/surprised/laugh/wink/shrug/hands-hips/scratch] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding/whoosh/stamp/wind/splash] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard/clipboard-hold/clipboard-fly] [duck]. clipboard = verdict stamp, clipboard-hold = holds it the whole line, clipboard-fly = the wind snatches it away. A new [pic: …] always gets its moment: on its own line Bones steps aside so the picture shows, even in a waist or close shot. In [pic: …] keep the must-have words few (they must all be in the file name); put words like "black and white" after the comma. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
       <div class="row"><button class="chip" id="clearScript">🗑 Erase script</button><button class="chip" id="pasteScript">📋 Paste new script</button><button class="chip" id="resetScript">↺ Load the Pisa benchmark script</button></div>
+      <div class="row"><select id="epPick" class="chip" aria-label="Load a ready episode"><option value="">📦 Load a ready episode (script + pictures)…</option></select></div>
       <div class="row">
         <button id="gen" class="go">🗣 Make Bones read it</button>
       </div>
@@ -276,6 +277,32 @@ $('picSet').addEventListener('change', async e => {
   $('pStat').textContent = `Loaded ${n} pictures in file-name order.` + (files.length !== st.scenes.length ? ` Heads up: ${files.length} files, ${st.scenes.length} [pic: …] lines.` : ' One per [pic: …] line.');
   e.target.value = '';
 });
+// ready episodes: script + pictures + credits stored with the studio (episodes/index.json), one tap loads all of it
+const EP_BASE = 'https://workingbonesoutfitters.github.io/Hq/bones-studio/episodes/';
+st.epCredits = '';
+fetch(EP_BASE + 'index.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : []).then(list => {
+  st.episodes = list; list.forEach(ep => { const o = document.createElement('option'); o.value = ep.id; o.textContent = '📦 ' + ep.title; $('epPick').appendChild(o); });
+}).catch(() => {});
+$('epPick').addEventListener('change', async e => {
+  const ep = (st.episodes || []).find(x => x.id === e.target.value); if (!ep) return;
+  const base = EP_BASE + ep.dir + '/', say = m => { $('cueStat').textContent = m; $('pStat').textContent = m; };
+  try {
+    say(`Loading "${ep.title}"…`);
+    const txt = await (await fetch(base + ep.script + '?v=' + Date.now(), {cache: 'no-store'})).text();
+    setScript(txt.trim()); renderScenes();
+    st.epCredits = ep.credits ? (await (await fetch(base + ep.credits, {cache: 'no-store'})).text()).trim() : '';
+    let ok = 0;
+    for (let i = 0; i < Math.min(ep.pics.length, st.scenes.length); i++) {
+      say(`Loading picture ${i + 1} of ${ep.pics.length}…`);
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      await new Promise(res => { im.onload = () => { ok++; res(); }; im.onerror = res; im.src = base + ep.pics[i]; });
+      if (im.naturalWidth) Object.assign(st.scenes[i], {photo: im, url: im.src, kind: 'photo', credit: null, own: ep.pics[i]});
+    }
+    st.sel = 0; renderScenes(); updateCredits(); updateQC();
+    say(ok === ep.pics.length ? `✅ "${ep.title}" loaded: script and all ${ok} pictures. Next: Make Bones read it.` : `⚠️ Loaded ${ok} of ${ep.pics.length} pictures. Check your connection and pick the episode again.`);
+  } catch (err) { say('Could not load the episode: ' + (err.message || err)); }
+  e.target.value = '';
+});
 // the script is the episode file: autosave it on this phone, keep the last 5 versions
 const SKEY = 'bonesEpisodeScript';
 try { const s = localStorage.getItem(SKEY); if (s) $('script').value = s; } catch (_) {}
@@ -374,6 +401,7 @@ function updateCredits() {
   const lines = st.scenes.map((sc, i) => sc.credit ? `Picture ${i + 1}: "${sc.credit.title}" by ${sc.credit.artist}, ${sc.credit.lic}, via Wikimedia Commons ${sc.credit.page}` : null).filter(Boolean);
   const v = vById[$('voice').value];
   if (v && /VCTK/.test(v.lic)) lines.push("Bones' voice based on the CSTR VCTK Corpus (CC BY 4.0).");
+  if (st.epCredits) lines.unshift(st.epCredits);
   $('credits').value = lines.join('\n');
 }
 $('copyCred').addEventListener('click', async () => {
