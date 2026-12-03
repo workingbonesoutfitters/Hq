@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.9.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.10.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -71,19 +71,19 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
   <div style="display:grid;gap:14px">
     <section class="panel">
       <h2>1 · Script</h2>
-      <textarea id="script" rows="7" aria-label="Script">[shot: wide][pic: Leaning Tower of Pisa][big: SHOULD'VE FALLEN] This tower should've fallen down eight hundred years ago.
+      <textarea id="script" rows="7" aria-label="Script">[pause][scene: lean][shot: wide][bg: pisa][big: SHOULD'VE FALLEN] This tower should've fallen down eight hundred years ago.
 
 [sting][shot: waist][bones: enter][gesture: explain] I'm Bones. Somebody's got some explaining to do.
 
 [shot: diagram][diagram: foundation] Eleven seventy-three. The foundation? Shallow. Real shallow.
 [diagram: soil][duck] Under it? Soft clay.
-[shot: close][gesture: surprised] That's like setting a bookshelf on a waterbed.
+[shot: full][gag: waterbed][gesture: surprised] That's like setting a bookshelf on a waterbed.
 
 [shot: diagram][diagram: settle][sfx: creak] Three floors up, it starts sinking.
 [shot: waist][gesture: point][react: doubletake] Here's the crazy part.
 [shot: diagram][diagram: war] Work stops nearly a century. Probably war. Longest lunch break in construction history.
 [shot: close][gesture: laugh] Probably saved the tower.
-[shot: diagram][diagram: floors][sfx: thud] Next crew builds the low side taller. Now it doesn't just lean. It bends. Stone banana.
+[shot: diagram][diagram: floors][sfx: thud][gag: banana] Next crew builds the low side taller. Now it doesn't just lean. It bends. Like a stone banana.
 
 [shot: full][pic: Leaning Tower of Pisa, night][big: 5.5° LEAN][sfx: crack] By nineteen ninety: five and a half degrees.
 [prop: level][react: shake] They shut it down. My level just quit.
@@ -91,7 +91,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 [shot: diagram][diagram: extract][sfx: drill] Pull soil from under the high side. Slowly.
 [diagram: compare][sfx: ding] About forty centimeters straighter. Still leaning. Just less.
 
-[shot: waist][bg: site][pause][verdict: 2 out of 10][prop: clipboard][gesture: hands-hips][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
+[shot: waist][bg: office][pause][verdict: 2 out of 10][prop: clipboard][gesture: hands-hips][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
 [shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
       <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [diagram: name] [gesture: point/explain/both/surprised/laugh/wink] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard] [duck]. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
@@ -178,7 +178,7 @@ fetch(RIG_URL, {mode: 'cors'}).then(r => { if (!r.ok) throw new Error('HTTP ' + 
 // rig v3: jointed Bones from the shared engine (falls back to the v2 puppet above if this can't load)
 const V3 = {ready: false, E: null};
 { const sc = document.createElement('script'); sc.crossOrigin = 'anonymous'; sc.src = 'https://workingbonesoutfitters.github.io/Hq/bones-studio/bones-engine.js?v=' + Date.now();
-  sc.onload = () => window.BonesEngine.load('https://workingbonesoutfitters.github.io/Hq/bones-studio/rig2.json').then(() => { V3.E = window.BonesEngine; V3.ready = true; }).catch(e => console.warn('rig v3', e));
+  sc.onload = () => (window.BonesEngine.props.stamp = (...a) => stampProp(...a), window.BonesEngine).load('https://workingbonesoutfitters.github.io/Hq/bones-studio/rig2.json').then(() => { V3.E = window.BonesEngine; V3.ready = true; }).catch(e => console.warn('rig v3', e));
   document.head.appendChild(sc); }
 
 // ---------- settings ----------
@@ -190,6 +190,9 @@ st.scenes = []; st.sel = 0; st.music = true; st.outro = true; st.timeline = null
 // ---------- cue script: the approved script drives shots, diagrams, gestures, sounds ----------
 const CUE_RE = /\[\s*([a-z-]+)\s*(?::\s*([^\]]*))?\]/gi;
 const SHOTS = ['wide', 'full', 'waist', 'close', 'diagram'];
+const LEAN_LEAD = .6, WATERBED_FALL = 1.5;   // the opening gag starts during the [pause] before its line
+const levelSnapAt = ev => Math.max(ev.t + 1.2, (ev.end ?? ev.t + 3) - .45);
+const bananaAt = ev => Math.max(ev.t + .8, (ev.end ?? ev.t + 3) - 1.0);
 const GESTURES = {point: {L: 'armDown', R: 'armPoint'}, explain: {L: 'armDown', R: 'armExplain'}, both: {L: 'armExplain', R: 'armExplain'},
   down: {L: 'armDown', R: 'armDown'}, surprised: {L: 'armExplain', R: 'armExplain', face: 'o'}, laugh: {L: 'armDown', R: 'armExplain', face: 'wide'},
   wink: {L: 'armDown', R: 'armPoint', face: 'wink'}, shrug: {L: 'shrug', R: 'shrug'}, 'hands-hips': {L: 'hip', R: 'hip'}, scratch: {L: 'scratch', R: 'armDown'}};
@@ -199,7 +202,8 @@ const OLD_ARM = {chest: 'armDown', surprised: 'armExplain', shrug: 'armExplain',
 const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp'];
 const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare'];
 const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard'];
-const CUE_NAMES = {react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
+const SCENES = ['lean'], GAGS = ['waterbed', 'banana'];
+const CUE_NAMES = {scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
 function parseScript(txt) {
   const beats = [], errs = [], pics = []; let pending = [], last = 0, m;
   const flush = s => { for (const sent of splitScript(s)) { beats.push({text: sent, cues: pending}); pending = []; } };
@@ -213,7 +217,9 @@ function parseScript(txt) {
     if (name === 'shot') { if (!SHOTS.includes(lv)) { errs.push(`[shot: ${val}] isn't a shot (${SHOTS.join(', ')}); using full.`); val = 'full'; } else val = lv; }
     if (name === 'diagram') { if (!DIAGRAMS.includes(lv)) { errs.push(`[diagram: ${val}] doesn't exist yet, ignored.`); continue; } val = lv; }
     if (name === 'sfx') { if (!SFX.includes(lv)) { errs.push(`[sfx: ${val}] isn't a sound (${SFX.join(', ')}), ignored.`); continue; } val = lv; }
-    if (name === 'bg') { if (!['site', 'sky', 'print', 'dark'].includes(lv)) { errs.push(`[bg: ${val}] unknown; using site.`); val = 'site'; } else val = lv; }
+    if (name === 'bg') { if (!['site', 'sky', 'print', 'dark', 'pisa', 'office'].includes(lv)) { errs.push(`[bg: ${val}] unknown; using site.`); val = 'site'; } else val = lv; }
+    if (name === 'scene') { if (!SCENES.includes(lv)) { errs.push(`[scene: ${val}] isn't a scene yet (${SCENES.join(', ')}), ignored.`); continue; } val = lv; }
+    if (name === 'gag') { if (!GAGS.includes(lv)) { errs.push(`[gag: ${val}] isn't a gag yet (${GAGS.join(', ')}), ignored.`); continue; } val = lv; }
     if (name === 'gesture') {
       if (!GESTURES[lv]) { const fb = GESTURE_FALLBACK[lv]; if (fb) { errs.push(`[gesture: ${val}] needs new puppet art; using "${fb}" for now.`); val = fb; } else { errs.push(`[gesture: ${val}] unknown, ignored.`); continue; } }
       else val = lv;
@@ -461,6 +467,10 @@ function noise(off) {
 }
 function env(off, out, t, peak, attack, decay) { const gn = off.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(peak, t + attack); gn.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay); gn.connect(out); return gn; }
 function sfx(off, out, name, t) {
+  t = Math.max(.01, t);
+  if (name === 'boing') { const o = off.createOscillator(); o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(170, t + .45); const v = off.createOscillator(); v.frequency.value = 14; const vg = off.createGain(); vg.gain.value = 40; v.connect(vg); vg.connect(o.frequency); o.connect(env(off, out, t, .35, .005, .5)); o.start(t); v.start(t); o.stop(t + .6); v.stop(t + .6); return; }
+  if (name === 'flip') { const n = noise(off), bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 2; n.connect(bp); bp.connect(env(off, out, t, .18, .005, .06)); n.start(t); n.stop(t + .1); return; }
+  if (name === 'slosh') { const n = noise(off), lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(900, t + .4); lp.frequency.linearRampToValueAtTime(250, t + 1.1); n.connect(lp); lp.connect(env(off, out, t, .35, .25, .9)); n.start(t); n.stop(t + 1.3); return; }
   if (name === 'thud' || name === 'stamp') {
     const o = off.createOscillator(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + .3); o.connect(env(off, out, t, .8, .005, .4)); o.start(t); o.stop(t + .5);
     const n = noise(off), lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = name === 'stamp' ? 3000 : 900; n.connect(lp); lp.connect(env(off, out, t, .5, .002, .08)); n.start(t); n.stop(t + .12);
@@ -519,8 +529,13 @@ async function buildProgram() {
   for (const ev of st.timeline || []) {
     if (ev.name === 'sfx') sfx(off, off.destination, ev.val, voiceAt + ev.t);
     if (ev.name === 'sting') sfx(off, off.destination, 'whoosh', voiceAt + ev.t);
-    if (ev.name === 'verdict') sfx(off, off.destination, 'stamp', voiceAt + ev.t + .05);
-    if (ev.name === 'prop' && ev.val === 'clipboard') sfx(off, off.destination, 'thud', voiceAt + ev.t + .55);
+    if (ev.name === 'verdict') sfx(off, off.destination, 'stamp', voiceAt + ev.t + (V3.ready ? .5 : .05));
+    if (ev.name === 'prop' && ev.val === 'clipboard' && !V3.ready) sfx(off, off.destination, 'thud', voiceAt + ev.t + .55);
+    if (ev.name === 'prop' && ev.val === 'level' && V3.ready) { sfx(off, off.destination, 'crack', voiceAt + levelSnapAt(ev)); sfx(off, off.destination, 'thud', voiceAt + levelSnapAt(ev) + .55); }
+    if (ev.name === 'scene' && ev.val === 'lean') { const t0 = Math.max(.02, voiceAt + ev.t); sfx(off, off.destination, 'creak', t0 + .1); sfx(off, off.destination, 'whoosh', t0 + .3); sfx(off, off.destination, 'thud', t0 + .85); }
+    if (ev.name === 'gag' && ev.val === 'waterbed') { sfx(off, off.destination, 'slosh', voiceAt + ev.t + .2); sfx(off, off.destination, 'crack', voiceAt + ev.t + WATERBED_FALL); }
+    if (ev.name === 'gag' && ev.val === 'banana') sfx(off, off.destination, 'boing', voiceAt + bananaAt(ev));
+    if (ev.name === 'diagram' && ev.val === 'war') for (let k = 0; k < 6; k++) sfx(off, off.destination, 'flip', voiceAt + ev.t + .35 + k * .16);
   }
   if (st.outro) sfx(off, off.destination, 'ding', outroAt + .15);
   let buf;
@@ -647,7 +662,7 @@ $('gen').addEventListener('click', async () => {
     const voice = $('voice').value;
     const {b, caps} = await speakLines(segs, voice, say, pauses);
     st.timeline = [];
-    caps.forEach((c, i) => PS.beats[i].cues.forEach(q => st.timeline.push({t: c.start, name: q.name, val: q.val})));
+    caps.forEach((c, i) => { const lead = PS.beats[i].cues.some(q => q.name === 'scene') ? LEAN_LEAD : 0; PS.beats[i].cues.forEach(q => st.timeline.push({t: c.start - lead, end: c.end, name: q.name, val: q.val})); });
     stopVoice(); voiceBuf = b; voiceEl = {label: 'Script'}; st.caps = caps; await buildProgram();
     $('vStat').innerHTML = `<b>Script voice (${vById[voice].n})</b> · ${b.duration.toFixed(1)} s, ${segs.length} lines`;
     say(`Done: ${b.duration.toFixed(1)} s of Bones. Tap Preview or Export below.`);
@@ -689,7 +704,7 @@ function drawCaption(tt, shot) {
   const widths = words.map(x => g.measureText(x).width);
   const lines = [[]]; let lw = 0;
   // safe zones: clear of Bones' face, the logo, diagrams, and the Shorts/TikTok/Reels buttons (right rail, bottom title area)
-  const dia = shot === 'diagram', maxW = dia ? 620 : 760, cx = dia ? 620 : 500, y0 = dia ? 1300 : 1360;
+  const dia = shot === 'diagram', maxW = dia ? 620 : 760, cx = dia ? 620 : 500, y0 = dia ? 1300 : shot === 'waist' ? 1330 : 1360;   // waist: between chin and shirt logo
   words.forEach((x, i) => { if (lw + widths[i] > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
   lines.forEach((ln, li) => {
     const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = cx - tw / 2; const y = y0 + li * 100;
@@ -774,7 +789,7 @@ function showResult(blob) {
     if (!isFinite(d) || d > 3600) { $('xStat').innerHTML = `<b>⚠️ Video file came out damaged</b> (${mb} MB). Please export again and keep this screen open and unlocked.`; return; }
     if (st.expectLen && d < st.expectLen - 0.3) { $('xStat').innerHTML = `<b>⚠️ Video is ${d.toFixed(1)} s but the voice is ${st.expectLen.toFixed(1)} s</b>, so the ending got cut. Export again and keep this screen open.`; return; }
     $('xStat').innerHTML = `<b>✅ Done.</b> ${d.toFixed(1)} s, ${mb} MB. Review it, then Save / Share.`;
-    updateQC(`✅ Exported video: ${d.toFixed(1)} s, ${mb} MB, 1080×1920, 30 fps, H.264 + AAC 48 kHz`);
+    updateQC(`✅ Exported video: ${d.toFixed(1)} s, ${mb} MB, ${out.videoWidth}×${out.videoHeight} (measured from the file), 30 fps, H.264 + AAC 48 kHz. If someone sees 512×910, the app they received it through shrank it.`);
   };
 }
 $('cover').addEventListener('click', async () => {
@@ -873,7 +888,7 @@ function ascFrom(desc) {
 async function pickVideoConfig() {
   if (!window.VideoEncoder) return null;
   for (const codec of ['avc1.42E02A', 'avc1.4D002A', 'avc1.640028', 'avc1.42E028']) {
-    const c = {codec, width: W, height: H, bitrate: 6e6, framerate: 30, avc: {format: 'avc'}};
+    const c = {codec, width: W, height: H, bitrate: 10e6, framerate: 30, avc: {format: 'avc'}};
     try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch(_){}
   }
   return null;
@@ -1023,19 +1038,40 @@ function drawDiagram(name, lt, S) {
     case 'settle': {
       soil(); const k = easeIO((lt - .3) / 2.2); tower(TX + 8 * k, GROUND + 22 * k, 3, 4 * EX * k); soilLabels(.5); tag('1178 · IT STARTS SINKING'); note();
       dLabel('ONE SIDE', 66, 420, a2, {size: 46}); dLabel('SINKS MORE', 66, 488, a2, {size: 46, color: '#FF6A00'});
-      dArrow(TX + 150, GROUND + 70, TX + 150, GROUND + 190, a2); break;
+      dArrow(TX + 150, GROUND + 70, TX + 150, GROUND + 190, a2);
+      if (k > .05 && k < 1) { g.fillStyle = '#7a5a33'; for (let p = 0; p < 14; p++) { const q = (lt * 1.4 + p / 14) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.arc(TX + 90 + (p % 5) * 22, GROUND + 20 + q * 150, 7, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1; }
+      break;
     }
     case 'war': {
       const c = easeIO((lt - .15) / 1.1); soil(c); tower(TX + 110, GROUND, 3.3, 1.2 * EX); tag('WORK STOPS'); note();
-      dLabel(String(Math.round(1178 + 94 * c)), 66, 430, 1, {size: 150, color: '#FF6A00', raw: true});
-      dLabel('~100 YEARS, NO WORK', 66, 560, a1, {size: 36});
+      { // flip calendar: the years fly off, then the lunch break
+        const YRS = [1178, 1190, 1205, 1220, 1240, 1255, 1272], k = Math.max(0, Math.min(6, Math.floor((lt - .35) / .16) + 1)), fly = ((lt - .35) % .16) / .16;
+        g.save(); g.fillStyle = '#F5F1E6'; g.strokeStyle = '#111'; g.lineWidth = 6; g.fillRect(66, 330, 330, 220); g.strokeRect(66, 330, 330, 220); g.fillStyle = '#d9381e'; g.fillRect(66, 330, 330, 46);
+        g.font = '400 120px Anton, Impact, sans-serif'; g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(YRS[k]), 231, 470);
+        if (k < 6 && lt > .35) { g.save(); g.translate(231, 376); g.rotate(-fly * 1.2); g.globalAlpha = 1 - fly; g.fillStyle = '#F5F1E6'; g.fillRect(-165, 0, 330, 174); g.strokeRect(-165, 0, 330, 174); g.fillStyle = '#111'; g.fillText(String(YRS[Math.max(0, k - 1)]), 0, 94); g.restore(); }
+        g.restore();
+        dLabel('1178 → 1272: NO WORK', 66, 600, a1, {size: 34});
+        // the crew's lunch break: chair, hard hat, lunchbox, sign
+        const cx = 120, cy = GROUND - 6; g.save(); g.globalAlpha = a2; g.strokeStyle = '#ddd'; g.lineWidth = 8;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 90, cy - 110); g.moveTo(cx + 110, cy); g.lineTo(cx + 20, cy - 110); g.stroke();
+        g.fillStyle = '#3f8f4a'; g.fillRect(cx + 10, cy - 130, 100, 26); g.fillRect(cx + 80, cy - 220, 26, 100);
+        g.fillStyle = '#ffcf1f'; g.beginPath(); g.ellipse(cx + 60, cy - 150, 34, 18, 0, Math.PI, 0); g.fill();
+        g.fillStyle = '#d9381e'; g.fillRect(cx + 140, cy - 44, 60, 40); g.fillStyle = '#F5F1E6'; g.fillRect(cx + 220, cy - 150, 150, 70); g.fillStyle = '#5b3d22'; g.fillRect(cx + 290, cy - 80, 8, 80);
+        g.fillStyle = '#111'; g.font = '800 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('OUT TO', cx + 295, cy - 122); g.fillText('LUNCH', cx + 295, cy - 92); g.restore();
+      }
       for (let k = 0; k < 4; k++) dArrow(140 + k * 250, GROUND + 98, 140 + k * 250, GROUND + 98 + 70 * c, a2 * .9, '#ffd23f');
       dLabel('CLAY SQUEEZES DOWN AND FIRMS UP', W / 2, GROUND + 290, a3, {align: 'center', size: 30, box: 'rgba(0,0,0,.6)'});
       if (S && S.duck === 'war') duck(W - 70, GROUND + 230, .5);
       break;
     }
     case 'floors': {
-      soil(1); const f = 3.3 + 4.7 * easeIO((lt - .2) / 3.4); tower(TX + 40, GROUND, f, 1.6 * EX, {bend: .6, wedge: true, scale: .8}); tag('BACK TO WORK'); note();
+      soil(1); const f = 3.3 + 4.7 * easeIO((lt - .2) / 3.4);
+      const bt = S && S.gag === 'banana' ? (S._tt ?? -9) - S.gagBanana : -9, m = bt < 0 ? 0 : bt < .15 ? bt / .15 : bt < 1.0 ? 1 : 1 - clamp01((bt - 1.0) / .2);
+      g.save(); g.globalAlpha = 1 - m; tower(TX + 40, GROUND, f, 1.6 * EX, {bend: .6, wedge: true, scale: .8}); g.restore();
+      if (m > 0) { g.save(); g.globalAlpha = m; g.translate(TX + 40, GROUND); g.rotate(4 * DEG); const sc = .8 * (1 + .15 * Math.sin(Math.min(1, bt / .3) * Math.PI)); g.scale(sc, sc);
+        g.fillStyle = '#ffd84a'; g.strokeStyle = '#3a2a00'; g.lineWidth = 8; g.beginPath(); g.moveTo(-90, 0); g.bezierCurveTo(-140, -260, -40, -480, 90, -600); g.lineTo(120, -580); g.bezierCurveTo(30, -440, -10, -240, 90, 0); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#5b3d22'; g.fillRect(90, -625, 26, 40); g.restore(); dLabel('STONE BANANA', W - 50, 330, m, {align: 'right', size: 40, box: '#ffd84a', color: '#111'}); }
+      tag('BACK TO WORK'); note();
       dLabel('NEW FLOORS', 50, 400, a2, {size: 40}); dLabel('BUILT TALLER', 50, 468, a2, {size: 40}); dLabel('ON THE LOW SIDE', 50, 536, a2, {size: 40, color: '#FF6A00'});
       dLabel('= IT BENDS', 50, 616, a3, {size: 40, color: '#ffd6b3'});
       if (f >= 7.95) dLabel('DONE: 1372', 50, 716, clamp01((lt - 3.6) / .3), {size: 42, box: '#F5F1E6', color: '#111'});
@@ -1143,12 +1179,27 @@ const FULL_H = 2070;   // rig v2/v3 art from hat top to sole, body px
 function armSpec(E, P, side, name, t, wob) {
   const a = ARM3[side][name]; if (!a) return {u: Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * .03, f: Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * .03 + (side === 'L' ? -.04 : .04)};
   const sw = name === 'scratch' ? [Math.sin(t / 25) * 18, Math.cos(t / 25) * 14] : [Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * 10, wob];
-  return E.armIK(P, side, E.toWorld(P, {x: a[0] + sw[0], y: a[1] + sw[1]}), a[2]);
+  const w = E.toWorld(P, {x: a[0] + sw[0], y: a[1] + sw[1]}); w.x = Math.max(50, Math.min(W - 50, w.x)); w.y = Math.max(60, Math.min(H - 60, w.y));   // keep hands on screen
+  return E.armIK(P, side, w, a[2]);
 }
 function drawBonesV3(t, cam) {
   const E = V3.E, tt = st.tt || 0, o = st.open, s = 1280 * cam.s / 100 / FULL_H, footX = W / 2 + cam.x, ground = cam.y;
   const P = {x: footX, s, lean: Math.sin(t / 1300) * .008 + (cam.lean || 0), head: 0, headLift: 0, face: pickMouth(t), arms: {L: {}, R: {}}, hold: {}, propState: {}, ground};
   let feet = E.restFeet(footX, s, ground);
+  const SS = st.propS, u = s / .43;
+  P.x += Math.sin(t / 2600) * 14 * u; P.lean += Math.sin(t / 2600) * .012;   // idle weight shift over planted feet
+  let hopLift = 0;
+  if (SS && SS.scene === 'lean') {   // opening: the tower tips toward him, he hops clear, then turns to us
+    const lt = tt - SS.sceneT, off = -170 * u;
+    if (lt >= 0 && lt < 1.6) {
+      const hk = clamp01((lt - .3) / .55); hopLift = Math.sin(Math.PI * hk) * 80 * u;
+      const x = footX + off * (1 - easeIO(hk)); P.x += x - footX; feet = E.restFeet(x, s, ground - hopLift);
+      if (hopLift > 0) { feet.L.planted = feet.R.planted = false; P.y = ground - hopLift - 542 * s; }
+      if (lt < .3) { st._antic = 10 * u * Math.sin(Math.PI * lt / .3); }
+      st._leanFace = lt < 1.0 ? 'o' : null; st._leanNod = lt < .95 ? -.16 : 0;
+    } else if (lt < 0) { P.x += off; feet = E.restFeet(footX + off, s, ground); st._leanFace = null; st._leanNod = 0; }
+    else { st._leanFace = null; st._leanNod = 0; }
+  } else { st._leanFace = null; st._leanNod = 0; }
   if (cam.walkT != null && cam.walkT < 1.1) {   // [bones: enter] / [bones: exit] walk on planted feet
     const d = 1000 + 600 * s, w = cam.walkIn ? E.walk({x0: footX - d, x1: footX, t0: 0, t1: .85, s, ground, stride: 170 * s / .43, lift: 16 * s / .43})
                                               : E.walk({x0: footX, x1: footX + d, t0: 0, t1: 1.1, s, ground, stride: 170 * s / .43, lift: 16 * s / .43});
@@ -1170,8 +1221,10 @@ function drawBonesV3(t, cam) {
   if (cur.L === 'surprised') hy -= 18 * hk; if (cur.L === 'chest') nod += .05 * hk;
   if (cur.L === 'belly' && P.face === 'wide') { hy -= Math.abs(Math.sin(t / 90)) * 10; nod += Math.sin(t / 140) * .05; }
   if (cur.L === 'shrug' || cur.R === 'shrug') { nod += -.1 * hk; hy += 10 * hk; }
+  if (cam.lean) nod += .1;   // look toward the diagram
+  nod += st._leanNod || 0; if (st._leanFace) P.face = st._leanFace;
   P.head = nod; P.headLift = -hy;
-  const L = E.solveLegs(P, feet, o * 6 * s / .43 + Math.sin(t / 700) * 2 * s / .43); P.y = L.y; P.legs = L; P.feetW = feet;
+  const L = E.solveLegs(P, feet, o * 6 * s / .43 + Math.sin(t / 700) * 2 * s / .43 + (st._antic || 0)); st._antic = 0; P.y = L.y; P.legs = L; P.feetW = feet;
   // arms: blend from the previous pose to the new one (all angles, so no snapping)
   const wob = Math.sin(t / 260) * 18 * o;
   for (const side of ['L', 'R']) {
@@ -1182,15 +1235,39 @@ function drawBonesV3(t, cam) {
   // props in his hands, driven by [prop: level] and [prop: clipboard]
   const S = st.propS;
   if (S && S.prop) { const lt = tt - S.propT, w = easeIO(lt / .35) * (1 - easeIO((lt - 2.9) / .3));
-    if (lt >= 0 && lt < 3.2 && w > 0) {
-      if (S.prop === 'level') { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 560, y: 470}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, w), f: lerpN(P.arms.R.f, ik.f, w)};
+    const snapT = S.prop === 'level' ? levelSnapAt({t: S.propT, end: S.propEnd}) - S.propT : 99;
+    st.levelBits = null;
+    if (S.prop === 'level' && lt >= snapT) { st.levelBits = {t: lt - snapT}; if (lt < snapT + 1.2) P.face = 'o'; }
+    if (lt >= 0 && lt < Math.max(3.2, snapT + .4) && w > 0) {
+      if (S.prop === 'level' && lt >= snapT) { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 560, y: 470}), 1); const k2 = 1 - easeIO((lt - snapT - .5) / .4); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, k2), f: lerpN(P.arms.R.f, ik.f, k2)}; st.levelBits.at = E.toWorld(P, {x: 560, y: 470}); st.levelBits.s = s; }
+      else if (S.prop === 'level') { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 560, y: 470}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, w), f: lerpN(P.arms.R.f, ik.f, w)};
         P.hold.R = 'level'; P.propState.level = {abs: -2 * DEG, bubble: easeIO((lt - .4) / .9) * 1.4 - .4}; }
       else { const ik = E.armIK(P, 'L', E.toWorld(P, {x: 250, y: 560}), 1); P.arms.L = {u: lerpN(P.arms.L.u, ik.u, w), f: lerpN(P.arms.L.f, ik.f, w)};
-        P.hold.L = 'clipboard'; P.propState.clipboard = {tilt: -.12, dx: 0, dy: -20, ticks: 5, fail: lt > .3 ? lt - .3 : 0}; }
+        P.hold.L = 'clipboard'; P.propState.clipboard = {tilt: -.12, dx: 0, dy: -20, ticks: 5, fail: lt > .5 ? lt - .5 : 0};
+        if (lt < .8) {   // raise the rubber stamp, slam it down
+          const up = E.toWorld(P, {x: 330, y: 230}), dn = E.toWorld(P, {x: 290, y: 540}), q = lt < .35 ? 0 : lt < .5 ? easeIO((lt - .35) / .15) : 1;
+          const tgt = {x: lerpN(up.x, dn.x, q), y: lerpN(up.y, dn.y, q)}, ik = E.armIK(P, 'R', tgt, 1), wr = easeIO(lt / .25) * (1 - easeIO((lt - .65) / .15));
+          P.arms.R = {u: lerpN(P.arms.R.u, ik.u, wr), f: lerpN(P.arms.R.f, ik.f, wr)}; if (wr > .5) P.hold.R = 'stamp'; if (lt > .5) P.face = 'wide';
+        } }
     } }
   E.drawBones(g, P, E.props);
 }
 const lerpN = (a, b, k) => a + (b - a) * k;
+function drawLevelBits(S, at) {   // "my level just quit": it snaps in two and drops
+  const b = st.levelBits; if (!b || !b.at) return; const k = b.t, sc = b.s / .43 * .9;
+  for (const side of [-1, 1]) {
+    const fall = Math.min(1, k / .55), y = b.at.y + 470 * b.s * fall * fall + (k > .55 ? -Math.max(0, Math.sin((k - .55) * 14) * 14 * Math.exp(-(k - .55) * 6)) : 0);
+    g.save(); g.translate(b.at.x + side * (30 + 60 * fall) * sc, Math.min(y, S._cam.y - 30 * sc)); g.rotate(side * (.2 + 1.1 * fall)); g.scale(sc, sc);
+    g.fillStyle = '#ffcf1f'; g.strokeStyle = '#1a1a1a'; g.lineWidth = 5; g.fillRect(side < 0 ? -170 : 0, -22, 170, 44); g.strokeRect(side < 0 ? -170 : 0, -22, 170, 44);
+    g.fillStyle = '#1a1a1a'; g.fillRect(side < 0 ? -170 : 148, -22, 22, 44); g.restore();
+  }
+  if (k < .3) { g.save(); g.globalAlpha = 1 - k / .3; g.strokeStyle = '#fff'; g.lineWidth = 6; for (let i = 0; i < 6; i++) { const a = i * 1.05; g.beginPath(); g.moveTo(b.at.x + Math.cos(a) * 30, b.at.y + Math.sin(a) * 30); g.lineTo(b.at.x + Math.cos(a) * 80, b.at.y + Math.sin(a) * 80); g.stroke(); } g.restore(); }
+}
+function stampProp(g, x, y, ang, s) {
+  g.save(); g.translate(x, y); g.rotate(ang - Math.PI / 2); const k = s / .43 * .9; g.scale(k, k);
+  g.fillStyle = '#d9381e'; g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.ellipse(0, -40, 26, 30, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = '#5b3d22'; g.fillRect(-10, -14, 20, 40); g.strokeRect(-10, -14, 20, 40); g.fillStyle = '#333'; g.fillRect(-46, 26, 92, 26); g.strokeRect(-46, 26, 92, 26); g.restore();
+}
 function drawBones(t, cam) {
   if (V3.ready) { try { drawBonesV3(t, cam); return; } catch (e) { console.warn('rig v3 draw', e); } }
   if (!A || !BODY || !BODY.complete) return;
@@ -1237,12 +1314,12 @@ function previewTimeline() {
   const key = $('script').value;
   if (st.preview && st.preview.key === key) return st.preview.tl;
   const P = parseScript(key), tl = [];
-  P.beats.forEach((b, i) => b.cues.forEach(c => tl.push({t: i * 1000, name: c.name, val: c.val})));
+  P.beats.forEach((b, i) => b.cues.forEach(c => tl.push({t: i * 1000, end: i * 1000 + 3, name: c.name, val: c.val})));
   st.preview = {key, tl}; return tl;
 }
 function stateAt(tt, tl) {
   const S = {shot: 'full', prevShot: 'full', shotT: -9, bg: {kind: 'site'}, prevBg: null, bgT: -9, prevBgT: -9, gesture: null, gestT: -9,
-    react: null, reactT: -9, prop: null, propT: -9, big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null};
+    react: null, reactT: -9, prop: null, propT: -9, big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null, scene: null, sceneT: -9, gag: null, gagT: -9, gagEnd: -9, propEnd: -9, verdEnd: -9};
   for (const ev of tl) {
     if (ev.t > tt) break;
     const v = ev.val;
@@ -1254,8 +1331,10 @@ function stateAt(tt, tl) {
     else if (ev.name === 'gesture') { S.gesture = v; S.gestT = ev.t; }
     else if (ev.name === 'big') { S.big = v; S.bigT = ev.t; }
     else if (ev.name === 'react') { S.react = v; S.reactT = ev.t; }
-    else if (ev.name === 'prop') { S.prop = v; S.propT = ev.t; }
-    else if (ev.name === 'verdict') { S.verdict = v; S.verdT = ev.t; }
+    else if (ev.name === 'prop') { S.prop = v; S.propT = ev.t; S.propEnd = ev.end ?? ev.t + 3; }
+    else if (ev.name === 'scene') { S.scene = v; S.sceneT = ev.t; }
+    else if (ev.name === 'gag') { S.gag = v; S.gagT = ev.t; S.gagEnd = ev.end ?? ev.t + 3; S.gagBanana = bananaAt(ev); if (v === 'waterbed') { S.prevBg = S.bg; S.prevBgT = S.bgT; S.bgT = ev.t; S.bg = {kind: 'gag', g: v}; } }
+    else if (ev.name === 'verdict') { S.verdict = v; S.verdT = ev.t + (V3.ready ? .45 : 0); }
     else if (ev.name === 'sting') S.sting = ev.t;
     else if (ev.name === 'bones') { S.bones = v === 'enter'; S.bonesT = ev.t; }
     else if (ev.name === 'duck') S.duck = S.bg.kind === 'diagram' ? S.bg.d : 'any';
@@ -1265,9 +1344,9 @@ function stateAt(tt, tl) {
 // camera shots: how big Bones is and where he stands (safe zones respected)
 const SHOT = {wide: {s: 62, x: 260, y: H - 120}, full: {s: 106, x: 0, y: H - 110}, side: {s: 86, x: 250, y: H - 120},
   waist: {s: 160, x: 0, y: H + 585}, close: {s: 240, x: 0, y: H + 1330}, diagram: {s: 46, x: -390, y: H - 50}};
-const shotKey = (name, bg) => name === 'full' && bg && bg.kind === 'pic' ? 'side' : name;
+const shotKey = (name, bg) => name === 'full' && bg && ['pic', 'pisa', 'gag'].includes(bg.kind) ? 'side' : name;
 function camAt(S, tt) {
-  const a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = SHOT[shotKey(S.shot, S.bg)], k = S.shotT < -1 ? 1 : easeIO((tt - S.shotT) / .45);
+  const a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = SHOT[shotKey(S.shot, S.bg)], k = S.shotT < .05 ? 1 : easeIO((tt - S.shotT) / .45);   // the first shot starts cut, not mid-move
   const c = {s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k};
   const WALK = V3.ready ? 1.1 : .5;
   if (S.bonesT > -1) { if (V3.ready) { c.walkT = tt - S.bonesT; c.walkIn = S.bones; } else { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; } }
@@ -1283,7 +1362,7 @@ function armsAt(S, tt, live) {
   if (S.gesture && tt - S.gestT < 2.6) { const gz = GESTURES[S.gesture]; return {L: gz.L, R: gz.R, face: tt - S.gestT < 1.4 ? gz.face : null, since: S.gestT}; }
   if (S.shot === 'diagram') return {L: 'armDown', R: 'armPoint', since: S.shotT};
   if (!st.auto || !live) return {L: st.arm.L, R: st.arm.R, since: -9};
-  if (V3.ready && st.caps) { const i = st.caps.findIndex(c => tt >= c.start - .15 && tt < c.end + .2); if (i >= 0) { const gz = contextGesture(st.caps[i].text, i); return {L: gz.L, R: gz.R, since: st.caps[i].start - .15}; } }
+  if (V3.ready && st.caps) { const i = st.caps.findIndex(c => tt >= c.start - .15 && tt < c.end + .2); if (i >= 0) { const c = st.caps[i], mid = (c.start + c.end) / 2, two = c.end - c.start > 3 && tt > mid; const gz = contextGesture(c.text, two ? i + 1 : i); return {L: gz.L, R: gz.R, since: two ? mid : c.start - .15}; } }
   const w = Math.floor(tt / 2.6), [L, R] = AUTO[(w * 7 + 3) % AUTO.length];
   return {L, R, since: w * 2.6};
 }
@@ -1298,7 +1377,12 @@ function contextGesture(txt, i) {
   return [{L: 'armDown', R: 'armExplain'}, {L: 'armDown', R: 'armDown'}, {L: 'armExplain', R: 'armDown'}, {L: 'hip', R: 'hip'}][i % 4];
 }
 function drawBgOne(b, lt, t, S) {
+  const zoom = S && S._cam ? Math.max(1, Math.min(1.6, 1 + (S._cam.s - 86) / 300)) : 1;
+  if (b.kind === 'diagram' && S && S.shot && S.shot !== 'diagram') { drawPisaEnv(t, S, zoom); return; }   // back on location for talking shots
   if (b.kind === 'diagram') { drawDiagram(b.d, lt, S); return; }
+  if (b.kind === 'pisa') { drawPisaEnv(t, S, zoom); return; }
+  if (b.kind === 'office') { drawOffice(t, zoom); return; }
+  if (b.kind === 'gag') { drawGag(b.g, lt, t); return; }
   if (b.kind === 'pic') {
     const sc = st.scenes[b.i];
     if (sc && sc.photo) {
@@ -1307,14 +1391,96 @@ function drawBgOne(b, lt, t, S) {
       const gr = g.createLinearGradient(0, H * .5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
       g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
     }
-    drawBg(t, {kind: 'print'}); return;
+    drawPisaEnv(t, S, 1); return;   // picture didn't load: show the drawn Pisa set, never an empty outline
   }
   drawBg(t, {kind: b.kind});
+}
+// ---------- environments (drawn in code, nothing to license) ----------
+const HZ = 1330;
+function pisaTilt(S) {
+  if (!S || S.scene !== 'lean') return 5.5; const lt = (S._tt ?? 99) - S.sceneT;
+  if (lt < .1 || lt > 1.6) return 5.5;
+  if (lt < .6) return 5.5 + 10 * Math.pow((lt - .1) / .5, 2);
+  return 5.5 + 10 * (1 - easeBack((lt - .6) / .8));
+}
+function drawPisaEnv(t, S, zoom) {
+  g.save(); g.translate(W / 2, HZ); g.scale(zoom, zoom); g.translate(-W / 2, -HZ);
+  const sk = g.createLinearGradient(0, -200, 0, HZ); sk.addColorStop(0, '#3f8fdc'); sk.addColorStop(1, '#cfe9fb'); g.fillStyle = sk; g.fillRect(-300, -300, W + 600, HZ + 300);
+  g.fillStyle = 'rgba(255,255,255,.92)';
+  for (const [x0, y, sc, v] of [[100, 240, 1.2, 18], [620, 400, .9, 26], [-200, 600, 1.4, 14], [900, 130, .8, 30]]) {
+    const x = ((x0 + t / 1000 * v) % (W + 600)) - 300;
+    g.beginPath(); g.ellipse(x, y, 110 * sc, 38 * sc, 0, 0, Math.PI * 2); g.ellipse(x + 70 * sc, y - 24 * sc, 70 * sc, 44 * sc, 0, 0, Math.PI * 2); g.ellipse(x - 70 * sc, y - 10 * sc, 60 * sc, 32 * sc, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#9cc18a'; g.beginPath(); g.moveTo(-300, HZ - 100); for (let x = -300; x <= W + 300; x += 120) g.lineTo(x, HZ - 120 - 36 * Math.sin(x / 210)); g.lineTo(W + 300, HZ); g.lineTo(-300, HZ); g.fill();
+  // cathedral behind, for place
+  g.fillStyle = '#e8dfcb'; g.strokeStyle = '#8b826e'; g.lineWidth = 5; g.fillRect(-120, HZ - 300, 380, 300); g.strokeRect(-120, HZ - 300, 380, 300);
+  g.beginPath(); g.moveTo(-140, HZ - 300); g.lineTo(70, HZ - 420); g.lineTo(280, HZ - 300); g.closePath(); g.fill(); g.stroke();
+  for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(-60 + i * 85, HZ - 180, 22, Math.PI, 0); g.lineTo(-38 + i * 85, HZ - 100); g.lineTo(-82 + i * 85, HZ - 100); g.closePath(); g.stroke(); }
+  g.fillStyle = '#e6dcc4'; g.fillRect(-300, HZ, W + 600, H - HZ + 300);
+  g.strokeStyle = 'rgba(120,100,70,.25)'; g.lineWidth = 3;
+  for (let i = -8; i < 20; i++) { g.beginPath(); g.moveTo(i * 120, HZ); g.lineTo(i * 220 - 600, H + 300); g.stroke(); }
+  for (let y = HZ + 40; y < H + 300; y += 70 + (y - HZ) * .3) { g.beginPath(); g.moveTo(-300, y); g.lineTo(W + 300, y); g.stroke(); }
+  // the tower (it's the star)
+  const tilt = pisaTilt(S), tx = 470, ts = 1.45;
+  g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(tx + 140, HZ + 8, 230, 34, 0, 0, Math.PI * 2); g.fill();
+  g.save(); g.translate(tx, HZ); g.rotate(tilt * DEG); g.scale(ts, ts);
+  for (let i = 0; i < 8; i++) {
+    const h = i === 0 ? 118 : i === 7 ? 66 : 72, w = i === 7 ? 150 : 210;
+    const gr = g.createLinearGradient(-w / 2, 0, w / 2, 0); gr.addColorStop(0, '#fbf6ea'); gr.addColorStop(.7, '#efe6d0'); gr.addColorStop(1, '#d9cdb2');
+    g.fillStyle = gr; g.fillRect(-w / 2, -h, w, h); g.strokeStyle = '#3a3226'; g.lineWidth = 3; g.strokeRect(-w / 2, -h, w, h);
+    g.fillStyle = '#c9bc9e'; g.fillRect(-w / 2 - 6, -h - 4, w + 12, 8);
+    if (i < 7) { g.lineWidth = 2.4; for (let k = 0; k < 5; k++) { const ax = -w / 2 + 21 + k * 42; g.fillStyle = 'rgba(60,50,35,.18)'; g.beginPath(); g.moveTo(ax - 13, -6); g.lineTo(ax - 13, -h * .5); g.arc(ax, -h * .5, 13, Math.PI, 0); g.lineTo(ax + 13, -6); g.closePath(); g.fill(); g.stroke(); } }
+    else { g.fillStyle = '#4a3d2a'; for (let k = 0; k < 3; k++) g.fillRect(-50 + k * 40, -h + 18, 20, 34); }
+    g.translate(0, -h);
+  }
+  g.restore();
+  if (tilt > 7) { g.save(); g.globalAlpha = clamp01((tilt - 7) / 3); g.fillStyle = '#c8b48c'; for (let k = 0; k < 10; k++) { const ph = (t / 400 + k * .37) % 1; g.beginPath(); g.arc(tx + 160 + k * 18, HZ - 40 - ph * -60 - k * 12, 9, 0, Math.PI * 2); g.fill(); } g.restore(); }
+  duck(tx + 270, HZ + 36, .5);
+  g.restore();
+}
+function drawOffice(t, zoom) {   // the foreman's site office
+  g.save(); g.translate(W / 2, H * .7); g.scale(zoom, zoom); g.translate(-W / 2, -H * .7);
+  g.fillStyle = '#6f7b5e'; g.fillRect(-300, -300, W + 600, H + 600);
+  g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 4; for (let x = -300; x < W + 300; x += 90) { g.beginPath(); g.moveTo(x, -300); g.lineTo(x, H * .72); g.stroke(); }
+  // window with the crane outside
+  g.fillStyle = '#bfe3ff'; g.fillRect(620, 260, 380, 330); g.fillStyle = 'rgba(40,30,20,.6)'; g.fillRect(860, 300, 16, 290); g.fillRect(700, 300, 280, 12); g.fillRect(740, 312, 3, 90);
+  g.strokeStyle = '#3d3326'; g.lineWidth = 14; g.strokeRect(620, 260, 380, 330); g.beginPath(); g.moveTo(810, 260); g.lineTo(810, 590); g.stroke();
+  // corkboard with a blueprint and a safety sign
+  g.fillStyle = '#b5834d'; g.fillRect(70, 230, 440, 380); g.strokeStyle = '#3d3326'; g.lineWidth = 10; g.strokeRect(70, 230, 440, 380);
+  g.fillStyle = '#1e4f86'; g.save(); g.translate(170, 380); g.rotate(-.05); g.fillRect(-80, -100, 180, 200); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.strokeRect(-60, -80, 70, 150); g.restore();
+  g.fillStyle = '#fff6d6'; g.save(); g.translate(390, 420); g.rotate(.04); g.fillRect(-100, -120, 200, 240);
+  g.fillStyle = '#d9381e'; g.font = '800 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('DAYS WITHOUT', 0, -70); g.fillText('A LEANING', 0, -38); g.fillText('TOWER', 0, -6);
+  g.font = '400 90px Anton, Impact, sans-serif'; g.fillStyle = '#111'; g.fillText('0', 0, 95); g.restore();
+  for (const [x, y] of [[100, 290], [250, 290], [300, 310], [480, 310]]) { g.fillStyle = '#d9381e'; g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill(); }
+  // floor + desk edge
+  g.fillStyle = '#5b4632'; g.fillRect(-300, H * .72, W + 600, H); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-300, H * .72, W + 600, 14);
+  g.fillStyle = '#7a5a3a'; g.fillRect(-300, H * .66, 360, 40); g.fillRect(-300, H * .66 + 40, 330, H);
+  g.fillStyle = '#f5f1e6'; g.fillRect(-20, H * .66 - 70, 60, 74); g.fillStyle = '#FF6A00'; g.fillRect(-20, H * .66 - 50, 60, 18);   // WBO mug
+  g.restore();
+}
+function drawGag(name, lt, t) {
+  if (name === 'waterbed') {   // "like setting a bookshelf on a waterbed"
+    g.fillStyle = '#e9d8b8'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(0,0,0,.06)'; g.lineWidth = 30; for (let x = 0; x < W; x += 90) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H * .7); g.stroke(); }
+    g.fillStyle = '#8c6a4a'; g.fillRect(0, H * .7, W, H);
+    const bx = 330, by = 1420, wob = lt < WATERBED_FALL ? Math.sin(lt * 9) * (.03 + lt * .05) : 0;
+    // waterbed: wobbling surface
+    g.fillStyle = '#3b7dd8'; g.strokeStyle = '#173a66'; g.lineWidth = 8; g.beginPath(); g.moveTo(40, by + 160);
+    for (let x = 40; x <= 620; x += 20) g.lineTo(x, by + Math.sin(x / 60 + lt * 8) * (lt < WATERBED_FALL + .8 ? 18 : 6)); g.lineTo(620, by + 160); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(200, by + 40, 90, 16, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5b3d22'; g.fillRect(30, by + 150, 600, 40);
+    // the bookshelf
+    const fk = clamp01((lt - WATERBED_FALL) / .4), ang = lt < WATERBED_FALL ? wob : -wob - fk * fk * 1.5;
+    g.save(); g.translate(bx - 110, by); g.rotate(ang); g.fillStyle = '#9b6a3c'; g.strokeStyle = '#3a2412'; g.lineWidth = 8; g.fillRect(0, -560, 220, 560); g.strokeRect(0, -560, 220, 560);
+    const cols = ['#d9381e', '#2f7fd1', '#ffcf1f', '#3f8f4a', '#7a4fa8', '#FF6A00'];
+    for (let sh = 0; sh < 4; sh++) { const y = -560 + 20 + sh * 135; g.fillStyle = '#3a2412'; g.fillRect(10, y + 110, 200, 10);
+      for (let b = 0; b < 6; b++) { const fly = fk > 0 ? fk * (80 + b * 30) : 0; g.fillStyle = cols[(b + sh) % 6]; g.fillRect(20 + b * 31 - fly * .3, y + 20 + fly * (sh + 1) * .4, 24, 90); } }
+    g.restore();
+    if (fk >= 1) { g.save(); g.globalAlpha = clamp01(1 - (lt - WATERBED_FALL - .4) / .6); g.fillStyle = '#d8c9a6'; for (let k = 0; k < 7; k++) { g.beginPath(); g.arc(80 + k * 70, by + 10, 30 + k % 3 * 10, 0, Math.PI * 2); g.fill(); } g.restore(); }
+  }
 }
 function drawBack(S, tt, t) {
   drawBgOne(S.bg, tt - S.bgT, t, S);
   const ft = tt - S.bgT;
-  if (S.prevBg && S.bgT > -1 && ft < .3) { g.globalAlpha = 1 - ft / .3; drawBgOne(S.prevBg, tt - S.prevBgT, t, S); g.globalAlpha = 1; }
+  if (S.prevBg && S.bgT > .05 && ft < .3) { g.globalAlpha = 1 - ft / .3; drawBgOne(S.prevBg, tt - S.prevBgT, t, S); g.globalAlpha = 1; }
 }
 function drawProp(S, tt) {
   if (!S.prop) return; const lt = tt - S.propT; if (lt < 0 || lt > 3.2) return;
@@ -1347,7 +1513,7 @@ function drawBig(S, tt) {
   g.fillStyle = '#FF6A00'; g.fillText(txt, 0, 0); g.restore();
 }
 function drawVerdict(S, tt) {
-  if (!S.verdict) return; const lt = tt - S.verdT; if (lt < 0 || lt > 3) return;
+  if (!S.verdict) return; const lt = tt - S.verdT; if (lt < 0 || lt > 3) return;   // (verdT already includes the stamp swing in rig v3)
   const s = 1 + .8 * (1 - clamp01(lt / .18)), a = 1 - clamp01((lt - 2.7) / .3), txt = S.verdict.toUpperCase();
   g.save(); g.globalAlpha = a; g.translate(W / 2 - 30, 330); g.rotate(-7 * DEG); g.scale(s, s);
   let size = 92; g.font = `400 ${size}px Anton, Impact, sans-serif`;
@@ -1360,7 +1526,7 @@ function drawVerdict(S, tt) {
 function drawSting(S, tt) {
   const lt = tt - S.sting; if (lt < 0 || lt > .95) return;
   const k = easeIO(lt / .22), out = clamp01((lt - .7) / .25);
-  g.save(); g.globalAlpha = 1 - out; g.translate(0, 860); g.rotate(-4 * DEG);
+  g.save(); g.globalAlpha = 1 - out; g.translate(0, 330); g.rotate(-3 * DEG);
   g.fillStyle = '#111'; g.fillRect(-60, -95, (W + 120) * k, 190);
   g.fillStyle = '#FF6A00'; g.fillRect(-60, -95, (W + 120) * k, 14); g.fillRect(-60, 81, (W + 120) * k, 14);
   g.globalAlpha = (1 - out) * clamp01((lt - .1) / .15);
@@ -1392,17 +1558,22 @@ function drawAll(t, lv, pt) {
   const live = tt != null && st.timeline && P && !P.audition, tl = live ? st.timeline : previewTimeline(), at = live ? tt : 0;
   const S = stateAt(at, tl);
   if (!live && st.showSel && st.scenes[st.sel]) { S.bg = {kind: 'pic', i: st.sel}; S.prevBg = null; }
-  drawBack(S, at, t);
   const cam = camAt(S, at), arms = armsAt(S, at, live);
+  S._tt = at; S._cam = cam;
+  // camera shake when the inspection stamp lands
+  g.save(); if (V3.ready && S.prop === 'clipboard') { const k = at - S.propT - .5; if (k > 0 && k < .35) { const a = 16 * (1 - k / .35); g.translate(Math.sin(k * 90) * a, Math.cos(k * 77) * a); } }
+  drawBack(S, at, t);
   { const pa = arms.since > 0 ? armsAt(stateAt(arms.since - .01, tl), arms.since - .01, live) : {L: 'armDown', R: 'armDown'}; st.prevArms = {L: pa.L, R: pa.R}; }
   st.propS = S;
   st.forceArms = {L: arms.L, R: arms.R}; st.armSince = arms.since; st.tt = at; st.faceOverride = arms.face || null;
   st.react = S.react ? {k: S.react, t: S.reactT} : null;
   if (S.prop === 'level' && !V3.ready) drawProp(S, at);
   if (cam.visible) drawBones(t, cam);
+  if (V3.ready && S.prop === 'level' && st.levelBits) drawLevelBits(S, at);
   st.forceArms = null; st.faceOverride = null; st.react = null; st.propS = null;
   if (S.prop === 'clipboard' && !V3.ready) drawProp(S, at);
   if (S.prop === 'level' && V3.ready) { const lt = at - S.propT; if (lt > 1.4 && lt < 3.2) { g.save(); g.globalAlpha = clamp01((lt - 1.4) / .3) * (1 - clamp01((lt - 2.9) / .3)); dLabel('NOT EVEN CLOSE', W / 2, 330, 1, {align: 'center', size: 56, box: '#d9381e'}); g.restore(); } }
+  g.restore();
   drawBig(S, at); drawVerdict(S, at); drawCaption(tt, S.shot); drawSting(S, at);
   g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.55)';
   g.fillText('WORKING BONES', 50, 150);
