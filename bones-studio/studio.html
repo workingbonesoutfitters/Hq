@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.9.0</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.9.1</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -87,11 +87,11 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 
 [shot: full][pic: Leaning Tower of Pisa, night][big: 5.5° LEAN][sfx: crack] By nineteen ninety: five and a half degrees.
 [prop: level][react: shake] They shut it down. My level just quit.
-[shot: close][gesture: both][pause] The fix? Sink the other side. On purpose.
+[shot: close][gesture: shrug][pause] The fix? Sink the other side. On purpose.
 [shot: diagram][diagram: extract][sfx: drill] Pull soil from under the high side, a little at a time.
 [diagram: compare][sfx: ding] About forty centimeters straighter. Still leaning. Just less.
 
-[shot: waist][bg: site][pause][verdict: 2 out of 10][prop: clipboard][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
+[shot: waist][bg: site][pause][verdict: 2 out of 10][prop: clipboard][gesture: hands-hips][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
 [shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
       <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [diagram: name] [gesture: point/explain/both/surprised/laugh/wink] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard] [duck]. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
@@ -195,7 +195,7 @@ const GESTURES = {point: {L: 'armDown', R: 'armPoint'}, explain: {L: 'armDown', 
   wink: {L: 'armDown', R: 'armPoint', face: 'wink'}, shrug: {L: 'shrug', R: 'shrug'}, 'hands-hips': {L: 'hip', R: 'hip'}, scratch: {L: 'scratch', R: 'armDown'}};
 GESTURES.surprised = {L: 'surprised', R: 'surprised', face: 'o'}; GESTURES.laugh = {L: 'belly', R: 'armDown', face: 'wide'};
 const GESTURE_FALLBACK = {crossed: 'down', thumbs: 'point'};
-const OLD_ARM = {surprised: 'armExplain', shrug: 'armExplain', hip: 'armExplain', belly: 'armDown', scratch: 'armExplain'};   // v2 puppet stand-ins   // until the new parts kit exists
+const OLD_ARM = {chest: 'armDown', surprised: 'armExplain', shrug: 'armExplain', hip: 'armExplain', belly: 'armDown', scratch: 'armExplain'};   // v2 puppet stand-ins   // until the new parts kit exists
 const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp'];
 const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare'];
 const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard'];
@@ -688,9 +688,11 @@ function drawCaption(tt, shot) {
   const words = cur.map(w => w.x.toUpperCase()), sp = 24;
   const widths = words.map(x => g.measureText(x).width);
   const lines = [[]]; let lw = 0;
-  words.forEach((x, i) => { if (lw + widths[i] > 820 && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
+  // safe zones: clear of Bones' face, the logo, diagrams, and the Shorts/TikTok/Reels buttons (right rail, bottom title area)
+  const dia = shot === 'diagram', maxW = dia ? 620 : 760, cx = dia ? 620 : 500, y0 = dia ? 1300 : 1360;
+  words.forEach((x, i) => { if (lw + widths[i] > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
   lines.forEach((ln, li) => {
-    const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = 500 - tw / 2; const y = (shot === 'diagram' ? 1215 : 1420) + li * 106;
+    const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = cx - tw / 2; const y = y0 + li * 100;
     ln.forEach(i => {
       const active = tt >= cur[i].s && (i === cur.length - 1 || tt < cur[i + 1].s);
       g.lineWidth = 20; g.strokeStyle = '#111'; g.strokeText(words[i], x, y);
@@ -1134,8 +1136,8 @@ function drawArm(side, t) {
 // ---------- rig v3: the jointed Bones ----------
 // arm poses as palm targets in body space (730 x 1488 art); bend picks which way the elbow goes
 const ARM3 = {
-  L: {armExplain: [10, 430, -1], armPoint: [-330, 190, -1], surprised: [10, 70, -1], shrug: [-40, 400, -1], hip: [125, 650, 1], belly: [330, 700, 1], scratch: [70, -330, 1]},
-  R: {armExplain: [720, 430, 1], armPoint: [1060, 190, 1], surprised: [720, 70, 1], shrug: [770, 400, 1], hip: [605, 650, -1], belly: [400, 700, -1], scratch: [660, -330, -1]},
+  L: {armExplain: [10, 430, -1], armPoint: [-330, 190, -1], surprised: [10, 70, -1], shrug: [-40, 400, -1], hip: [125, 650, 1], belly: [330, 700, 1], chest: [300, 470, 1], scratch: [70, -330, 1]},
+  R: {armExplain: [720, 430, 1], armPoint: [1060, 190, 1], surprised: [720, 70, 1], shrug: [770, 400, 1], hip: [605, 650, -1], belly: [400, 700, -1], chest: [430, 470, -1], scratch: [660, -330, -1]},
 };
 const FULL_H = 2070;   // rig v2/v3 art from hat top to sole, body px
 function armSpec(E, P, side, name, t, wob) {
@@ -1160,9 +1162,14 @@ function drawBonesV3(t, cam) {
     else if (r.k === 'nod') hy = Math.abs(Math.sin(rl * 9)) * 26 * d;
     else if (r.k === 'tilt') nod += .22 * Math.min(1, rl / .15) * (rl > .8 ? d / .27 : 1);
     else if (r.k === 'doubletake') { nod += (rl < .25 ? -.15 : rl < .45 ? .25 : 0) * d; hy -= (rl > .2 && rl < .45 ? 30 : 0); } }
-  const cur = st.forceArms || st.arm, prev = st.prevArms || cur, k = easeIO(((st.forceArms ? tt - st.armSince : 99)) / .32);
+  const cur = st.forceArms || st.arm, prev = st.prevArms || cur, gl = st.forceArms ? tt - st.armSince : 99;
+  // anticipation: a small move the other way, then an overshoot that settles (reads as weight, not a swap)
+  const k = gl < .08 ? -.12 * Math.sin(Math.PI * gl / .08) : easeBack(clamp01((gl - .08) / .34));
+  const hk = easeIO(gl / .4);
+  if (cur.R === 'armPoint') nod += .08 * hk; if (cur.L === 'armPoint') nod -= .08 * hk;
+  if (cur.L === 'surprised') hy -= 18 * hk; if (cur.L === 'chest') nod += .05 * hk;
   if (cur.L === 'belly' && P.face === 'wide') { hy -= Math.abs(Math.sin(t / 90)) * 10; nod += Math.sin(t / 140) * .05; }
-  if (cur.L === 'shrug' || cur.R === 'shrug') { nod += -.1 * k; hy += 10 * k; }
+  if (cur.L === 'shrug' || cur.R === 'shrug') { nod += -.1 * hk; hy += 10 * hk; }
   P.head = nod; P.headLift = -hy;
   const L = E.solveLegs(P, feet, o * 6 * s / .43 + Math.sin(t / 700) * 2 * s / .43); P.y = L.y; P.legs = L; P.feetW = feet;
   // arms: blend from the previous pose to the new one (all angles, so no snapping)
@@ -1171,7 +1178,7 @@ function drawBonesV3(t, cam) {
     const A1 = armSpec(E, P, side, prev[side], t, wob), A2 = armSpec(E, P, side, cur[side], t, wob);
     P.arms[side] = {u: A1.u + (A2.u - A1.u) * k, f: A1.f + (A2.f - A1.f) * k};
   }
-  if (cur.L === 'scratch' && k > .3) P.armFront = {L: true};
+  if (cur.L === 'scratch' && hk > .3) P.armFront = {L: true};
   // props in his hands, driven by [prop: level] and [prop: clipboard]
   const S = st.propS;
   if (S && S.prop) { const lt = tt - S.propT, w = easeIO(lt / .35) * (1 - easeIO((lt - 2.9) / .3));
@@ -1265,6 +1272,9 @@ function camAt(S, tt) {
   const WALK = V3.ready ? 1.1 : .5;
   if (S.bonesT > -1) { if (V3.ready) { c.walkT = tt - S.bonesT; c.walkIn = S.bones; } else { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; } }
   c.visible = S.bones || tt - S.bonesT < WALK;
+  if (S.reactT > -1 && S.shot !== 'diagram') {   // comedic punch-in on a reaction, keeps his face in place
+    const rl = tt - S.reactT, z = 1 + .12 * (rl < 0 ? 0 : rl < .12 ? easeIO(rl / .12) : rl < 1.1 ? 1 : 1 - easeIO((rl - 1.1) / .4));
+    c.y += 1280 * c.s * (z - 1) / 100 * .78; c.s *= z; }
   c.lean = S.shot === 'diagram' ? .06 * (S.shotT < -1 ? 1 : easeIO((tt - S.shotT) / .45)) : 0;
   return c;
 }
@@ -1273,8 +1283,19 @@ function armsAt(S, tt, live) {
   if (S.gesture && tt - S.gestT < 2.6) { const gz = GESTURES[S.gesture]; return {L: gz.L, R: gz.R, face: tt - S.gestT < 1.4 ? gz.face : null, since: S.gestT}; }
   if (S.shot === 'diagram') return {L: 'armDown', R: 'armPoint', since: S.shotT};
   if (!st.auto || !live) return {L: st.arm.L, R: st.arm.R, since: -9};
+  if (V3.ready && st.caps) { const i = st.caps.findIndex(c => tt >= c.start - .15 && tt < c.end + .2); if (i >= 0) { const gz = contextGesture(st.caps[i].text, i); return {L: gz.L, R: gz.R, since: st.caps[i].start - .15}; } }
   const w = Math.floor(tt / 2.6), [L, R] = AUTO[(w * 7 + 3) % AUTO.length];
   return {L, R, since: w * 2.6};
+}
+// picks a gesture from what Bones is saying when the script doesn't ask for one
+function contextGesture(txt, i) {
+  const t = txt.toLowerCase();
+  if (/\b(i'm|i am|me|my)\b/.test(t)) return {L: 'chest', R: 'armDown'};
+  if (/\b(look|here's|this|that|next|over there)\b/.test(t)) return i % 2 ? {L: 'armDown', R: 'armPoint'} : {L: 'armPoint', R: 'armDown'};
+  if (/\?\s*$/.test(t)) return {L: 'shrug', R: 'shrug'};
+  if (/\d|\b(hundred|thousand|degrees|meters|centimeters|years|floors)\b/.test(t)) return i % 2 ? {L: 'armDown', R: 'armExplain'} : {L: 'armExplain', R: 'armExplain'};
+  if (/!|\b(crazy|wow|whoa)\b/.test(t)) return {L: 'surprised', R: 'surprised'};
+  return [{L: 'armDown', R: 'armExplain'}, {L: 'armDown', R: 'armDown'}, {L: 'armExplain', R: 'armDown'}, {L: 'hip', R: 'hip'}][i % 4];
 }
 function drawBgOne(b, lt, t, S) {
   if (b.kind === 'diagram') { drawDiagram(b.d, lt, S); return; }
