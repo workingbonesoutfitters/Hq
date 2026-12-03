@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bones Rig v3 · Pisa inspection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111;--ink:#F5F1E6;--acc:#FF6A00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:16px;display:grid;gap:12px}
+h1{font:400 28px/1.1 Anton,Impact,sans-serif;margin:0}h1 span{color:var(--acc)}
+.stage{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;width:100%;max-height:78vh;margin:0 auto}
+canvas{width:100%;height:100%;display:block}
+button{appearance:none;border:0;border-radius:10px;min-height:46px;padding:10px 16px;font:700 16px Inter;background:var(--acc);color:#111}
+p{margin:0;color:#a9a397;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>BONES RIG <span>v3</span> · PISA INSPECTION</h1>
+  <div class="stage"><canvas id="cv" width="1080" height="1920"></canvas></div>
+  <div><button id="replay">▶ Play with sound</button></div>
+  <p>Rig v3 engine demo: planted-foot walking (no sliding), two-joint arms that reach real targets, props that pass between hands and the world, camera moves with easing and shake, contact shadows and generated sound. Native 1080 × 1920.</p>
+</div>
+<script src="bones-engine.js"></script>
+<script>
+{
+const E = BonesEngine, {clamp01, ease, easeOut, easeBack, lerp, V, DEG} = E.util;
+const cv = document.getElementById('cv'), g = cv.getContext('2d'), W = 1080, H = 1920, DUR = 38.5;
+const GY = 1560, FLOOR = GY + 120, S = .43, BX = 330;
+const seg = (t, a, b) => ease((t - a) / (b - a));
+const win = (t, a, b, r = .2) => clamp01((t - a) / r) * clamp01((b - t) / r);   // 0→1→0 window
+const ready = E.load('rig2.json');
+window.pocReady = ready;
+
+// ---------- the world ----------
+const TOWER = {x: 770, y: GY, s: 1.85, tilt: 5.5};
+const BOX = {x: 150, w: 170, h: 220};                       // orange site box Bones sets things on
+const BOXTOP = V(BOX.x, FLOOR - BOX.h);
+function towerPt(h, tilt = TOWER.tilt, side = -105, sink = 0) {   // a point on the tower face, h tower units up
+  const a = tilt * DEG, x = side * TOWER.s, y = -h * TOWER.s;
+  return V(TOWER.x + x * Math.cos(a) - y * Math.sin(a), TOWER.y + sink + x * Math.sin(a) + y * Math.cos(a));
+}
+const CUT = t => seg(t, 17.5, 18.3) * (1 - seg(t, 27.4, 28.1));       // soil cutaway amount
+const REPLAY = t => seg(t, 18.6, 23.4);                               // settlement replay 0 → 1
+function tiltAt(t) { const c = CUT(t); return c > 0 ? lerp(TOWER.tilt, lerp(0, TOWER.tilt, REPLAY(t)), Math.min(1, c * 1.5)) : TOWER.tilt; }
+function sinkAt(t) { return CUT(t) * REPLAY(t) * 26; }
+function sky(t) {
+  const gr = g.createLinearGradient(0, -300, 0, GY); gr.addColorStop(0, '#3f8fdc'); gr.addColorStop(1, '#cfe9fb');
+  g.fillStyle = gr; g.fillRect(-900, -900, W + 1800, GY + 900);
+  g.fillStyle = 'rgba(255,255,255,.92)';
+  for (const [x0, y, s, v] of [[100, 260, 1.2, 18], [620, 420, .9, 26], [-200, 640, 1.4, 14], [900, 120, .8, 30], [300, -120, 1.1, 22]]) {
+    const x = ((x0 + t * v) % (W + 900)) - 450;
+    g.beginPath(); g.ellipse(x, y, 110 * s, 38 * s, 0, 0, Math.PI * 2); g.ellipse(x + 70 * s, y - 24 * s, 70 * s, 44 * s, 0, 0, Math.PI * 2); g.ellipse(x - 70 * s, y - 10 * s, 60 * s, 32 * s, 0, 0, Math.PI * 2); g.fill();
+  }
+  g.fillStyle = '#9cc18a'; g.beginPath(); g.moveTo(-900, GY - 120); for (let x = -900; x <= W + 900; x += 120) g.lineTo(x, GY - 140 - 40 * Math.sin(x / 210)); g.lineTo(W + 900, GY); g.lineTo(-900, GY); g.fill();
+  g.fillStyle = '#e8dfcb'; g.fillRect(-300, GY - 330, 520, 330); g.strokeStyle = '#8b826e'; g.lineWidth = 5; g.strokeRect(-300, GY - 330, 520, 330);
+  g.beginPath(); g.moveTo(-320, GY - 330); g.lineTo(-40, GY - 470); g.lineTo(240, GY - 330); g.closePath(); g.fill(); g.stroke();
+  for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(-240 + i * 80, GY - 200, 22, Math.PI, 0); g.lineTo(-218 + i * 80, GY - 120); g.lineTo(-262 + i * 80, GY - 120); g.closePath(); g.stroke(); }
+}
+function ground() {
+  g.fillStyle = '#e6dcc4'; g.fillRect(-900, GY, W + 1800, H + 900);
+  g.strokeStyle = 'rgba(120,100,70,.25)'; g.lineWidth = 3;
+  for (let i = -12; i < 24; i++) { g.beginPath(); g.moveTo(i * 120, GY); g.lineTo(i * 220 - 600, H + 600); g.stroke(); }
+  for (let y = GY + 40; y < H + 600; y += 70 + (y - GY) * .3) { g.beginPath(); g.moveTo(-900, y); g.lineTo(W + 900, y); g.stroke(); }
+}
+// cross-section of the ground under the tower (the engineering explanation)
+function section(t, a) {
+  if (a <= 0) return; const r = REPLAY(t), sink = sinkAt(t), tilt = tiltAt(t);
+  g.save(); g.globalAlpha = a;
+  const top = GY, clayTop = GY + 150, clayBot = GY + 620;
+  g.fillStyle = '#c9a477'; g.fillRect(-900, top, W + 1800, clayTop - top);              // made ground / silty sand
+  // clay surface dips under the south (right) side as it squeezes
+  const dip = x => r * 44 * Math.exp(-Math.pow((x - (TOWER.x + 130)) / 190, 2));
+  g.fillStyle = '#7f95a3'; g.beginPath(); g.moveTo(-900, clayTop);
+  for (let x = -900; x <= W + 900; x += 20) g.lineTo(x, clayTop + dip(x)); g.lineTo(W + 900, clayBot); g.lineTo(-900, clayBot); g.closePath(); g.fill();
+  g.fillStyle = '#d8c08e'; g.fillRect(-900, clayBot, W + 1800, 900);                      // deeper sand
+  g.strokeStyle = 'rgba(40,60,75,.35)'; g.lineWidth = 4;                                 // clay squiggles
+  for (let y = clayTop + 60; y < clayBot - 20; y += 70) for (let x = -800 + (y % 140); x < W + 800; x += 150) {
+    const yy = y + dip(x) * (1 - (y - clayTop) / (clayBot - clayTop)); g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + 20, yy - 12, x + 40, yy); g.quadraticCurveTo(x + 60, yy + 12, x + 80, yy); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-900, clayBot, W + 1800, 6); g.fillRect(-900, clayTop - 3, W + 1800, 5);
+  // footing: a shallow ring foundation, rotates and sinks with the tower
+  g.save(); g.translate(TOWER.x, TOWER.y + sink); g.rotate(tilt * DEG); g.scale(TOWER.s, TOWER.s);
+  g.fillStyle = '#6d665c'; g.strokeStyle = '#2b2620'; g.lineWidth = 3; g.fillRect(-135, 0, 270, 34); g.strokeRect(-135, 0, 270, 34);
+  g.restore();
+  // pressure arrows under the low side
+  if (r > 0 && r < 1) { g.fillStyle = '#d9381e'; for (const dx of [60, 140, 220]) { const x = TOWER.x + dx, y = clayTop + 40 + ((t * 120 + dx) % 60); g.beginPath(); g.moveTo(x - 16, y); g.lineTo(x + 16, y); g.lineTo(x + 16, y + 26); g.lineTo(x + 30, y + 26); g.lineTo(x, y + 56); g.lineTo(x - 30, y + 26); g.lineTo(x - 16, y + 26); g.closePath(); g.fill(); } }
+  g.restore();
+}
+function tag(x, y, txt, a, col = '#111', bg = '#F5F1E6') {
+  if (a <= 0) return; g.save(); g.globalAlpha = a; g.font = '400 50px Anton, Impact, sans-serif';
+  const w = g.measureText(txt).width + 40; g.fillStyle = bg; g.strokeStyle = '#111'; g.lineWidth = 5;
+  g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - 40, w, 80, 16); else g.rect(x - w / 2, y - 40, w, 80); g.fill(); g.stroke();
+  g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + 3); g.restore();
+}
+function tower(t) {
+  const {x, y, s} = TOWER, tilt = tiltAt(t), sink = sinkAt(t);
+  g.save(); g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(x + 160, y + 10, 260, 40, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  g.save(); g.translate(x, y + sink); g.rotate(tilt * DEG); g.scale(s, s);
+  for (let i = 0; i < 8; i++) {
+    const h = i === 0 ? 118 : i === 7 ? 66 : 72, w = i === 7 ? 150 : 210;
+    const gr = g.createLinearGradient(-w / 2, 0, w / 2, 0); gr.addColorStop(0, '#fbf6ea'); gr.addColorStop(.7, '#efe6d0'); gr.addColorStop(1, '#d9cdb2');
+    g.fillStyle = gr; g.fillRect(-w / 2, -h, w, h); g.strokeStyle = '#3a3226'; g.lineWidth = 3; g.strokeRect(-w / 2, -h, w, h);
+    g.fillStyle = '#c9bc9e'; g.fillRect(-w / 2 - 6, -h - 4, w + 12, 8);
+    if (i < 7) { g.lineWidth = 2.4; for (let k = 0; k < 5; k++) { const ax = -w / 2 + 21 + k * 42; g.fillStyle = 'rgba(60,50,35,.18)'; g.beginPath(); g.moveTo(ax - 13, -6); g.lineTo(ax - 13, -h * .5); g.arc(ax, -h * .5, 13, Math.PI, 0); g.lineTo(ax + 13, -6); g.closePath(); g.fill(); g.stroke(); } }
+    else { g.fillStyle = '#4a3d2a'; for (let k = 0; k < 3; k++) g.fillRect(-50 + k * 40, -h + 18, 20, 34); }
+    g.translate(0, -h);
+  }
+  g.restore();
+}
+function siteBox(lid) {
+  const {x, w, h} = BOX; g.save();
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, FLOOR + 4, w * .62, 16, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ff6a00'; g.strokeStyle = '#2a1a0a'; g.lineWidth = 6; g.fillRect(x - w / 2, FLOOR - h, w, h); g.strokeRect(x - w / 2, FLOOR - h, w, h);
+  g.fillStyle = '#2a2a2a'; g.fillRect(x - w / 2, FLOOR - h, w, 26); g.fillStyle = '#ffd23f'; g.fillRect(x - 22, FLOOR - h + 60, 44, 30);
+  g.font = '800 22px Inter, sans-serif'; g.fillStyle = '#111'; g.textAlign = 'center'; g.fillText('WBO', x, FLOOR - h / 2 + 50); g.restore();
+}
+function cone(x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 6, 90, 18, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ff6a00'; g.strokeStyle = '#2a1a0a'; g.lineWidth = 5; g.beginPath(); g.moveTo(-28, -200); g.lineTo(28, -200); g.lineTo(70, 0); g.lineTo(-70, 0); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-40, -140); g.lineTo(40, -140); g.lineTo(48, -105); g.lineTo(-48, -105); g.closePath(); g.fill();
+  g.fillStyle = '#222'; g.fillRect(-82, -4, 164, 16); g.restore();
+}
+function dust(x, y, t0, t) {
+  const k = (t - t0) / .5; if (k < 0 || k > 1) return; g.save(); g.globalAlpha = .55 * (1 - k); g.fillStyle = '#d8c9a6';
+  for (const [dx, dy, r] of [[-50, -8, 26], [50, -10, 24], [-90, -2, 16], [90, -4, 18], [0, -20, 20]]) { g.beginPath(); g.arc(x + dx * (.5 + k), y + dy * (1 + k) , r * (.6 + k), 0, Math.PI * 2); g.fill(); }
+  g.restore();
+}
+
+// ---------- Bones' performance (pure function of time) ----------
+const walkIn = E.walk({x0: -280, x1: BX, t0: .3, t1: 4.1, s: S, ground: FLOOR, stride: 170});
+const walkOut = E.walk({x0: BX, x1: 1400, t0: 34.7, t1: 38.4, s: S, ground: FLOOR, stride: 170});
+const LEVEL_H = 230;                                   // where the level goes on the tower (tower units up)
+function bones(t) {
+  const w = t < 34.7 ? walkIn(t) : walkOut(t);
+  const P = {x: w.x, s: S, lean: .045 * w.speed * w.dir, head: .05 * w.arm, headLift: 0, face: 'closed', arms: {L: {}, R: {}}, hold: {}, propState: {}, ground: FLOOR};
+  const feet = {L: {...w.feet.L}, R: {...w.feet.R}};
+  let drop = (1 - Math.abs(w.arm)) * 5 * w.speed;       // weight drops onto each landing foot
+  P.arms.L = {u: -.24 * w.arm, f: -.24 * w.arm - .06}; P.arms.R = {u: -.24 * w.arm, f: -.24 * w.arm + .06};
+  // anticipation as he stops, then look up the tower
+  drop += 14 * Math.sin(Math.PI * clamp01((t - 4.15) / .45));
+  const up = seg(t, 4.6, 5.2) * (1 - seg(t, 5.55, 5.7)) + seg(t, 5.85, 6.1) * (1 - seg(t, 6.4, 6.8));
+  P.head += up * .16; P.headLift += up * 16; if (t > 4.6 && t < 6.8) P.face = 'o';
+  if (t > 5.55 && t < 5.85) { P.head = -.06; P.face = 'wide'; }                         // double take toward camera
+  // put the clipboard on the site box (left hand), leaning and dipping to reach
+  const put = seg(t, 6.6, 7.1) * (1 - seg(t, 7.2, 7.7));
+  const pick = seg(t, 28.6, 29.1) * (1 - seg(t, 29.2, 29.7));
+  const reachBox = Math.max(put, pick);
+  P.lean -= .2 * reachBox; drop += 18 * reachBox;
+  // set the level against the tower face (right hand)
+  const onWall = seg(t, 8.0, 8.7) * (1 - seg(t, 11.75, 12.0));
+  P.lean += .06 * onWall; P.head += .14 * seg(t, 8.6, 9.2) * (1 - seg(t, 11.5, 11.7));
+  if (t > 10.4 && t < 11.7) P.face = 'o';
+  // reaction close-up: talk, scratch head, shrug
+  const scratch = seg(t, 13.35, 13.7) * (1 - seg(t, 14.4, 14.75));
+  const shrug = seg(t, 14.8, 15.05) * (1 - seg(t, 15.6, 15.9));
+  P.head += .12 * scratch - .1 * shrug; P.headLift -= 10 * shrug;
+  // stomp the ground twice (right foot), test the soil
+  for (const [a, b] of [[16.1, 16.5], [16.65, 17.05]]) if (t > a && t < b) { const k = (t - a) / (b - a); feet.R.y = FLOOR - Math.sin(Math.PI * Math.min(1, k * 1.25)) * 20 * (k < .8 ? 1 : 0); feet.R.planted = k >= .8; }
+  // point at the clay in the cutaway
+  const point = seg(t, 23.7, 24.1) * (1 - seg(t, 26.8, 27.2));
+  P.lean += .05 * point;
+  // write up the report, stamp, hands on hips
+  const write = seg(t, 29.4, 29.8) * (1 - seg(t, 31.4, 31.7));
+  const hips = seg(t, 31.5, 31.9) * (1 - seg(t, 34.3, 34.7));
+  if (t > 31.9 && t < 33.1) { P.face = ['wide', 'slight', 'wide', 'closed'][Math.floor(t * 10) % 4]; P.headLift += Math.abs(Math.sin(t * 18)) * 8; P.head += Math.sin(t * 9) * .05; }   // laugh
+  if (t > 33.2 && t < 34.4) P.face = 'wink';
+  // speech
+  for (const b of BUBBLES) { const f = E.talk(t, b.t0, b.t1 - .25, b.t0); if (f) P.face = f; }
+  // legs: planted feet decide pelvis height; resolve
+  const L = E.solveLegs(P, feet, drop); P.y = L.y; P.legs = L; P.feetW = feet;
+  // ---- arms (IK targets in world space, blended with the walking swing) ----
+  const shW = side => E.toWorld(P, V(side === 'L' ? 109 : 624, 228));
+  if (reachBox > 0) P.arms.L = {...P.arms.L, ik: V(BOXTOP.x + 25, BOXTOP.y - 8), w: reachBox, bend: 1};
+  if (onWall > 0) P.arms.R = {...P.arms.R, ik: towerPt(LEVEL_H, TOWER.tilt, -105 - 8), w: onWall, bend: 1};
+  if (scratch > 0) P.arms.L = {u: 0, f: 0, ik: E.toWorld(P, V(70 + Math.sin(t * 40) * 18, -330 + Math.cos(t * 40) * 14)), w: scratch, bend: 1}; if (scratch > .3) P.armFront = {L: true};
+  if (shrug > 0) { P.arms.L = {u: 0, f: 0, ik: E.toWorld(P, V(-40, 400)), w: shrug, bend: -1}; P.arms.R = {u: 0, f: 0, ik: E.toWorld(P, V(770, 400)), w: shrug, bend: 1}; }
+  if (point > 0) { const s = shW('R'); P.arms.R = {u: 0, f: 0, ik: V(s.x + 400, s.y + 260), w: point, bend: 1}; P.face = t < 26.6 ? P.face : 'closed'; }
+  if (write > 0) {
+    P.arms.L = {u: 0, f: 0, ik: E.toWorld(P, V(250, 560)), w: write, bend: 1};
+    const sc = t > 29.9 && t < 30.8 ? V(Math.sin(t * 34) * 22, Math.sin(t * 17) * 30) : V(0, 0);
+    const slam = t > 30.8 && t < 31.1 ? Math.sin(Math.PI * (t - 30.8) / .3) : 0;
+    P.arms.R = {u: 0, f: 0, ik: E.toWorld(P, V(300 + sc.x, 520 + sc.y - 90 * slam)), w: write, bend: 1};
+  }
+  if (hips > 0) P.arms.R = {u: 0, f: 0, ik: E.toWorld(P, V(560, 880)), w: hips, bend: -1};
+  // ---- props: who holds what ----
+  if (t < 7.15) { P.hold.L = 'clipboard'; P.propState.clipboard = {tilt: .05, dx: 0, dy: 140}; }
+  if (t >= 29.15) { P.hold.L = 'clipboard'; P.propState.clipboard = write > .5 ? {tilt: -.12, dx: 0, dy: -20, ticks: Math.floor(clamp01((t - 29.9) / .9) * 5), fail: t > 30.95 ? t - 30.95 : 0} : {tilt: .05, dx: 0, dy: 140, ticks: 5, fail: t > 30.95 ? 1 : 0}; }
+  if (t < 8.4) { P.hold.R = 'level'; P.propState.level = {abs: .04 * w.arm, oy: 44}; }
+  if (t > 29.4 && t < 31.5) { P.hold.R = 'pencil'; }
+  return P;
+}
+// world prop states that are not in a hand
+function levelWorld(t) {
+  if (t < 8.4) return null;
+  const a = (TOWER.tilt + 90) * DEG, p = towerPt(LEVEL_H, TOWER.tilt, -105 - 24);
+  if (t < 11.8) return {x: p.x, y: p.y, ang: a, bubble: t < 9.4 ? 0 : -ease((t - 9.4) / 1.0)};
+  const k = clamp01((t - 11.8) / .55), ky = easeIn(k);                                  // slips off and clatters down
+  const land = V(p.x - 40, FLOOR - 50), bounce = t > 12.35 ? Math.max(0, Math.sin((t - 12.35) * 18) * 18 * Math.exp(-(t - 12.35) * 7)) : 0;
+  return {x: lerp(p.x, land.x, k), y: lerp(p.y, land.y, ky) - bounce, ang: lerp(a, -.08, easeOut(k)), bubble: -1};
+}
+function easeIn(x) { return Math.pow(clamp01(x), 2); }
+const BUBBLES = [
+  {t0: 11.85, t1: 13.3, txt: "YEAH... THAT'S|NOT LEVEL."},
+  {t0: 17.05, t1: 17.7, txt: 'HM. SOFT.'},
+  {t0: 18.7, t1: 20.5, txt: 'THE FOOTING?|THREE METERS.'},
+  {t0: 20.7, t1: 22.5, txt: 'UNDER IT?|SOFT CLAY.'},
+  {t0: 24.0, t1: 26.7, txt: 'SHALLOW FOOTING|ON SOFT CLAY.|BAD COMBO.'},
+  {t0: 31.95, t1: 33.3, txt: '800 YEARS.|STILL LEANING.'},
+];
+// ---------- camera ----------
+const vial = towerPt(LEVEL_H, TOWER.tilt, -105 - 24);
+const CAM = E.camera([
+  {t: 0, v: {x: 540, y: 960, z: 1}},
+  {t: 4.5, v: {x: 540, y: 960, z: 1}},
+  {t: 5.3, v: {x: 620, y: 760, z: 1.02}},
+  {t: 5.5, v: {x: 620, y: 760, z: 1.02}},
+  {t: 5.75, v: {x: 430, y: 1080, z: 1.5}, e: 'out'},             // snap in for the double take
+  {t: 6.3, v: {x: 430, y: 1080, z: 1.5}},
+  {t: 6.9, v: {x: 300, y: 1260, z: 1.45}},
+  {t: 7.8, v: {x: 330, y: 1250, z: 1.45}},
+  {t: 8.6, v: {x: 520, y: 1200, z: 1.45}},
+  {t: 9.4, v: {x: vial.x - 30, y: vial.y, z: 2.7}},
+  {t: 11.6, v: {x: vial.x - 30, y: vial.y + 10, z: 2.85}},
+  {t: 11.61, v: {x: 340, y: 1060, z: 2.0}, e: 'step'},           // cut: reaction close-up
+  {t: 15.9, v: {x: 330, y: 1100, z: 1.9}},
+  {t: 16.0, v: {x: 360, y: 1360, z: 1.3}, e: 'step'},            // cut: full figure for the stomp
+  {t: 17.4, v: {x: 380, y: 1380, z: 1.25}},
+  {t: 18.3, v: {x: 620, y: 1560, z: .78}},                      // sink into the cutaway
+  {t: 27.4, v: {x: 620, y: 1560, z: .78}},
+  {t: 28.3, v: {x: 330, y: 1300, z: 1.4}},
+  {t: 31.4, v: {x: 330, y: 1240, z: 1.5}},
+  {t: 33.3, v: {x: 330, y: 1220, z: 1.45}},
+  {t: 34.4, v: {x: 540, y: 960, z: 1}},
+]);
+function camAt(t) { const c = {...CAM(t)}; if (t > 30.95 && t < 31.5) { c.shake = 14; c.shakeT = 30.95; } if (t > 16.45 && t < 17.3) { c.shake = 6; c.shakeT = t < 16.95 ? 16.45 : 16.95; } return c; }
+// ---------- overlays ----------
+function bubble(x, y, txt, a, tailLeft = true) {
+  if (a <= 0) return; const lines = txt.split('|'); g.save(); g.globalAlpha = a; g.font = '400 60px Anton, Impact, sans-serif';
+  const w = Math.max(...lines.map(l => g.measureText(l).width)) + 70, h = lines.length * 70 + 40;
+  x = Math.max(w / 2 + 30, Math.min(W - w / 2 - 30, x)); y = Math.max(h + 220, y);
+  const sc = .8 + .2 * easeBack(clamp01(a * 1.2)); g.translate(x, y); g.scale(sc, sc); g.translate(-x, -y);
+  g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 7;
+  g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - h, w, h, 40); else g.rect(x - w / 2, y - h, w, h); g.fill(); g.stroke();
+  const tx = tailLeft ? x - w / 4 : x + w / 4; g.beginPath(); g.moveTo(tx - 24, y - 4); g.lineTo(tx + (tailLeft ? -60 : 60), y + 56); g.lineTo(tx + 24, y - 4); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.fillRect(tx - 20, y - 10, 40, 10);
+  g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, x, y - h + 20 + 35 + i * 70 + 3)); g.restore();
+}
+function shout(txt, y, a, col = '#FF6A00', size = 92) {
+  if (a <= 0) return; g.save(); g.globalAlpha = a; g.font = `400 ${size}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.lineWidth = 18; g.lineJoin = 'round'; g.strokeStyle = '#111'; g.fillStyle = col;
+  g.strokeText(txt, 540, y); g.fillText(txt, 540, y); g.restore();
+}
+function stamp(t) {
+  const lt = t - 30.95; if (lt < 0) return; const s = 1 + .9 * (1 - clamp01(lt / .16)), a = 1 - clamp01((lt - 1.0) / .3);
+  if (a <= 0) return; g.save(); g.globalAlpha = a; g.translate(540, 560); g.rotate(-8 * DEG); g.scale(s, s);
+  g.fillStyle = 'rgba(245,241,230,.95)'; g.fillRect(-380, -110, 760, 220); g.strokeStyle = '#d9381e'; g.lineWidth = 14; g.strokeRect(-366, -96, 732, 192);
+  g.fillStyle = '#d9381e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 40px Inter, sans-serif'; g.fillText('PISA · INSPECTION', 0, -50);
+  g.font = '400 104px Anton, Impact, sans-serif'; g.fillText('FAILED', 0, 34); g.restore();
+}
+const toScreen = (c, p) => V(W / 2 + (p.x - c.x) * c.z, H / 2 + (p.y - c.y) * c.z);
+// ---------- frame ----------
+function render(t) {
+  const P = bones(t), c = camAt(t), cut = CUT(t);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.save(); E.applyCamera(g, c, W, H, t);
+  sky(t); ground(); section(t, cut);
+  tower(t);
+  if (cut > 0) {   // labels in the cutaway
+    const f = towerPt(-12, tiltAt(t), 0, sinkAt(t));
+    tag(f.x + 60, f.y + 115, 'SHALLOW FOOTING', clamp01((t - 18.7) / .3) * cut);
+    tag(880, GY + 420, 'SOFT CLAY', clamp01((t - 20.7) / .3) * cut, '#fff', '#3d5566');
+    // a ledge so Bones isn't standing on air
+    g.save(); g.globalAlpha = cut; g.fillStyle = '#e6dcc4'; g.strokeStyle = '#7a6a4f'; g.lineWidth = 5; g.fillRect(-900, FLOOR, 1460, 34); g.strokeRect(-900, FLOOR, 1460, 34); g.restore();
+  }
+  // the duck: site supervisor, on the box until things get serious
+  if (cut < .5) E.duck(g, 980, GY + 40, .55);
+  siteBox();
+  if (t >= 7.15 && t < 29.15) { const s = BOXTOP; E.props.clipboard(g, s.x + 4, s.y + 4, 0, S, {tilt: 0, dx: 0, dy: -20, flat: .78}); }
+  const lv = levelWorld(t); if (lv) E.props.level(g, lv.x, lv.y, 0, S, {abs: lv.ang, bubble: lv.bubble});
+  // soft body shadow + Bones
+  g.save(); g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(P.x, FLOOR + 4, 150, 22, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  const B = E.drawBones(g, P, E.props);
+  dust(P.feetW.R.x, FLOOR, 16.5, t); dust(P.feetW.R.x, FLOOR, 17.05, t);
+  if (lv && t > 12.3) dust(lv.x, FLOOR - 20, 12.35, t);
+  g.restore();
+  // foreground cones with parallax, for depth (out of the way in the cutaway)
+  g.save(); g.globalAlpha = 1 - cut; g.translate(-(c.x - 540) * .45 * c.z, -(c.y - 960) * .25 * c.z); cone(70, H + 10, 1.3); cone(1010, H + 40, 1.05); g.restore();
+  // speech bubbles near his head
+  const hs = toScreen(c, B.head);
+  for (const b of BUBBLES) { const a = win(t, b.t0, b.t1, .15); if (a > 0) bubble(hs.x + 250, hs.y - 120 * Math.min(1.4, c.z), b.txt, a); }
+  if (t > 10.5 && t < 11.6) shout('...UH-OH.', 1560, clamp01((t - 10.5) / .2));
+  if (cut > .5 && t > 18.6 && t < 27.4) {   // replay counter
+    const r = REPLAY(t), yr = Math.round(lerp(1173, 1990, r)), tl = (lerp(0, 5.5, r)).toFixed(1);
+    g.save(); g.globalAlpha = clamp01((t - 18.6) / .3) * (1 - clamp01((t - 27.0) / .3)); g.fillStyle = 'rgba(17,17,17,.82)'; g.fillRect(140, 1620, 800, 170);
+    g.font = '400 96px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#F5F1E6'; g.fillText(String(yr), 380, 1708);
+    g.fillStyle = '#FF6A00'; g.fillText(tl + '°', 760, 1708); g.font = '800 26px Inter, sans-serif'; g.fillStyle = '#a9a397'; g.fillText('YEAR', 380, 1646); g.fillText('LEAN', 760, 1646); g.restore();
+  }
+  stamp(t);
+  g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('WORKING BONES', 50, 150);
+  if (t > 34.6) { const a = clamp01((t - 34.6) / .3); shout('SAME BONES.', 360, a, '#F5F1E6', 100); shout('DIFFERENT JOB.', 470, a, '#FF6A00', 100); }
+  if (t > DUR - .4) { g.fillStyle = `rgba(0,0,0,${clamp01((t - (DUR - .4)) / .4)})`; g.fillRect(0, 0, W, H); }
+}
+window.renderAt = render; window.DUR = DUR;
+// ---------- sound ----------
+function events() {
+  const ev = [];
+  for (const t of [...walkIn.steps, ...walkOut.steps]) ev.push({t, k: 'step'});
+  for (const [t, k] of [[5.56, 'pop'], [6.7, 'whoosh'], [7.15, 'clack'], [8.0, 'whoosh'], [8.65, 'clack'], [9.4, 'creak'], [10.4, 'boing'], [11.8, 'scrape'], [12.35, 'clack'], [12.55, 'tap'],
+    [13.5, 'scrape'], [14.0, 'scrape'], [14.85, 'pop'], [16.47, 'thud'], [17.0, 'thud'], [17.5, 'whoosh'], [18.6, 'rumble'], [20.4, 'creak'], [22.2, 'creak'], [23.4, 'ding'],
+    [27.4, 'whoosh'], [29.15, 'clack'], [29.95, 'scribble'], [30.4, 'scribble'], [30.95, 'stamp'], [33.25, 'pop'], [34.65, 'ding']]) ev.push({t, k});
+  return ev;
+}
+window.buildAudio = () => E.renderAudio(events(), DUR);
+// ---------- live playback ----------
+let start = 0, ac = null, src = null;
+async function play() {
+  await ready; await document.fonts.load('64px Anton').catch(() => {});
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (src) src.stop(); const d = await window.buildAudio(); const b = ac.createBuffer(1, d.length, 48000); b.copyToChannel(d, 0); src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(); } catch (_) {}
+  start = performance.now();
+}
+function loop() { if (!window.__offline) render(Math.min(DUR, (performance.now() - start) / 1000)); requestAnimationFrame(loop); }
+document.getElementById('replay').addEventListener('click', play);
+ready.then(() => { start = performance.now(); requestAnimationFrame(loop); });
+}
+</script>
+</body>
+</html>
