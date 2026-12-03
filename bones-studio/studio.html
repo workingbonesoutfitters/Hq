@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.8.3</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.9.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -157,7 +157,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
       <div class="status" id="xStat">Export builds the video frame by frame. Keep this screen open until it says Done.</div>
       <video id="out" controls playsinline></video>
       <div class="row"><button id="save" style="display:none">⬆ Save / Share video</button></div>
-      <p class="note">Rig: Ava's Worksite Bones parts kit (5 heads, 3 arm poses, body).</p>
+      <p class="note">Rig v3: jointed Bones (shoulders, elbows, knees) with planted-foot walking, reaching arms and props in his hands. Falls back to the v2 puppet if it can't load.</p>
     </section>
   </div>
 </div>
@@ -175,6 +175,11 @@ fetch(RIG_URL, {mode: 'cors'}).then(r => { if (!r.ok) throw new Error('HTTP ' + 
   for (const k in A.arms) ARMS[k] = {im: img(A.arms[k].src), ax: A.arms[k].ax, ay: A.arms[k].ay};
   BODY = img(A.body);
 }).catch(err => { $('vStat').textContent = 'Could not load Bones art (' + err.message + '). Check your connection and reload.'; });
+// rig v3: jointed Bones from the shared engine (falls back to the v2 puppet above if this can't load)
+const V3 = {ready: false, E: null};
+{ const sc = document.createElement('script'); sc.crossOrigin = 'anonymous'; sc.src = 'https://workingbonesoutfitters.github.io/Hq/bones-studio/bones-engine.js?v=' + Date.now();
+  sc.onload = () => window.BonesEngine.load('https://workingbonesoutfitters.github.io/Hq/bones-studio/rig2.json').then(() => { V3.E = window.BonesEngine; V3.ready = true; }).catch(e => console.warn('rig v3', e));
+  document.head.appendChild(sc); }
 
 // ---------- settings ----------
 const st = {armT:{L:0,R:0}, lastT:0, arm:{L:'armDown',R:'armDown'}, auto:true, expr:'normal', winkUntil:0, mouth:'closed', mouthT:0, gestT:0, bg:'site', photo:null, sens:8, size:115, posx:0, open:0, level:0, mode:'idle'};
@@ -187,8 +192,10 @@ const CUE_RE = /\[\s*([a-z-]+)\s*(?::\s*([^\]]*))?\]/gi;
 const SHOTS = ['wide', 'full', 'waist', 'close', 'diagram'];
 const GESTURES = {point: {L: 'armDown', R: 'armPoint'}, explain: {L: 'armDown', R: 'armExplain'}, both: {L: 'armExplain', R: 'armExplain'},
   down: {L: 'armDown', R: 'armDown'}, surprised: {L: 'armExplain', R: 'armExplain', face: 'o'}, laugh: {L: 'armDown', R: 'armExplain', face: 'wide'},
-  wink: {L: 'armDown', R: 'armPoint', face: 'wink'}};
-const GESTURE_FALLBACK = {shrug: 'both', 'hands-hips': 'both', crossed: 'down', thumbs: 'point'};   // until the new parts kit exists
+  wink: {L: 'armDown', R: 'armPoint', face: 'wink'}, shrug: {L: 'shrug', R: 'shrug'}, 'hands-hips': {L: 'hip', R: 'hip'}, scratch: {L: 'scratch', R: 'armDown'}};
+GESTURES.surprised = {L: 'surprised', R: 'surprised', face: 'o'}; GESTURES.laugh = {L: 'belly', R: 'armDown', face: 'wide'};
+const GESTURE_FALLBACK = {crossed: 'down', thumbs: 'point'};
+const OLD_ARM = {surprised: 'armExplain', shrug: 'armExplain', hip: 'armExplain', belly: 'armDown', scratch: 'armExplain'};   // v2 puppet stand-ins   // until the new parts kit exists
 const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp'];
 const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare'];
 const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard'];
@@ -1112,7 +1119,7 @@ function pickMouth(t) {
   return st.mouth;
 }
 function drawArm(side, t) {
-  const pose = (st.forceArms || st.arm)[side], a = ARMS[pose]; if (!a || !a.im.complete) return;
+  const pose0 = (st.forceArms || st.arm)[side], pose = OLD_ARM[pose0] || pose0, a = ARMS[pose]; if (!a || !a.im.complete) return;
   const [sx, sy] = side === 'L' ? A.shL : A.shR;
   const mirror = pose === 'armDown' ? side === 'R' : side === 'L';
   const ph = side === 'L' ? 0 : 1.7;
@@ -1124,7 +1131,61 @@ function drawArm(side, t) {
   if (mirror) g.scale(-1, 1);
   g.drawImage(a.im, -a.ax, -a.ay); g.restore();
 }
+// ---------- rig v3: the jointed Bones ----------
+// arm poses as palm targets in body space (730 x 1488 art); bend picks which way the elbow goes
+const ARM3 = {
+  L: {armExplain: [10, 430, -1], armPoint: [-330, 190, -1], surprised: [10, 70, -1], shrug: [-40, 400, -1], hip: [125, 650, 1], belly: [330, 700, 1], scratch: [70, -330, 1]},
+  R: {armExplain: [720, 430, 1], armPoint: [1060, 190, 1], surprised: [720, 70, 1], shrug: [770, 400, 1], hip: [605, 650, -1], belly: [400, 700, -1], scratch: [660, -330, -1]},
+};
+const FULL_H = 2070;   // rig v2/v3 art from hat top to sole, body px
+function armSpec(E, P, side, name, t, wob) {
+  const a = ARM3[side][name]; if (!a) return {u: Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * .03, f: Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * .03 + (side === 'L' ? -.04 : .04)};
+  const sw = name === 'scratch' ? [Math.sin(t / 25) * 18, Math.cos(t / 25) * 14] : [Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * 10, wob];
+  return E.armIK(P, side, E.toWorld(P, {x: a[0] + sw[0], y: a[1] + sw[1]}), a[2]);
+}
+function drawBonesV3(t, cam) {
+  const E = V3.E, tt = st.tt || 0, o = st.open, s = 1280 * cam.s / 100 / FULL_H, footX = W / 2 + cam.x, ground = cam.y;
+  const P = {x: footX, s, lean: Math.sin(t / 1300) * .008 + (cam.lean || 0), head: 0, headLift: 0, face: pickMouth(t), arms: {L: {}, R: {}}, hold: {}, propState: {}, ground};
+  let feet = E.restFeet(footX, s, ground);
+  if (cam.walkT != null && cam.walkT < 1.1) {   // [bones: enter] / [bones: exit] walk on planted feet
+    const d = 1000 + 600 * s, w = cam.walkIn ? E.walk({x0: footX - d, x1: footX, t0: 0, t1: .85, s, ground, stride: 170 * s / .43, lift: 16 * s / .43})
+                                              : E.walk({x0: footX, x1: footX + d, t0: 0, t1: 1.1, s, ground, stride: 170 * s / .43, lift: 16 * s / .43});
+    const r = w(cam.walkT); P.x = r.x; feet = r.feet; P.lean += .04 * r.speed * r.dir;
+  }
+  // head: talking nods, script reactions
+  let nod = Math.sin(t / 1100) * .03 + Math.sin(t / 170) * o * .05, hy = 0;
+  const r = st.react, rl = r ? tt - r.t : 99;
+  if (r && rl >= 0 && rl < 1.1) { const d = 1 - rl / 1.1;
+    if (r.k === 'shake') nod += Math.sin(rl * 22) * .2 * d;
+    else if (r.k === 'nod') hy = Math.abs(Math.sin(rl * 9)) * 26 * d;
+    else if (r.k === 'tilt') nod += .22 * Math.min(1, rl / .15) * (rl > .8 ? d / .27 : 1);
+    else if (r.k === 'doubletake') { nod += (rl < .25 ? -.15 : rl < .45 ? .25 : 0) * d; hy -= (rl > .2 && rl < .45 ? 30 : 0); } }
+  const cur = st.forceArms || st.arm, prev = st.prevArms || cur, k = easeIO(((st.forceArms ? tt - st.armSince : 99)) / .32);
+  if (cur.L === 'belly' && P.face === 'wide') { hy -= Math.abs(Math.sin(t / 90)) * 10; nod += Math.sin(t / 140) * .05; }
+  if (cur.L === 'shrug' || cur.R === 'shrug') { nod += -.1 * k; hy += 10 * k; }
+  P.head = nod; P.headLift = -hy;
+  const L = E.solveLegs(P, feet, o * 6 * s / .43 + Math.sin(t / 700) * 2 * s / .43); P.y = L.y; P.legs = L; P.feetW = feet;
+  // arms: blend from the previous pose to the new one (all angles, so no snapping)
+  const wob = Math.sin(t / 260) * 18 * o;
+  for (const side of ['L', 'R']) {
+    const A1 = armSpec(E, P, side, prev[side], t, wob), A2 = armSpec(E, P, side, cur[side], t, wob);
+    P.arms[side] = {u: A1.u + (A2.u - A1.u) * k, f: A1.f + (A2.f - A1.f) * k};
+  }
+  if (cur.L === 'scratch' && k > .3) P.armFront = {L: true};
+  // props in his hands, driven by [prop: level] and [prop: clipboard]
+  const S = st.propS;
+  if (S && S.prop) { const lt = tt - S.propT, w = easeIO(lt / .35) * (1 - easeIO((lt - 2.9) / .3));
+    if (lt >= 0 && lt < 3.2 && w > 0) {
+      if (S.prop === 'level') { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 560, y: 470}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, w), f: lerpN(P.arms.R.f, ik.f, w)};
+        P.hold.R = 'level'; P.propState.level = {abs: -2 * DEG, bubble: easeIO((lt - .4) / .9) * 1.4 - .4}; }
+      else { const ik = E.armIK(P, 'L', E.toWorld(P, {x: 250, y: 560}), 1); P.arms.L = {u: lerpN(P.arms.L.u, ik.u, w), f: lerpN(P.arms.L.f, ik.f, w)};
+        P.hold.L = 'clipboard'; P.propState.clipboard = {tilt: -.12, dx: 0, dy: -20, ticks: 5, fail: lt > .3 ? lt - .3 : 0}; }
+    } }
+  E.drawBones(g, P, E.props);
+}
+const lerpN = (a, b, k) => a + (b - a) * k;
 function drawBones(t, cam) {
+  if (V3.ready) { try { drawBonesV3(t, cam); return; } catch (e) { console.warn('rig v3 draw', e); } }
   if (!A || !BODY || !BODY.complete) return;
   const o = st.open, hc = A.headH.closed, total = A.bodyH + hc - 40;
   const sc = 1280 / total * cam.s / 100, footX = W / 2 + cam.x, footY = cam.y;
@@ -1201,8 +1262,9 @@ const shotKey = (name, bg) => name === 'full' && bg && bg.kind === 'pic' ? 'side
 function camAt(S, tt) {
   const a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = SHOT[shotKey(S.shot, S.bg)], k = S.shotT < -1 ? 1 : easeIO((tt - S.shotT) / .45);
   const c = {s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k};
-  if (S.bonesT > -1) { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; }
-  c.visible = S.bones || tt - S.bonesT < .5;
+  const WALK = V3.ready ? 1.1 : .5;
+  if (S.bonesT > -1) { if (V3.ready) { c.walkT = tt - S.bonesT; c.walkIn = S.bones; } else { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; } }
+  c.visible = S.bones || tt - S.bonesT < WALK;
   c.lean = S.shot === 'diagram' ? .06 * (S.shotT < -1 ? 1 : easeIO((tt - S.shotT) / .45)) : 0;
   return c;
 }
@@ -1288,7 +1350,7 @@ function drawSting(S, tt) {
 }
 function drawOutro(op, t) {
   drawBg(t, {kind: 'dark'}); stripes(H - 70);
-  st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.armSince = -9; st.tt = 99; st.open = 0;
+  st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.prevArms = st.forceArms; st.armSince = -9; st.tt = 99; st.open = 0;
   drawBones(t, {s: 82, x: 0, y: H - 150}); st.forceArms = null;
   const a = clamp01(op / .3); g.globalAlpha = a;
   bigText('SAME BONES.', 300, 130, '#F5F1E6', 20); bigText('DIFFERENT JOB.', 440, 130, '#FF6A00', 20);
@@ -1311,12 +1373,15 @@ function drawAll(t, lv, pt) {
   if (!live && st.showSel && st.scenes[st.sel]) { S.bg = {kind: 'pic', i: st.sel}; S.prevBg = null; }
   drawBack(S, at, t);
   const cam = camAt(S, at), arms = armsAt(S, at, live);
+  { const pa = arms.since > 0 ? armsAt(stateAt(arms.since - .01, tl), arms.since - .01, live) : {L: 'armDown', R: 'armDown'}; st.prevArms = {L: pa.L, R: pa.R}; }
+  st.propS = S;
   st.forceArms = {L: arms.L, R: arms.R}; st.armSince = arms.since; st.tt = at; st.faceOverride = arms.face || null;
   st.react = S.react ? {k: S.react, t: S.reactT} : null;
-  if (S.prop === 'level') drawProp(S, at);
+  if (S.prop === 'level' && !V3.ready) drawProp(S, at);
   if (cam.visible) drawBones(t, cam);
-  st.forceArms = null; st.faceOverride = null; st.react = null;
-  if (S.prop === 'clipboard') drawProp(S, at);
+  st.forceArms = null; st.faceOverride = null; st.react = null; st.propS = null;
+  if (S.prop === 'clipboard' && !V3.ready) drawProp(S, at);
+  if (S.prop === 'level' && V3.ready) { const lt = at - S.propT; if (lt > 1.4 && lt < 3.2) { g.save(); g.globalAlpha = clamp01((lt - 1.4) / .3) * (1 - clamp01((lt - 2.9) / .3)); dLabel('NOT EVEN CLOSE', W / 2, 330, 1, {align: 'center', size: 56, box: '#d9381e'}); g.restore(); } }
   drawBig(S, at); drawVerdict(S, at); drawCaption(tt, S.shot); drawSting(S, at);
   g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.55)';
   g.fillText('WORKING BONES', 50, 150);
@@ -1325,7 +1390,7 @@ function drawCover() {
   const S = {duck: null}, b = st.scenes.findIndex(s => s.photo);
   drawBgOne(b >= 0 ? {kind: 'pic', i: b} : {kind: 'site'}, 0, 0, S);
   g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, W, H);
-  st.forceArms = {L: 'armDown', R: 'armPoint'}; st.armSince = -9; st.tt = 99; st.faceOverride = 'o'; st.open = 0;
+  st.forceArms = {L: 'armDown', R: 'armPoint'}; st.prevArms = st.forceArms; st.armSince = -9; st.tt = 99; st.faceOverride = 'o'; st.open = 0;
   drawBones(0, {s: 150, x: 170, y: H + 360}); st.forceArms = null; st.faceOverride = null;
   const txt = ($('title').value.trim() || "SHOULD'VE FALLEN").toUpperCase();
   g.font = '400 160px Anton, Impact, sans-serif'; const lines = wrapText(txt, W - 120);
@@ -1342,6 +1407,7 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
+window.__studioTest = {parse: () => parseScript($('script').value), draw: (pt, lv = 0) => drawAll(pt * 1000, lv, pt), v3: () => V3.ready};   // used by the render checks
 (document.fonts ? document.fonts.load('104px Anton') : Promise.resolve()).finally(() => requestAnimationFrame(frame));
 document.addEventListener('visibilitychange', () => { if (document.hidden && st.mode === 'export') $('xStat').textContent = 'You left the page during export; the video may have a gap.'; });
 }

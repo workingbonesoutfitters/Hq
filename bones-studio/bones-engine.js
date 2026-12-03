@@ -69,6 +69,7 @@ function solveArm(side, T, bend) {
   const tgt = V(S.x + d0.x * d / Math.max(1, hyp(d0)), S.y + d0.y * d / Math.max(1, hyp(d0)));
   return {u: t1 - G.restU, f: Math.atan2(tgt.y - Ex.y, tgt.x - Ex.x) - G.restF};
 }
+E.armIK = (P, side, world, bend) => solveArm(side, toBody(P, world), bend ?? (side === 'L' ? -1 : 1));
 function armPose(P, side) {   // resolve FK/IK into {u, f}
   const a = P.arms && P.arms[side] || {};
   if (a.ik) { const k = a.w ?? 1, s = solveArm(side, toBody(P, a.ik), a.bend ?? (side === 'L' ? -1 : 1)); const u0 = a.u ?? 0, f0 = a.f ?? u0; return {u: lerp(u0, s.u, k), f: lerp(f0, s.f, k)}; }
