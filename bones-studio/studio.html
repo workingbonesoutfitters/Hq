@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.11.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.11.2</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -95,7 +95,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 [shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
       <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [diagram: name] [gesture: point/explain/both/surprised/laugh/wink] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard] [duck]. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
-      <div class="row"><button class="chip" id="resetScript">↺ Load the Pisa benchmark script</button></div>
+      <div class="row"><button class="chip" id="clearScript">🗑 Erase script</button><button class="chip" id="pasteScript">📋 Paste new script</button><button class="chip" id="resetScript">↺ Load the Pisa benchmark script</button></div>
       <div class="row">
         <button id="gen" class="go">🗣 Make Bones read it</button>
       </div>
@@ -273,6 +273,20 @@ $('script').addEventListener('input', () => {
     const h = JSON.parse(localStorage.getItem(SKEY + '.history') || '[]'); h.unshift({t: Date.now(), s: $('script').value});
     localStorage.setItem(SKEY + '.history', JSON.stringify(h.slice(0, 5)));
   } catch (_) {} }, 1500);
+});
+// erase / paste: one tap instead of select-all + delete. Erase can be undone for 10 seconds.
+let undoText = null, undoT = 0;
+function setScript(v) { $('script').value = v; $('script').dispatchEvent(new Event('input')); }
+$('clearScript').addEventListener('click', () => {
+  if (undoText != null) { setScript(undoText); undoText = null; clearTimeout(undoT); $('clearScript').textContent = '🗑 Erase script'; return; }
+  if (!$('script').value.trim()) return;
+  undoText = $('script').value; setScript(''); $('script').focus();
+  $('clearScript').textContent = '↩ Undo erase';
+  clearTimeout(undoT); undoT = setTimeout(() => { undoText = null; $('clearScript').textContent = '🗑 Erase script'; }, 10000);
+});
+$('pasteScript').addEventListener('click', async () => {
+  try { const v = await navigator.clipboard.readText(); if (v && v.trim()) { undoText = $('script').value; setScript(v.trim()); $('clearScript').textContent = '↩ Undo paste'; clearTimeout(undoT); undoT = setTimeout(() => { undoText = null; $('clearScript').textContent = '🗑 Erase script'; }, 10000); return; } } catch (_) {}
+  $('cueStat').textContent = "Couldn't read the clipboard. Tap Erase, then press and hold in the box and choose Paste.";
 });
 $('resetScript').addEventListener('click', () => { $('script').value = $('script').defaultValue; try { localStorage.removeItem(SKEY); } catch (_) {} renderScenes(); });
 renderScenes();
