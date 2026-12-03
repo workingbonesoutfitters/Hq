@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.14.0</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.15.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -281,15 +281,14 @@ $('picSet').addEventListener('change', async e => {
 const EP_BASE = 'https://workingbonesoutfitters.github.io/Hq/bones-studio/episodes/';
 st.epCredits = '';
 fetch(EP_BASE + 'index.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : []).then(list => {
-  st.episodes = list; list.forEach(ep => { const o = document.createElement('option'); o.value = ep.id; o.textContent = '📦 ' + ep.title; $('epPick').appendChild(o); });
+  st.episodes = list; list.forEach(ep => { const o = document.createElement('option'); o.value = ep.id; o.textContent = '📦 ' + ep.title; $('epPick').appendChild(o); }); restoreEpisode();
 }).catch(() => {});
-$('epPick').addEventListener('change', async e => {
-  const ep = (st.episodes || []).find(x => x.id === e.target.value); if (!ep) return;
+async function loadEpisode(ep, keepScript) {
   const base = EP_BASE + ep.dir + '/', say = m => { $('cueStat').textContent = m; $('pStat').textContent = m; };
   try {
     say(`Loading "${ep.title}"…`);
-    const txt = await (await fetch(base + ep.script + '?v=' + Date.now(), {cache: 'no-store'})).text();
-    setScript(txt.trim()); renderScenes();
+    if (!keepScript) { const txt = await (await fetch(base + ep.script + '?v=' + Date.now(), {cache: 'no-store'})).text(); setScript(txt.trim()); }
+    renderScenes();
     st.epCredits = ep.credits ? (await (await fetch(base + ep.credits, {cache: 'no-store'})).text()).trim() : '';
     let ok = 0;
     for (let i = 0; i < Math.min(ep.pics.length, st.scenes.length); i++) {
@@ -299,10 +298,20 @@ $('epPick').addEventListener('change', async e => {
       if (im.naturalWidth) Object.assign(st.scenes[i], {photo: im, url: im.src, kind: 'photo', credit: null, own: ep.pics[i]});
     }
     st.sel = 0; renderScenes(); updateCredits(); updateQC();
+    try { localStorage.setItem('bonesEpisode', ep.id); } catch (_) {}
     say(ok === ep.pics.length ? `✅ "${ep.title}" loaded: script and all ${ok} pictures. Next: Make Bones read it.` : `⚠️ Loaded ${ok} of ${ep.pics.length} pictures. Check your connection and pick the episode again.`);
   } catch (err) { say('Could not load the episode: ' + (err.message || err)); }
-  e.target.value = '';
+}
+$('epPick').addEventListener('change', async e => {
+  const ep = (st.episodes || []).find(x => x.id === e.target.value); e.target.value = ''; if (ep) await loadEpisode(ep, false);
 });
+// after a reload: if the saved script is still a ready episode's script, bring its pictures back too
+async function restoreEpisode() {
+  let id = null; try { id = localStorage.getItem('bonesEpisode'); } catch (_) {}
+  const ep = id && (st.episodes || []).find(x => x.id === id); if (!ep) return;
+  try { const txt = await (await fetch(EP_BASE + ep.dir + '/' + ep.script + '?v=' + Date.now(), {cache: 'no-store'})).text();
+    if (txt.trim() === $('script').value.trim()) await loadEpisode(ep, true); } catch (_) {}
+}
 // the script is the episode file: autosave it on this phone, keep the last 5 versions
 const SKEY = 'bonesEpisodeScript';
 try { const s = localStorage.getItem(SKEY); if (s) $('script').value = s; } catch (_) {}
@@ -393,9 +402,9 @@ async function findPic(i, next) {
 }
 $('findAll').addEventListener('click', async () => {
   $('findAll').disabled = true;
-  for (let i = 0; i < st.scenes.length; i++) await findPic(i, false);
+  let kept = 0; for (let i = 0; i < st.scenes.length; i++) { if (st.scenes[i].photo) { kept++; continue; } await findPic(i, false); }
   $('findAll').disabled = false;
-  $('pStat').textContent = 'Pictures added. Tap ↻ on any slot to swap it. Credits are filled in below.'; updateQC();
+  $('pStat').textContent = 'Pictures added' + (kept ? ` (kept your ${kept} existing picture${kept > 1 ? 's' : ''})` : '') + '. Tap ↻ on any slot to swap it. Credits are filled in below.'; updateQC();
 });
 function updateCredits() {
   const lines = st.scenes.map((sc, i) => sc.credit ? `Picture ${i + 1}: "${sc.credit.title}" by ${sc.credit.artist}, ${sc.credit.lic}, via Wikimedia Commons ${sc.credit.page}` : null).filter(Boolean);
@@ -522,7 +531,7 @@ $('voice').addEventListener('change', () => { try { localStorage.setItem('bonesV
 voiceNote(); updateCredits();
 
 // ---------- program: voice + cue sound effects + music bed + end card on one timeline ----------
-const OUTRO = 2.0, PR = 48000, LEAD_IN = 0.25;
+const OUTRO = 2.0, PR = 48000, LEAD_IN = 0.55, SFX_PRE = 0.2;
 st.prog = null; let progBuildN = 0;
 let noiseBuf = null;
 function noise(off) {
@@ -548,14 +557,15 @@ function sfx(off, out, name, t) {
     const gn = off.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(.22, t + .1); gn.gain.setValueAtTime(.22, t + 1.1); gn.gain.linearRampToValueAtTime(0.0001, t + 1.4);
     am.connect(gn); gn.connect(out); o.start(t); lfo.start(t); o.stop(t + 1.5); lfo.stop(t + 1.5);
   } else if (name === 'crack') {
-    const n = noise(off), hp = off.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200; n.connect(hp); hp.connect(env(off, out, t, .6, .002, .18)); n.start(t); n.stop(t + .25);
+    const n = noise(off), hp = off.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; n.connect(hp); hp.connect(env(off, out, t, .8, .002, .35)); n.start(t); n.stop(t + .45);
+    const n2 = noise(off), bp2 = off.createBiquadFilter(); bp2.type = 'bandpass'; bp2.frequency.value = 2400; bp2.Q.value = 3; n2.connect(bp2); bp2.connect(env(off, out, t + .06, .5, .002, .12)); n2.start(t + .06); n2.stop(t + .25);
     sfx(off, out, 'thud', t + .03);
   } else if (name === 'ding') {
     for (const [f, a] of [[1320, .22], [2640, .07]]) { const o = off.createOscillator(); o.frequency.value = f; o.connect(env(off, out, t, a, .005, 1.1)); o.start(t); o.stop(t + 1.2); }
   } else if (name === 'whoosh') {
     const n = noise(off), bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
     bp.frequency.setValueAtTime(250, t); bp.frequency.exponentialRampToValueAtTime(3500, t + .5);
-    const gn = off.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.3, t + .35); gn.gain.linearRampToValueAtTime(0, t + .6);
+    const gn = off.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.55, t + .3); gn.gain.linearRampToValueAtTime(0, t + .65);
     n.connect(bp); bp.connect(gn); gn.connect(out); n.start(t); n.stop(t + .65);
   } else if (name === 'wind') {   // gusting wind, about 2.4 s
     const n = noise(off), bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .8;
@@ -601,8 +611,10 @@ async function buildProgram() {
   const bus = off.createDynamicsCompressor(); bus.threshold.value = -20; bus.knee.value = 8; bus.ratio.value = 3; bus.attack.value = .005; bus.release.value = .2; bus.connect(off.destination);
   const vs = off.createBufferSource(); vs.buffer = voiceBuf; vs.connect(bus); vs.start(voiceAt);
   if (st.music) addMusic(off, bus, total, voiceAt);
+  const fxBus = off.createGain(); fxBus.gain.value = 1.7; fxBus.connect(bus);
   for (const ev of st.timeline || []) {
-    if (ev.name === 'sfx') sfx(off, bus, ev.val, voiceAt + ev.t);
+    if (ev.name === 'sfx') sfx(off, fxBus, ev.val, voiceAt + ev.t - SFX_PRE);
+    if (ev.name === 'prop' && ev.val === 'clipboard-fly') sfx(off, fxBus, 'whoosh', voiceAt + ev.t + .25);
     if (ev.name === 'sting') sfx(off, bus, 'whoosh', voiceAt + ev.t);
     if (ev.name === 'verdict') sfx(off, bus, 'stamp', voiceAt + ev.t + (V3.ready ? .5 : .05));
     if (ev.name === 'prop' && ev.val === 'clipboard' && !V3.ready) sfx(off, bus, 'thud', voiceAt + ev.t + .55);
@@ -678,8 +690,8 @@ function ravenInit(say) {
   p.catch(() => { raven.ready = null; try { raven.w.terminate(); } catch(_){} raven.w = null; });
   return p;
 }
-function ravenSay(text, voice) {
-  return new Promise((ok, bad) => { raven.job = {ok, bad, parts: []}; raven.w.postMessage({type: 'speak', text, voiceKey: voice, temperature: 0.45, seed: 1234}); });
+function ravenSay(text, voice, seed = 1234) {
+  return new Promise((ok, bad) => { raven.job = {ok, bad, parts: []}; raven.w.postMessage({type: 'speak', text, voiceKey: voice, temperature: 0.45, seed}); });
 }
 async function ensureVoice(key, say) {
   const v = vById[key];
@@ -707,18 +719,42 @@ async function speakLines(segs, voice, say, pauses = []) {
   await ravenInit(say);
   await ensureVoice(voice, say);
   const rate = 24000, gap = new Float32Array(Math.round(0.16 * rate));
-  const pcm = [], caps = []; let n = 0;
+  const pcm = [], caps = []; let n = 0, pace = 0, paceN = 0;
   for (let i = 0; i < segs.length; i++) {
     say(segs.length > 1 ? `Bones is reading line ${i + 1} of ${segs.length}…` : 'Bones is warming up his voice…');
     if (pauses[i]) { const z = new Float32Array(Math.round(pauses[i] * rate)); pcm.push(z); n += z.length; }
-    const parts = await ravenSay(segs[i], voice);
-    const len = parts.reduce((a, p) => a + p.length, 0);
+    // read the line; if it comes out much shorter (dropped words) or longer (dead air) than Bones' usual pace, read it again
+    const words = segs[i].replace(/[^A-Za-z0-9' ]+/g, ' ').trim().length || 1, want = words * (paceN >= 3 ? pace / paceN : 0.062);
+    let best = null;
+    for (let k = 0; k < 3; k++) {
+      const a = trimQuiet(await ravenSay(ttsText(segs[i]), voice, 1234 + k * 977)), r = a.length / rate / want;
+      if (!best || Math.abs(Math.log(r)) < Math.abs(Math.log(best.r))) best = {a, r};
+      const lo = paceN >= 3 ? .8 : .65, hi = paceN >= 3 ? 1.35 : 1.6; if (r > lo && r < hi) break;
+      say(`Line ${i + 1} came out ${r < 1 ? 'short' : 'long'}, Bones is reading it again…`);
+    }
+    if (best.r > .65 && best.r < 1.6) { pace += best.a.length / rate / words; paceN++; }
+    const len = best.a.length;
     caps.push({text: segs[i], start: n / rate, end: (n + len) / rate});
-    pcm.push(...parts, gap); n += len + gap.length;
+    pcm.push(best.a, gap); n += len + gap.length;
   }
   const b = ctx.createBuffer(1, n, rate); let o = 0;
   for (const p of pcm) { b.copyToChannel(p, 0, o); o += p.length; }
   return {b, caps};
+}
+// what Raven is asked to say (captions keep the script's own words): colons read as a comma pause
+function ttsText(t) { return t.replace(/\s*:\s*/g, ', ').replace(/\s+/g, ' ').trim(); }
+// cut the model's leading/trailing hiss and dead air, keep a soft lead-in so first sounds like "Wh" are never clipped
+function trimQuiet(parts) {
+  const n = parts.reduce((a, p) => a + p.length, 0), a = new Float32Array(n); let o = 0; for (const p of parts) { a.set(p, o); o += p.length; }
+  const W = 240, r = []; let pk = 0;
+  for (let i = 0; i + W <= n; i += W) { let s2 = 0; for (let j = i; j < i + W; j++) s2 += a[j] * a[j]; const v = Math.sqrt(s2 / W); r.push(v); if (v > pk) pk = v; }
+  if (!pk) return a;
+  const th = Math.max(.004, pk * .06); let f = r.findIndex(v => v > th), l = r.length - 1; while (l > 0 && r[l] <= th) l--;
+  if (f < 0) return a;
+  const st0 = Math.max(0, (f - 10) * W), en = Math.min(n, (l + 16) * W), out = a.slice(st0, en);
+  for (let i = 0; i < Math.min(240, out.length); i++) out[i] *= i / 240;   // 10 ms fade so the cut never clicks
+  for (let i = 0; i < Math.min(480, out.length); i++) out[out.length - 1 - i] *= i / 480;
+  return out;
 }
 function splitScript(txt) {
   const sents = (txt.replace(/\s+/g, ' ').trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || []).map(s => s.trim()).filter(Boolean);

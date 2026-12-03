@@ -1,18 +1,18 @@
-[shot: wide][pic: picture 01][big: TWISTING!][sfx: crack][sfx: wind][react: doubletake] Whoa! This bridge is tearing itself apart!
-[pause][sting][shot: waist][pic: picture 02][prop: clipboard-hold][gesture: explain] I'm Bones. I'm standing on it.
-[shot: waist][pic: picture 03][gesture: point] So stick around. The fix is genius.
-[shot: wide][pic: picture 04][big: GALLOPING GERTIE][sfx: creak] Okay, rewind: it bounced so much they called it Galloping Gertie.
-[shot: wide][pic: picture 05][gesture: explain] And drivers got seasick.
-[shot: close][pic: picture 06][big: SEASICK!][gesture: shrug] Yep, seasick. On a bridge!
-[shot: wide][pic: picture 07][big: 8 FT DEEP][gesture: point] So who designed this? Skinny deck, solid steel sides, eight feet deep.
-[shot: close][pic: picture 08][react: tilt][gesture: laugh] Looks like a diving board for traffic.
-[shot: wide][pic: picture 09][big: 42 MPH][sfx: wind] Then a forty-two mile an hour wind hits.
-[shot: waist][pic: picture 10][prop: clipboard-fly][sfx: whoosh][gesture: surprised] Whoa! There goes my clipboard!
-[shot: wide][pic: picture 11][gesture: explain] And each twist changes the airflow, shoving the next twist harder.
-[shot: close][pic: picture 12][react: shake] The bridge wrecks itself. Wind just holds its coat.
-[shot: wide][pic: picture 13][big: GONE][sfx: crack][sfx: splash] In about an hour, the main span drops into Puget Sound.
-[shot: waist][pic: picture 14][sfx: thud][gesture: explain] Luckily, it was closed. No people died.
-[shot: wide][pic: picture 15][sfx: ding][gesture: point] Now, the genius fix: a deep, open truss the wind blows through.
+[shot: wide][pic: Tacoma Narrows 1940 twisting deck][big: TWISTING!][sfx: crack][sfx: wind][react: doubletake] Whoa! This bridge is tearing itself apart!
+[pause][sting][shot: waist][pic: Tacoma Narrows 1940 twisting roadway][prop: clipboard-hold][gesture: explain] I'm Bones. I'm standing on it.
+[shot: waist][pic: Tacoma Narrows 1940 deck tilting][gesture: point] So stick around. The fix is genius.
+[shot: wide][pic: Tacoma Narrows 1940 galloping][big: GALLOPING GERTIE][sfx: creak] Okay, rewind: it bounced so much they called it Galloping Gertie.
+[shot: wide][pic: Tacoma Narrows 1940 opening day][gesture: explain] And drivers got seasick.
+[shot: close][pic: Tacoma Narrows 1940 heaving deck][big: SEASICK!][gesture: shrug] Yep, seasick. On a bridge!
+[shot: wide][pic: Tacoma Narrows 1940 deck diagram][big: 8 FT DEEP][gesture: point] So who designed this? Skinny deck, solid steel sides, eight feet deep.
+[shot: close][pic: Tacoma Narrows 1940 toll plaza][react: tilt][gesture: laugh] Looks like a diving board for traffic.
+[shot: wide][pic: Tacoma Narrows 1940 wind twisting][big: 42 MPH][sfx: wind] Then a forty-two mile an hour wind hits.
+[shot: waist][pic: Tacoma Narrows 1940 man running][prop: clipboard-fly][sfx: whoosh][gesture: surprised] Whoa! There goes my clipboard!
+[shot: wide][pic: Tacoma Narrows flutter diagram][gesture: explain] And each twist changes the airflow, shoving the next twist harder.
+[shot: close][pic: Tacoma Narrows flutter diagram][react: shake] The bridge wrecks itself. Wind just holds its coat.
+[shot: wide][pic: Tacoma Narrows 1940 collapse][big: GONE][sfx: crack][sfx: splash] In about an hour, the main span drops into Puget Sound.
+[shot: waist][pic: Tacoma Narrows 1940 broken span][sfx: thud][gesture: explain] Luckily, it was closed. No people died.
+[shot: wide][pic: Tacoma Narrows truss diagram][sfx: ding][gesture: point] Now, the genius fix: a deep, open truss the wind blows through.
 [shot: waist][bg: office][pause][verdict: 1 OUT OF 10][prop: clipboard][gesture: hands-hips] Foreman's verdict? One out of ten.
 [shot: close][pause][gesture: wink] Great dancer. Lousy bridge.
 [shot: full][gesture: point] Next job: Hoover Dam or the Millennium Bridge? Tell me in the comments. Subscribe for the next inspection.
