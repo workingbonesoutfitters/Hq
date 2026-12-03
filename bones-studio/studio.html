@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.15.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.16.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -93,7 +93,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 
 [shot: waist][bg: office][pause][verdict: 2 out of 10][prop: clipboard][gesture: hands-hips][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
 [shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
-      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [bg: site/sky/print/dark/office] [diagram: name] [gesture: point/explain/both/down/surprised/laugh/wink/shrug/hands-hips/scratch] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding/whoosh/stamp/wind/splash] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard/clipboard-hold/clipboard-fly] [duck]. clipboard = verdict stamp, clipboard-hold = holds it the whole line, clipboard-fly = the wind snatches it away. A new [pic: …] always gets its moment: on its own line Bones steps aside so the picture shows, even in a waist or close shot. In [pic: …] keep the must-have words few (they must all be in the file name); put words like "black and white" after the comma. Autosaved on this phone.</p>
+      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [bg: site/sky/print/dark/office] [diagram: name] [gesture: point/explain/both/down/surprised/laugh/wink/shrug/hands-hips/scratch] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding/whoosh/stamp/wind/splash] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard/clipboard-hold/clipboard-fly] [hat: clamp/bounce/fly/crooked/on] [sway: on/off] [duck]. clipboard = verdict stamp, clipboard-hold = holds it the whole line, clipboard-fly = the wind snatches it away. A new [pic: …] always gets its moment: on its own line Bones steps aside so the picture shows, even in a waist or close shot. In [pic: …] keep the must-have words few (they must all be in the file name); put words like "black and white" after the comma. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
       <div class="row"><button class="chip" id="clearScript">🗑 Erase script</button><button class="chip" id="pasteScript">📋 Paste new script</button><button class="chip" id="resetScript">↺ Load the Pisa benchmark script</button></div>
       <div class="row"><select id="epPick" class="chip" aria-label="Load a ready episode"><option value="">📦 Load a ready episode (script + pictures)…</option></select></div>
@@ -204,7 +204,8 @@ const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp', 'wind
 const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare', 'clamps', 'holes', 'lake', 'quake'];
 const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard', 'clipboard-hold', 'clipboard-fly'];
 const SCENES = ['lean'], GAGS = ['waterbed', 'banana'];
-const CUE_NAMES = {scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
+const HATS = ['on', 'clamp', 'bounce', 'fly', 'crooked'];
+const CUE_NAMES = {hat: 1, sway: 1, scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
 function parseScript(txt) {
   const beats = [], errs = [], pics = []; let pending = [], last = 0, m;
   const flush = s => s.split(/\n+/).map(l => l.trim()).filter(Boolean).forEach((line, li) => splitScript(line).forEach((sent, k) => { beats.push({text: sent, cues: pending, newLine: li > 0 && k === 0}); pending = []; }));
@@ -227,6 +228,8 @@ function parseScript(txt) {
     }
     if (name === 'react') { if (!REACTS.includes(lv)) { errs.push(`[react: ${val}] isn't a reaction (${REACTS.join(', ')}), ignored.`); continue; } val = lv; }
     if (name === 'prop') { if (!PROPS.includes(lv)) { errs.push(`[prop: ${val}] isn't a prop yet (${PROPS.join(', ')}), ignored.`); continue; } val = lv; }
+    if (name === 'hat') { if (!HATS.includes(lv)) { errs.push(`[hat: ${val}]: use ${HATS.join(', ')}.`); continue; } val = lv; }
+    if (name === 'sway') { if (!['on', 'off'].includes(lv)) { errs.push(`[sway: ${val}]: use on or off.`); continue; } val = lv; }
     if (name === 'bones' && !['enter', 'exit'].includes(lv)) { errs.push(`[bones: ${val}]: use enter or exit.`); continue; }
     if (name === 'bones') val = lv;
     if ((name === 'big' || name === 'verdict') && !val) { errs.push(`[${name}:] needs text.`); continue; }
@@ -1416,6 +1419,34 @@ function drawBonesV3(t, cam) {
           P.arms.R = {u: lerpN(P.arms.R.u, ik.u, wr), f: lerpN(P.arms.R.f, ik.f, wr)}; if (wr > .5) P.hold.R = 'stamp'; if (lt > .5) P.face = 'wide';
         } }
     } }
+  if (SS && SS.hat && E.hasHat && E.hasHat()) {   // the hard-hat gag
+    const lt = tt - SS.hatT, hz = 2 * Math.PI * 1.1; P.hat = {dx: 0, dy: 0, rot: 0};
+    if (SS.bounce || SS.hat === 'bounce') { const bt = tt - SS.bounceT, amp = Math.min(1, bt / 1.5); P.hat.dy = -Math.abs(Math.sin(bt * hz)) * 34 * amp; P.hat.rot = Math.sin(bt * hz * .5) * .07 * amp; P.hat.dx = Math.sin(bt * hz * .5) * 10 * amp; }
+    if (SS.hat === 'clamp' && tt < SS.hatEnd + .2) {   // one hand pins the hat, the other grabs a railing
+      const w = easeIO(lt / .3) * (1 - easeIO((tt - SS.hatEnd) / .2));
+      const ikR = E.armIK(P, 'R', E.toWorld(P, {x: 520, y: -300}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ikR.u, w), f: lerpN(P.arms.R.f, ikR.f, w)}; P.armFront = {R: true};
+      const grip = E.toWorld(P, {x: -40, y: 520}), ikL = E.armIK(P, 'L', grip, 1); P.arms.L = {u: lerpN(P.arms.L.u, ikL.u, w), f: lerpN(P.arms.L.f, ikL.f, w)};
+      P.hat.dy += Math.sin(lt * 30) * 3 * w;
+      if (w > .05) { g.save(); g.globalAlpha = Math.min(1, w * 1.5); const ry = grip.y, rw = 26 * s / .43; g.lineCap = 'round';
+        g.strokeStyle = '#1a1a1a'; g.lineWidth = rw + 10; g.beginPath(); g.moveTo(-40, ry); g.lineTo(grip.x + 60 * s / .43, ry); g.stroke();
+        for (const px of [grip.x - 260 * s / .43, grip.x - 620 * s / .43]) { g.beginPath(); g.moveTo(px, ry); g.lineTo(px, ground); g.stroke(); }
+        g.strokeStyle = '#9aa7b3'; g.lineWidth = rw; g.beginPath(); g.moveTo(-40, ry); g.lineTo(grip.x + 60 * s / .43, ry); g.stroke();
+        for (const px of [grip.x - 260 * s / .43, grip.x - 620 * s / .43]) { g.beginPath(); g.moveTo(px, ry); g.lineTo(px, ground); g.stroke(); }
+        g.restore(); }
+    }
+    if (SS.hat === 'fly') {   // the wind takes it; he lunges after it
+      const k = Math.max(0, lt - .15) * .7;
+      if (lt < .15) P.hat.dy = -40 * lt / .15;
+      else if (k < 2.2) { P.hat.dx = -1500 * k - 900 * k * k; P.hat.dy = -40 - 2000 * k + 1150 * k * k; P.hat.rot = -k * 6; }   // tumbles up and away across the frame
+      else P.hat.gone = true;
+      const lw = easeIO(lt / .35) * (1 - easeIO((lt - 1.7) / .5));
+      P.lean -= .16 * lw; P.face = lt < 1.6 ? 'o' : P.face;
+      const ikL = E.armIK(P, 'L', E.toWorld(P, {x: -420, y: -360}), 1); P.arms.L = {u: lerpN(P.arms.L.u, ikL.u, lw), f: lerpN(P.arms.L.f, ikL.f, lw)};
+    }
+    if (SS.hat === 'crooked') {   // back on, not quite straight
+      const pop = easeBack(clamp01(lt / .35)); P.hat.dx = -22; P.hat.dy = -60 * (1 - pop) + 6; P.hat.rot = -.2;
+    }
+  }
   E.drawBones(g, P, E.props);
 }
 const lerpN = (a, b, k) => a + (b - a) * k;
@@ -1494,7 +1525,7 @@ function previewTimeline() {
 }
 function stateAt(tt, tl) {
   const S = {shot: 'full', prevShot: 'full', shotT: -9, bg: {kind: 'site'}, prevBg: null, bgT: -9, prevBgT: -9, gesture: null, gestT: -9,
-    react: null, reactT: -9, prop: null, propT: -9, big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null, set: (tl.find(e => e.name === 'bg' && ['pisa', 'colosseum'].includes(e.val)) || {val: 'site'}).val, scene: null, sceneT: -9, gag: null, gagT: -9, gagEnd: -9, propEnd: -9, verdEnd: -9};
+    react: null, reactT: -9, prop: null, propT: -9, big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null, set: (tl.find(e => e.name === 'bg' && ['pisa', 'colosseum'].includes(e.val)) || {val: 'site'}).val, scene: null, sceneT: -9, gag: null, gagT: -9, gagEnd: -9, propEnd: -9, verdEnd: -9, hat: null, hatT: -9, hatEnd: -9, bounce: false, bounceT: -9, sway: false, swayT: -9};
   for (const ev of tl) {
     if (ev.t > tt) break;
     const v = ev.val;
@@ -1511,6 +1542,8 @@ function stateAt(tt, tl) {
     else if (ev.name === 'gag') { S.gag = v; S.gagT = ev.t; S.gagEnd = ev.end ?? ev.t + 3; S.gagBanana = bananaAt(ev); if (v === 'waterbed') { S.prevBg = S.bg; S.prevBgT = S.bgT; S.bgT = ev.t; S.bg = {kind: 'gag', g: v}; } }
     else if (ev.name === 'verdict') { S.verdict = v; S.verdT = ev.t + (V3.ready ? .45 : 0); }
     else if (ev.name === 'sting') S.sting = ev.t;
+    else if (ev.name === 'hat') { S.hat = v; S.hatT = ev.t; S.hatEnd = ev.end ?? ev.t + 3; if (v === 'bounce') { S.bounce = true; S.bounceT = ev.t; } if (v === 'fly' || v === 'on' || v === 'crooked') S.bounce = false; }
+    else if (ev.name === 'sway') { S.sway = v === 'on'; S.swayT = ev.t; }
     else if (ev.name === 'bones') { S.bones = v === 'enter'; S.bonesT = ev.t; }
     else if (ev.name === 'duck') S.duck = S.bg.kind === 'diagram' ? S.bg.d : 'any';
   }
@@ -1785,6 +1818,8 @@ function drawAll(t, lv, pt) {
   S._tt = at; S._cam = cam;
   // camera shake when the inspection stamp lands
   g.save(); if (V3.ready && S.prop === 'clipboard') { const k = at - S.propT - .5; if (k > 0 && k < .35) { const a = 16 * (1 - k / .35); g.translate(Math.sin(k * 90) * a, Math.cos(k * 77) * a); } }
+  if (S.sway) { const sw = clamp01((at - S.swayT) / 1.2), ph = at * 2 * Math.PI * .9;
+    g.translate(W / 2, H * .6); g.rotate(Math.sin(ph) * .014 * sw); g.scale(1.05, 1.05); g.translate(-W / 2 + Math.sin(ph) * 16 * sw, -H * .6); }
   drawBack(S, at, t);
   { const pa = arms.since > 0 ? armsAt(stateAt(arms.since - .01, tl), arms.since - .01, live) : {L: 'armDown', R: 'armDown'}; st.prevArms = {L: pa.L, R: pa.R}; }
   st.propS = S;

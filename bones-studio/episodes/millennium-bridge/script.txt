@@ -1,0 +1,21 @@
+[shot: wide][pic: Millennium Bridge St Pauls][big: WOBBLY!][sfx: creak][sfx: whoosh][react: doubletake] Whoa! This brand-new bridge won't stand still!
+[pause][sting][shot: waist][pic: Millennium Bridge deck][hat: clamp] I'm Bones. I'm holding on.
+[shot: waist][pic: Millennium Bridge from boat][gesture: point] So stick around. The fix is genius.
+[shot: wide][pic: Millennium Bridge St Pauls][gesture: explain] Okay, rewind. Opening day, June two thousand.
+[shot: wide][pic: Millennium Bridge foreshore][big: 100,000][gesture: both] Up to a hundred thousand people crossed.
+[shot: wide][pic: Millennium Bridge sway diagram][sway: on][hat: bounce][sfx: whoosh] Then the deck starts swaying sideways.
+[shot: wide][pic: Millennium Bridge sway diagram][big: 3 INCHES][gesture: explain] About three inches each way.
+[shot: wide][pic: Millennium Bridge St Pauls][big: WOBBLY BRIDGE][gesture: laugh] They called it the Wobbly Bridge.
+[shot: waist][pic: Millennium Bridge Pauls Walk][gesture: surprised] And people grabbed the railings!
+[shot: close][pic: Millennium Bridge One Blackfriars][react: tilt][gesture: shrug] Like a party boat in rough water.
+[shot: wide][pic: Millennium Bridge steps diagram][gesture: explain] Every step pushes a little sideways.
+[shot: wide][pic: Millennium Bridge in step diagram][big: IN STEP][gesture: point] Then walkers fall into step, shoving it harder.
+[shot: wide][pic: Millennium Bridge crossing][big: 2,000][gesture: explain] And two thousand strangers marching in step.
+[shot: close][pic: Millennium Bridge crossing][react: shake][gesture: shrug] Yep, nobody rehearsed.
+[shot: waist][pic: Millennium Bridge crossing St Pauls][hat: fly][sfx: whoosh] Whoa! There goes my hard hat!
+[shot: wide][pic: Millennium Bridge dusk][sway: off][big: 2 DAYS][sfx: thud] They shut it after two days.
+[shot: close][pic: Millennium Bridge from boat][gesture: laugh] I've had sandwiches last longer.
+[shot: wide][pic: Millennium Bridge dampers diagram][big: 90 DAMPERS][sfx: ding][gesture: point] Now, the genius fix: about ninety dampers, under the deck.
+[shot: waist][bg: office][pause][verdict: 6 OUT OF 10][prop: clipboard][gesture: hands-hips] Foreman's verdict? Six out of ten.
+[shot: close][hat: crooked][gesture: wink] Took almost two years to learn to stand still.
+[shot: full][gesture: point] Next job: Hoover Dam or Citicorp Center? Tell me in the comments. Subscribe for the next inspection.

@@ -46,8 +46,27 @@ E.load = async url => {
   for (const s of ['L', 'R']) { IM['up' + s] = im(R.arms[s].up); IM['fo' + s] = im(R.arms[s].fo); }
   IM.heads = {}; for (const k in R.heads) IM.heads[k] = im(R.heads[k]);
   await Promise.all([IM.torso, IM.legL, IM.legR, IM.upL, IM.upR, IM.foL, IM.foR, ...Object.values(IM.heads)].map(i => i.decode()));
+  splitHat();
   return R;
 };
+// the hard hat as its own piece: cut it off the head art along the brim, and give the bare skull a cranium
+const BRIM = x => 292 + 100 * Math.pow((x - 300) / 300, 2);   // brim's lower edge in head-art pixels (600 x 731)
+function splitHat() {
+  IM.hatless = {}; const mk = () => { const c = document.createElement('canvas'); c.width = 600; c.height = 731; return c; };
+  const below = g => { g.beginPath(); g.moveTo(0, 731); for (let x = 0; x <= 600; x += 10) g.lineTo(x, BRIM(x)); g.lineTo(600, 731); g.closePath(); };
+  for (const k in IM.heads) {
+    const c = mk(), g = c.getContext('2d');
+    g.fillStyle = '#efe3c6'; g.strokeStyle = '#141414'; g.lineWidth = 16;
+    g.beginPath(); g.ellipse(300, 335, 226, 212, 0, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(520, 420); g.lineTo(80, 420); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(300, 335, 226, 212, 0, Math.PI * 1.02, Math.PI * 1.98); g.stroke();
+    g.strokeStyle = 'rgba(20,20,20,.35)'; g.lineWidth = 6; g.beginPath(); g.moveTo(300, 140); g.quadraticCurveTo(290, 190, 305, 230); g.stroke();   // a little suture line
+    g.save(); below(g); g.clip(); g.drawImage(IM.heads[k], 0, 0); g.restore();
+    IM.hatless[k] = c;
+  }
+  const h = mk(), hg = h.getContext('2d'); hg.save(); hg.beginPath(); hg.moveTo(0, 0); hg.lineTo(600, 0); for (let x = 600; x >= 0; x -= 10) hg.lineTo(x, BRIM(x) + 4); hg.closePath(); hg.clip(); hg.drawImage(IM.heads.closed, 0, 0); hg.restore();
+  IM.hat = h;
+}
+E.hasHat = () => !!IM.hat;
 const sub = (a, b) => V(a.x - b.x, a.y - b.y), hyp = v => Math.hypot(v.x, v.y);
 const rot = (v, a) => V(v.x * Math.cos(a) - v.y * Math.sin(a), v.x * Math.sin(a) + v.y * Math.cos(a));
 const shinVec = side => sub(SOLE[side], KNEE[side]);
@@ -164,7 +183,12 @@ E.drawBones = (g, P, props) => {
   g.drawImage(IM.torso, 0, 0);
   // head: skull tilt, lift (nods / bobs), expression
   const hk = IM.heads[P.face || 'closed'] ? P.face || 'closed' : 'closed', hd = IM.heads[hk];
-  g.save(); g.translate(R.neck[0], R.neck[1] - (P.headLift || 0)); g.rotate(P.head || 0); g.drawImage(hd, -300, -R.headH.closed + 50); g.restore();
+  g.save(); g.translate(R.neck[0], R.neck[1] - (P.headLift || 0)); g.rotate(P.head || 0);
+  if (P.hat && IM.hat) {   // hat as its own piece: P.hat = {dx, dy, rot, gone}, in head-art pixels
+    g.drawImage(IM.hatless[hk] || hd, -300, -R.headH.closed + 50);
+    if (!P.hat.gone) { const hx = -300 + 300, hy = -R.headH.closed + 50 + 260; g.save(); g.translate(hx + (P.hat.dx || 0), hy + (P.hat.dy || 0)); g.rotate(P.hat.rot || 0); g.drawImage(IM.hat, -300, -260); g.restore(); }
+  } else g.drawImage(hd, -300, -R.headH.closed + 50);
+  g.restore();
   for (const s of ['L', 'R']) if (front[s]) arm[s] = drawArmPiece(g, s, A[s].u, A[s].f);   // e.g. hand on the hat
   g.restore();
   // held props: drawn at the palm, then the forearm is redrawn on top so the hand reads as a grip

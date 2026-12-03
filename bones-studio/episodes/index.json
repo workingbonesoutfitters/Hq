@@ -22,5 +22,32 @@
    "14-aftermath-broken-span.jpg",
    "15-diagram-new-truss.png"
   ]
+ },
+ {
+  "id": "millennium-bridge",
+  "title": "Millennium Bridge, London (2000)",
+  "dir": "millennium-bridge",
+  "script": "script.txt",
+  "credits": "credits.txt",
+  "pics": [
+   "01-hook-wont-stand-still.jpg",
+   "02-holding-on.jpg",
+   "03-fix-is-genius.jpg",
+   "04-rewind-bw-millennium.jpg",
+   "05-hundred-thousand.jpg",
+   "06-diagram-new-sway.png",
+   "07-diagram-new-sway-3-inches.png",
+   "08-wobbly-bridge.jpg",
+   "09-grabbed-the-railings.jpg",
+   "10-party-boat.jpg",
+   "11-diagram-new-steps.png",
+   "12-diagram-new-in-step.png",
+   "13-two-thousand-marching.jpg",
+   "14-nobody-rehearsed.jpg",
+   "15-hard-hat.jpg",
+   "16-shut-two-days-cropped.jpg",
+   "17-sandwiches-millennium-from-boat.jpg",
+   "18-diagram-new-dampers.png"
+  ]
  }
 ]
