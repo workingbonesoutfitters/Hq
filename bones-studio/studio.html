@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.12.0</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.13.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -93,7 +93,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 
 [shot: waist][bg: office][pause][verdict: 2 out of 10][prop: clipboard][gesture: hands-hips][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
 [shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
-      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [bg: site/sky/print/dark/office] [diagram: name] [gesture: point/explain/both/down/surprised/laugh/wink/shrug/hands-hips/scratch] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding/whoosh/stamp] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard] [duck]. A new [pic: …] always gets its moment: on its own line Bones steps aside so the picture shows, even in a waist or close shot. In [pic: …] keep the must-have words few (they must all be in the file name); put words like "black and white" after the comma. Autosaved on this phone.</p>
+      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [bg: site/sky/print/dark/office] [diagram: name] [gesture: point/explain/both/down/surprised/laugh/wink/shrug/hands-hips/scratch] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding/whoosh/stamp/wind/splash] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard/clipboard-hold/clipboard-fly] [duck]. clipboard = verdict stamp, clipboard-hold = holds it the whole line, clipboard-fly = the wind snatches it away. A new [pic: …] always gets its moment: on its own line Bones steps aside so the picture shows, even in a waist or close shot. In [pic: …] keep the must-have words few (they must all be in the file name); put words like "black and white" after the comma. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
       <div class="row"><button class="chip" id="clearScript">🗑 Erase script</button><button class="chip" id="pasteScript">📋 Paste new script</button><button class="chip" id="resetScript">↺ Load the Pisa benchmark script</button></div>
       <div class="row">
@@ -119,7 +119,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 
     <section class="panel">
       <h2>2 · Pictures, music &amp; ending</h2>
-      <div class="row"><button id="findAll" class="go">🔎 Find pictures for me</button></div>
+      <div class="row"><button id="findAll" class="go">🔎 Find pictures for me</button><label class="file chip">📂 Load my picture set<input id="picSet" type="file" accept="image/*" multiple></label></div>
       <div class="status" id="pStat">Pictures come from Wikimedia Commons: public domain, CC0 or CC BY only (all OK for monetized videos with credit).</div>
       <div id="scenes" style="display:grid;gap:10px"></div>
       <p class="note">Each [pic: …] cue gets a slot here. Tap a slot to see it on the stage, ↻ to swap it, or use your own photo.</p>
@@ -199,9 +199,9 @@ const GESTURES = {point: {L: 'armDown', R: 'armPoint'}, explain: {L: 'armDown', 
 GESTURES.surprised = {L: 'surprised', R: 'surprised', face: 'o'}; GESTURES.laugh = {L: 'belly', R: 'armDown', face: 'wide'};
 const GESTURE_FALLBACK = {crossed: 'down', thumbs: 'point'};
 const OLD_ARM = {chest: 'armDown', surprised: 'armExplain', shrug: 'armExplain', hip: 'armExplain', belly: 'armDown', scratch: 'armExplain'};   // v2 puppet stand-ins   // until the new parts kit exists
-const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp'];
+const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp', 'wind', 'splash'];
 const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare', 'clamps', 'holes', 'lake', 'quake'];
-const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard'];
+const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard', 'clipboard-hold', 'clipboard-fly'];
 const SCENES = ['lean'], GAGS = ['waterbed', 'banana'];
 const CUE_NAMES = {scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
 function parseScript(txt) {
@@ -261,6 +261,20 @@ $('scenes').addEventListener('change', e => {
     im.onload = () => { Object.assign(st.scenes[i], {photo: im, url, kind: 'photo', credit: null}); st.sel = i; st.showSel = true; renderScenes(); updateCredits(); };
     im.src = url;
   }
+});
+// numbered picture set (01-…, 02-…): sorted by file name, picture 1 goes on the first [pic: …] line, and so on
+$('picSet').addEventListener('change', async e => {
+  const files = [...e.target.files].filter(f => /^image\//.test(f.type)).sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
+  if (!files.length) return; renderScenes();
+  const n = Math.min(files.length, st.scenes.length);
+  for (let i = 0; i < n; i++) {
+    const url = URL.createObjectURL(files[i]), im = new Image();
+    await new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = url; });
+    Object.assign(st.scenes[i], {photo: im, url, kind: 'photo', credit: null, own: files[i].name});
+  }
+  st.sel = 0; renderScenes(); updateCredits(); updateQC();
+  $('pStat').textContent = `Loaded ${n} pictures in file-name order.` + (files.length !== st.scenes.length ? ` Heads up: ${files.length} files, ${st.scenes.length} [pic: …] lines.` : ' One per [pic: …] line.');
+  e.target.value = '';
 });
 // the script is the episode file: autosave it on this phone, keep the last 5 versions
 const SKEY = 'bonesEpisodeScript';
@@ -515,6 +529,16 @@ function sfx(off, out, name, t) {
     bp.frequency.setValueAtTime(250, t); bp.frequency.exponentialRampToValueAtTime(3500, t + .5);
     const gn = off.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.3, t + .35); gn.gain.linearRampToValueAtTime(0, t + .6);
     n.connect(bp); bp.connect(gn); gn.connect(out); n.start(t); n.stop(t + .65);
+  } else if (name === 'wind') {   // gusting wind, about 2.4 s
+    const n = noise(off), bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .8;
+    bp.frequency.setValueAtTime(380, t); bp.frequency.linearRampToValueAtTime(900, t + .8); bp.frequency.linearRampToValueAtTime(500, t + 1.5); bp.frequency.linearRampToValueAtTime(1100, t + 2); bp.frequency.linearRampToValueAtTime(400, t + 2.4);
+    const gn = off.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.28, t + .6); gn.gain.linearRampToValueAtTime(.16, t + 1.3); gn.gain.linearRampToValueAtTime(.3, t + 1.9); gn.gain.linearRampToValueAtTime(0, t + 2.4);
+    n.loop = true; n.connect(bp); bp.connect(gn); gn.connect(out); n.start(t); n.stop(t + 2.45);
+  } else if (name === 'splash') {   // big body of water: low boom, then spray
+    const o = off.createOscillator(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(30, t + .6); o.connect(env(off, out, t, .7, .01, .7)); o.start(t); o.stop(t + .8);
+    const n = noise(off), lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(5000, t + .05); lp.frequency.exponentialRampToValueAtTime(500, t + 1.4);
+    const gn = off.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(.45, t + .08); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+    n.loop = true; n.connect(lp); lp.connect(gn); gn.connect(out); n.start(t); n.stop(t + 1.55);
   }
 }
 // light, original job-site groove: kick, hat, bass, soft pad. Ducks under Bones' voice.
@@ -732,7 +756,7 @@ function drawCaption(tt, shot) {
   const widths = words.map(x => g.measureText(x).width);
   const lines = [[]]; let lw = 0;
   // safe zones: clear of Bones' face, the logo, diagrams, and the Shorts/TikTok/Reels buttons (right rail, bottom title area)
-  const dia = shot === 'diagram', maxW = dia ? 620 : 760, cx = dia ? 620 : 500, y0 = dia ? 1300 : shot === 'waist' ? 1540 : 1360;   // waist: under the shirt logo, on the vest pockets
+  const card = shot === 'card', dia = shot === 'diagram', maxW = card ? 700 : dia ? 620 : 760, cx = card ? 600 : dia ? 620 : 500, y0 = card ? CARD_H + 230 : dia ? 1300 : shot === 'waist' ? 1540 : 1360;   // waist: under the shirt logo, on the vest pockets
   words.forEach((x, i) => { if (lw + widths[i] > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
   lines.forEach((ln, li) => {
     const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = cx - tw / 2; const y = y0 + li * 100;
@@ -1311,17 +1335,18 @@ function drawBonesV3(t, cam) {
   if (cur.L === 'scratch' && hk > .3) P.armFront = {L: true};
   // props in his hands, driven by [prop: level] and [prop: clipboard]
   const S = st.propS;
-  if (S && S.prop) { const lt = tt - S.propT, w = easeIO(lt / .35) * (1 - easeIO((lt - 2.9) / .3));
+  if (S && S.prop) { const lt = tt - S.propT, hold = S.prop === 'clipboard-hold', fly = S.prop === 'clipboard-fly', keep = hold ? Math.max(1, S.propEnd - S.propT) : fly ? .15 : 2.9, w = easeIO(lt / (fly ? .12 : .35)) * (1 - easeIO((lt - keep) / .3));
     const snapT = S.prop === 'level' ? levelSnapAt({t: S.propT, end: S.propEnd}) - S.propT : 99;
     st.levelBits = null;
     if (S.prop === 'level' && lt >= snapT) { st.levelBits = {t: lt - snapT}; if (lt < snapT + 1.2) P.face = 'o'; }
-    if (lt >= 0 && lt < Math.max(3.2, snapT + .4) && w > 0) {
+    if (fly && lt >= .3) st.clipFly = {t: lt - .3, at: E.toWorld(P, {x: 250, y: 560}), s};
+    if (lt >= 0 && lt < Math.max(keep + .3, snapT + .4) && w > 0) {
       if (S.prop === 'level' && lt >= snapT) { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 560, y: 470}), 1); const k2 = 1 - easeIO((lt - snapT - .5) / .4); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, k2), f: lerpN(P.arms.R.f, ik.f, k2)}; st.levelBits.at = E.toWorld(P, {x: 560, y: 470}); st.levelBits.s = s; }
       else if (S.prop === 'level') { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 560, y: 470}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, w), f: lerpN(P.arms.R.f, ik.f, w)};
         P.hold.R = 'level'; P.propState.level = {abs: -2 * DEG, bubble: easeIO((lt - .4) / .9) * 1.4 - .4}; }
       else { const ik = E.armIK(P, 'L', E.toWorld(P, {x: 250, y: 560}), 1); P.arms.L = {u: lerpN(P.arms.L.u, ik.u, w), f: lerpN(P.arms.L.f, ik.f, w)};
-        P.hold.L = 'clipboard'; P.propState.clipboard = {tilt: -.12, dx: 0, dy: -20, ticks: 5, fail: lt > .5 ? lt - .5 : 0};
-        if (lt < .8) {   // raise the rubber stamp, slam it down
+        P.hold.L = 'clipboard'; P.propState.clipboard = {tilt: -.12, dx: 0, dy: -20, ticks: 5, fail: S.prop === 'clipboard' && lt > .5 ? lt - .5 : 0};
+        if (S.prop === 'clipboard' && lt < .8) {   // raise the rubber stamp, slam it down
           const up = E.toWorld(P, {x: 330, y: 230}), dn = E.toWorld(P, {x: 290, y: 540}), q = lt < .35 ? 0 : lt < .5 ? easeIO((lt - .35) / .15) : 1;
           const tgt = {x: lerpN(up.x, dn.x, q), y: lerpN(up.y, dn.y, q)}, ik = E.armIK(P, 'R', tgt, 1), wr = easeIO(lt / .25) * (1 - easeIO((lt - .65) / .15));
           P.arms.R = {u: lerpN(P.arms.R.u, ik.u, wr), f: lerpN(P.arms.R.f, ik.f, wr)}; if (wr > .5) P.hold.R = 'stamp'; if (lt > .5) P.face = 'wide';
@@ -1330,6 +1355,15 @@ function drawBonesV3(t, cam) {
   E.drawBones(g, P, E.props);
 }
 const lerpN = (a, b, k) => a + (b - a) * k;
+function drawClipFly() {   // the wind snatches Bones' clipboard: it tumbles up and off screen
+  const b = st.clipFly; if (!b || !b.at) return; const k = b.t; if (k > 1.6) return;
+  const sc = b.s / .43 * .55, x = b.at.x + 1100 * k * k + 160 * k, y = b.at.y - 900 * k + 260 * k * k;
+  g.save(); g.translate(x, y); g.rotate(k * 7); g.scale(sc, sc);
+  g.fillStyle = '#8a5a2b'; g.strokeStyle = '#111'; g.lineWidth = 6; g.fillRect(-120, -160, 240, 320); g.strokeRect(-120, -160, 240, 320);
+  g.fillStyle = '#f5f1e6'; g.fillRect(-95, -120, 190, 260); g.fillStyle = '#9aa3ad'; g.fillRect(-45, -180, 90, 40);
+  g.strokeStyle = '#9aa3ad'; g.lineWidth = 5; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-70, -80 + i * 40); g.lineTo(70, -80 + i * 40); g.stroke(); }
+  g.restore();
+}
 function drawLevelBits(S, at) {   // "my level just quit": it snaps in two and drops
   const b = st.levelBits; if (!b || !b.at) return; const k = b.t, sc = b.s / .43 * .9;
   for (const side of [-1, 1]) {
@@ -1422,12 +1456,13 @@ function stateAt(tt, tl) {
 const SHOT = {wide: {s: 62, x: 260, y: H - 120}, full: {s: 106, x: 0, y: H - 110}, side: {s: 86, x: 250, y: H - 120},
   waist: {s: 160, x: 0, y: H + 585}, close: {s: 240, x: 0, y: H + 1330}, diagram: {s: 46, x: -390, y: H - 50}};
 const shotKey = (name, bg) => name === 'full' && bg && ['pic', 'pisa', 'gag'].includes(bg.kind) ? 'side' : name;
+const picTall = S => { const sc = S.bg && S.bg.kind === 'pic' && st.scenes[S.bg.i], im = sc && sc.photo; return !!(im && im.height > im.width * 1.3); };   // a portrait diagram card: Bones tucks into the corner
 const picFresh = (S, tt) => S.bg && S.bg.kind === 'pic' && tt < (S.bgEnd ?? -9) && ['waist', 'close'].includes(S.shot);
 function camAt(S, tt) {
-  const fresh = picFresh(S, tt), a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = fresh ? SHOT.side : SHOT[shotKey(S.shot, S.bg)], k = S.shotT < .05 ? 1 : easeIO((tt - S.shotT) / .45);   // the first shot starts cut, not mid-move
+  const fresh = picFresh(S, tt), a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = fresh || picTall(S) && !['waist', 'close'].includes(S.shot) ? (picTall(S) ? SHOT.diagram : SHOT.side) : SHOT[shotKey(S.shot, S.bg)], k = S.shotT < .05 ? 1 : easeIO((tt - S.shotT) / .45);   // the first shot starts cut, not mid-move
   let c = {s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k};
   if (!fresh && S.bg && S.bg.kind === 'pic' && ['waist', 'close'].includes(S.shot) && S.bgEnd > S.shotT && tt - S.bgEnd < .45) {   // picture had its moment: ease back in
-    const e = easeIO((tt - S.bgEnd) / .45), f = SHOT.side; c = {s: f.s + (c.s - f.s) * e, x: f.x + (c.x - f.x) * e, y: f.y + (c.y - f.y) * e}; }
+    const e = easeIO((tt - S.bgEnd) / .45), f = picTall(S) ? SHOT.diagram : SHOT.side; c = {s: f.s + (c.s - f.s) * e, x: f.x + (c.x - f.x) * e, y: f.y + (c.y - f.y) * e}; }
   const WALK = V3.ready ? 1.1 : .5;
   if (S.bonesT > -1) { if (V3.ready) { c.walkT = tt - S.bonesT; c.walkIn = S.bones; } else { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; } }
   c.visible = S.bones || tt - S.bonesT < WALK;
@@ -1456,6 +1491,7 @@ function contextGesture(txt, i) {
   if (/!|\b(crazy|wow|whoa)\b/.test(t)) return {L: 'surprised', R: 'surprised'};
   return [{L: 'armDown', R: 'armExplain'}, {L: 'armDown', R: 'armDown'}, {L: 'armExplain', R: 'armDown'}, {L: 'hip', R: 'hip'}][i % 4];
 }
+const CARD_H = 1420;   // tall diagram cards fill the top; big text and captions get the band under them
 function drawBgOne(b, lt, t, S) {
   const zoom = S && S._cam ? Math.max(1, Math.min(1.6, 1 + (S._cam.s - 86) / 300)) : 1;
   if (b.kind === 'diagram' && S && S.shot && S.shot !== 'diagram') { drawSet(t, S, zoom); return; }   // back on location for talking shots
@@ -1467,12 +1503,14 @@ function drawBgOne(b, lt, t, S) {
   if (b.kind === 'pic') {
     const sc = st.scenes[b.i];
     if (sc && sc.photo) {
-      const p = sc.photo, s = Math.max(W / p.width, H / p.height) * (1.03 + 0.06 * clamp01(lt / 8)), ox = (b.i % 2 ? -1 : 1) * 24 * clamp01(lt / 8);
-      g.drawImage(p, (W - p.width * s) / 2 + ox, (H - p.height * s) / 2, p.width * s, p.height * s);
+      const p = sc.photo, card = p.height > p.width * 1.3;   // tall diagram cards are shown whole: no zoom, no pan, nothing clipped
+      if (card) { g.fillStyle = '#f3efe4'; g.fillRect(0, 0, W, H); }
+      const s = card ? Math.min(W / p.width, CARD_H / p.height) : Math.max(W / p.width, H / p.height) * (1.03 + 0.06 * clamp01(lt / 8)), ox = card ? 0 : (b.i % 2 ? -1 : 1) * 24 * clamp01(lt / 8);
+      g.drawImage(p, (W - p.width * s) / 2 + ox, card ? 0 : (H - p.height * s) / 2, p.width * s, p.height * s);
       const gr = g.createLinearGradient(0, H * .5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
-      g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
+      if (!card) { g.fillStyle = gr; g.fillRect(0, 0, W, H); } return;
     }
-    drawSet(t, S, 1); return;   // picture didn't load: show the drawn location set, never an empty outline
+    drawBg(t, {kind: 'dark'}); return;   // picture slot still empty: plain dark, never the crane set (the quality check flags it)
   }
   drawBg(t, {kind: b.kind});
 }
@@ -1627,7 +1665,7 @@ function drawProp(S, tt) {
 function drawBig(S, tt) {
   if (!S.big) return; const lt = tt - S.bigT; if (lt < 0 || lt > 2.3) return;
   const s = easeBack(lt / .3), a = 1 - clamp01((lt - 2) / .3), txt = S.big.toUpperCase();
-  g.save(); g.globalAlpha = a; g.translate(W / 2 - 40, 330); g.rotate(-3 * DEG); g.scale(s, s);
+  g.save(); g.globalAlpha = a; g.translate(W / 2 - 40, picTall(S) && !['waist', 'close'].includes(S.shot) || picFresh(S, tt) && picTall(S) ? CARD_H + 95 : 330); g.rotate(-3 * DEG); g.scale(s, s);
   let size = 130; g.font = `400 ${size}px Anton, Impact, sans-serif`;
   while (g.measureText(txt).width > 860 && size > 60) { size -= 6; g.font = `400 ${size}px Anton, Impact, sans-serif`; }
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 24; g.strokeStyle = '#111'; g.strokeText(txt, 0, 0);
@@ -1689,13 +1727,15 @@ function drawAll(t, lv, pt) {
   st.forceArms = {L: arms.L, R: arms.R}; st.armSince = arms.since; st.tt = at; st.faceOverride = arms.face || null;
   st.react = S.react ? {k: S.react, t: S.reactT} : null;
   if (S.prop === 'level' && !V3.ready) drawProp(S, at);
+  st.clipFly = null;
   if (cam.visible) drawBones(t, cam);
+  drawClipFly();
   if (V3.ready && S.prop === 'level' && st.levelBits) drawLevelBits(S, at);
   st.forceArms = null; st.faceOverride = null; st.react = null; st.propS = null;
   if (S.prop === 'clipboard' && !V3.ready) drawProp(S, at);
   if (S.prop === 'level' && V3.ready) { const lt = at - S.propT; if (lt > 1.4 && lt < 3.2) { g.save(); g.globalAlpha = clamp01((lt - 1.4) / .3) * (1 - clamp01((lt - 2.9) / .3)); dLabel('NOT EVEN CLOSE', W / 2, 330, 1, {align: 'center', size: 56, box: '#d9381e'}); g.restore(); } }
   g.restore();
-  drawBig(S, at); drawVerdict(S, at); drawCaption(tt, picFresh(S, at) ? 'full' : S.shot); drawSting(S, at);
+  drawBig(S, at); drawVerdict(S, at); drawCaption(tt, picTall(S) && (picFresh(S, at) || !['waist', 'close'].includes(S.shot)) ? 'card' : picFresh(S, at) ? 'full' : S.shot); drawSting(S, at);
   g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.55)';
   g.fillText('WORKING BONES', 50, 150);
 }
