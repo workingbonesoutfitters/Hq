@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.11.2</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.12.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -93,7 +93,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 
 [shot: waist][bg: office][pause][verdict: 2 out of 10][prop: clipboard][gesture: hands-hips][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
 [shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
-      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [diagram: name] [gesture: point/explain/both/surprised/laugh/wink] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard] [duck]. Autosaved on this phone.</p>
+      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [bg: site/sky/print/dark/office] [diagram: name] [gesture: point/explain/both/down/surprised/laugh/wink/shrug/hands-hips/scratch] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding/whoosh/stamp] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard] [duck]. A new [pic: …] always gets its moment: on its own line Bones steps aside so the picture shows, even in a waist or close shot. In [pic: …] keep the must-have words few (they must all be in the file name); put words like "black and white" after the comma. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
       <div class="row"><button class="chip" id="clearScript">🗑 Erase script</button><button class="chip" id="pasteScript">📋 Paste new script</button><button class="chip" id="resetScript">↺ Load the Pisa benchmark script</button></div>
       <div class="row">
@@ -129,7 +129,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
       </div>
       <input type="text" id="endLine" value="WORKING BONES MERCH ↓ LINK BELOW" maxlength="60" aria-label="End card small line">
       <h2 style="margin-top:6px">Cover frame (thumbnail)</h2>
-      <input type="text" id="title" value="SHOULD'VE FALLEN" maxlength="40" aria-label="Cover text">
+      <input type="text" id="title" value="" placeholder="Blank = your first [big: …] line" maxlength="40" aria-label="Cover text">
       <div class="row"><button id="cover">🖼 Save cover frame</button></div>
       <h2 style="margin-top:6px">Credits for the video description</h2>
       <textarea id="credits" rows="5" readonly aria-label="Credits"></textarea>
@@ -295,12 +295,14 @@ renderScenes();
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const stripHtml = h => { const d = document.createElement('div'); d.innerHTML = h; return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
 const SYN = {tower: ['tower', 'torre', 'campanile', 'turm'], leaning: ['leaning', 'pendente', 'schiefe'], bridge: ['bridge', 'ponte', 'pont', 'brucke'], church: ['church', 'cathedral', 'duomo', 'basilica']};
+const SOFT = new Set(['black', 'white', 'photo', 'photograph', 'picture', 'image', 'old', 'vintage', 'historic', 'historical', 'color', 'colour', 'view', 'close', 'shot']);
 function hintParts(hint) {
   const [must, extra = ''] = hint.split(',');
-  const words = must.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !['the', 'and', 'of'].includes(w));
-  return {query: (must + ' ' + extra).trim(), must: words.map(w => SYN[w] || [w]), extra: extra.toLowerCase().split(/\s+/).filter(Boolean)};
+  const all = must.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !['the', 'and', 'of'].includes(w));
+  const words = all.filter(w => !SOFT.has(w)), soft = all.filter(w => SOFT.has(w));   // style words never block a match
+  return {query: (must + ' ' + extra).trim(), must: words.map(w => SYN[w] || [w]), extra: extra.toLowerCase().split(/\s+/).filter(Boolean).concat(soft)};
 }
-async function commonsSearch(q) {
+async function commonsSearch(q, minW = 700) {
   const u = COMMONS + '?' + new URLSearchParams({action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6',
     gsrsearch: q + ' filetype:bitmap', gsrlimit: '50', prop: 'imageinfo', iiprop: 'url|extmetadata|size|mime', iiurlwidth: '1400'});
   const r = await fetch(u, {mode: 'cors'}); if (!r.ok) throw new Error('Commons search failed (HTTP ' + r.status + ')');
@@ -309,7 +311,7 @@ async function commonsSearch(q) {
     const ii = pg.imageinfo && pg.imageinfo[0]; if (!ii) return null;
     const m = ii.extmetadata || {}, lic = String((m.License && m.License.value) || '').toLowerCase();
     const free = lic.startsWith('pd') || lic === 'cc0' || /^cc-by-\d/.test(lic);   // no share-alike, no unknown licences
-    if (!free || !/jpeg|png/.test(ii.mime || '') || (ii.width || 0) < 700) return null;
+    if (!free || !/jpeg|png/.test(ii.mime || '') || (ii.width || 0) < minW) return null;
     return {w: ii.width, h: ii.height, url: ii.thumburl || ii.url, page: ii.descriptionurl, title: pg.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),
       artist: stripHtml((m.Artist && m.Artist.value) || 'Unknown').slice(0, 80), lic: stripHtml((m.LicenseShortName && m.LicenseShortName.value) || lic)};
   }).filter(Boolean);
@@ -330,6 +332,12 @@ async function findPic(i, next) {
       sc.results = pool.filter(r => hp.must.every(alts => alts.some(a => norm(r.title).includes(a))))
         .map((r, k) => ({r, s: hp.extra.filter(w => norm(r.title).includes(w)).length * 3 + (r.h >= r.w ? 2 : 0) + (r.w >= 1500 ? 1 : 0) - k * 0.02}))
         .sort((a, b) => b.s - a.s).map(x => x.r);
+      if (!sc.results.length && hp.must.length) {   // nothing has every word: take the closest file names (all but one word), smaller pictures allowed
+        const wide = await commonsSearch(hint.split(',')[0], 300), score = r => hp.must.filter(alts => alts.some(a => norm(r.title).includes(a))).length;
+        const need = Math.max(1, hp.must.length - 1), seen = new Set();
+        sc.results = pool.concat(wide).filter(r => !seen.has(r.page) && seen.add(r.page) && score(r) >= need).sort((a, b) => score(b) - score(a) || b.w - a.w);
+        sc.close = sc.results.length > 0;
+      } else sc.close = false;
       sc.hint = hint; sc.ri = -1;
     }
     if (!sc.results.length) { $('pStat').textContent = `No free picture found for "${hint}". Change the [pic: …] words or add your own photo.`; return; }
@@ -339,7 +347,7 @@ async function findPic(i, next) {
     const r = sc.results[sc.ri], im = new Image(); im.crossOrigin = 'anonymous';
     await new Promise((ok, bad) => { im.onload = ok; im.onerror = () => bad(new Error('picture would not load')); im.src = r.url; });
     Object.assign(sc, {photo: im, url: r.url, kind: 'photo', credit: r}); st.sel = i; renderScenes(); updateCredits();
-    $('pStat').textContent = `Picture ${i + 1}: ${r.title} (${r.lic}). Tap ↻ for a different one.`;
+    $('pStat').textContent = `Picture ${i + 1}: ${r.title} (${r.lic}).${sc.close ? ' Closest match, check it fits.' : ''}${r.w < 700 ? ' Small picture, may look soft.' : ''} Tap ↻ for a different one.`;
   } catch (err) { $('pStat').textContent = 'Picture search problem: ' + (err.message || err); }
 }
 $('findAll').addEventListener('click', async () => {
@@ -724,7 +732,7 @@ function drawCaption(tt, shot) {
   const widths = words.map(x => g.measureText(x).width);
   const lines = [[]]; let lw = 0;
   // safe zones: clear of Bones' face, the logo, diagrams, and the Shorts/TikTok/Reels buttons (right rail, bottom title area)
-  const dia = shot === 'diagram', maxW = dia ? 620 : 760, cx = dia ? 620 : 500, y0 = dia ? 1300 : shot === 'waist' ? 1330 : 1360;   // waist: between chin and shirt logo
+  const dia = shot === 'diagram', maxW = dia ? 620 : 760, cx = dia ? 620 : 500, y0 = dia ? 1300 : shot === 'waist' ? 1540 : 1360;   // waist: under the shirt logo, on the vest pockets
   words.forEach((x, i) => { if (lw + widths[i] > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
   lines.forEach((ln, li) => {
     const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = cx - tw / 2; const y = y0 + li * 100;
@@ -1394,7 +1402,7 @@ function stateAt(tt, tl) {
     const v = ev.val;
     if (ev.name === 'shot') { if (v !== S.shot) { S.prevShot = S.shot; S.shot = v; S.shotT = ev.t; } }
     else if (ev.name === 'pic' || ev.name === 'bg' || ev.name === 'diagram') {
-      S.prevBg = S.bg; S.prevBgT = S.bgT; S.bgT = ev.t;
+      S.prevBg = S.bg; S.prevBgT = S.bgT; S.bgT = ev.t; S.bgEnd = ev.end ?? ev.t + 3;
       S.bg = ev.name === 'pic' ? {kind: 'pic', i: v} : ev.name === 'bg' ? {kind: v} : {kind: 'diagram', d: v};
     }
     else if (ev.name === 'gesture') { S.gesture = v; S.gestT = ev.t; }
@@ -1414,9 +1422,12 @@ function stateAt(tt, tl) {
 const SHOT = {wide: {s: 62, x: 260, y: H - 120}, full: {s: 106, x: 0, y: H - 110}, side: {s: 86, x: 250, y: H - 120},
   waist: {s: 160, x: 0, y: H + 585}, close: {s: 240, x: 0, y: H + 1330}, diagram: {s: 46, x: -390, y: H - 50}};
 const shotKey = (name, bg) => name === 'full' && bg && ['pic', 'pisa', 'gag'].includes(bg.kind) ? 'side' : name;
+const picFresh = (S, tt) => S.bg && S.bg.kind === 'pic' && tt < (S.bgEnd ?? -9) && ['waist', 'close'].includes(S.shot);
 function camAt(S, tt) {
-  const a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = SHOT[shotKey(S.shot, S.bg)], k = S.shotT < .05 ? 1 : easeIO((tt - S.shotT) / .45);   // the first shot starts cut, not mid-move
-  const c = {s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k};
+  const fresh = picFresh(S, tt), a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = fresh ? SHOT.side : SHOT[shotKey(S.shot, S.bg)], k = S.shotT < .05 ? 1 : easeIO((tt - S.shotT) / .45);   // the first shot starts cut, not mid-move
+  let c = {s: a.s + (b.s - a.s) * k, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k};
+  if (!fresh && S.bg && S.bg.kind === 'pic' && ['waist', 'close'].includes(S.shot) && S.bgEnd > S.shotT && tt - S.bgEnd < .45) {   // picture had its moment: ease back in
+    const e = easeIO((tt - S.bgEnd) / .45), f = SHOT.side; c = {s: f.s + (c.s - f.s) * e, x: f.x + (c.x - f.x) * e, y: f.y + (c.y - f.y) * e}; }
   const WALK = V3.ready ? 1.1 : .5;
   if (S.bonesT > -1) { if (V3.ready) { c.walkT = tt - S.bonesT; c.walkIn = S.bones; } else { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; } }
   c.visible = S.bones || tt - S.bonesT < WALK;
@@ -1558,7 +1569,7 @@ function drawOffice(t, zoom) {   // the foreman's site office
   g.fillStyle = '#b5834d'; g.fillRect(70, 230, 440, 380); g.strokeStyle = '#3d3326'; g.lineWidth = 10; g.strokeRect(70, 230, 440, 380);
   g.fillStyle = '#1e4f86'; g.save(); g.translate(170, 380); g.rotate(-.05); g.fillRect(-80, -100, 180, 200); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.strokeRect(-60, -80, 70, 150); g.restore();
   g.fillStyle = '#fff6d6'; g.save(); g.translate(390, 420); g.rotate(.04); g.fillRect(-100, -120, 200, 240);
-  g.fillStyle = '#d9381e'; g.font = '800 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('DAYS WITHOUT', 0, -70); g.fillText('A LEANING', 0, -38); g.fillText('TOWER', 0, -6);
+  g.fillStyle = '#d9381e'; g.font = '800 26px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('DAYS WITHOUT', 0, -70); g.fillText('AN', 0, -38); g.fillText('INCIDENT', 0, -6);
   g.font = '400 90px Anton, Impact, sans-serif'; g.fillStyle = '#111'; g.fillText('0', 0, 95); g.restore();
   for (const [x, y] of [[100, 290], [250, 290], [300, 310], [480, 310]]) { g.fillStyle = '#d9381e'; g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill(); }
   // floor + desk edge
@@ -1684,7 +1695,7 @@ function drawAll(t, lv, pt) {
   if (S.prop === 'clipboard' && !V3.ready) drawProp(S, at);
   if (S.prop === 'level' && V3.ready) { const lt = at - S.propT; if (lt > 1.4 && lt < 3.2) { g.save(); g.globalAlpha = clamp01((lt - 1.4) / .3) * (1 - clamp01((lt - 2.9) / .3)); dLabel('NOT EVEN CLOSE', W / 2, 330, 1, {align: 'center', size: 56, box: '#d9381e'}); g.restore(); } }
   g.restore();
-  drawBig(S, at); drawVerdict(S, at); drawCaption(tt, S.shot); drawSting(S, at);
+  drawBig(S, at); drawVerdict(S, at); drawCaption(tt, picFresh(S, at) ? 'full' : S.shot); drawSting(S, at);
   g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.55)';
   g.fillText('WORKING BONES', 50, 150);
 }
@@ -1694,7 +1705,8 @@ function drawCover() {
   g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, W, H);
   st.forceArms = {L: 'armDown', R: 'armPoint'}; st.prevArms = st.forceArms; st.armSince = -9; st.tt = 99; st.faceOverride = 'o'; st.open = 0;
   drawBones(0, {s: 150, x: 170, y: H + 360}); st.forceArms = null; st.faceOverride = null;
-  const txt = ($('title').value.trim() || "SHOULD'VE FALLEN").toUpperCase();
+  const firstBig = (($('script').value.match(/\[\s*big\s*:\s*([^\]]+)\]/i) || [])[1] || '').trim();
+  const txt = ($('title').value.trim() || firstBig || 'BEHIND THE BUILD').toUpperCase();
   g.font = '400 160px Anton, Impact, sans-serif'; const lines = wrapText(txt, W - 120);
   lines.forEach((l, i) => bigText(l, 300 + i * 175, 160, i % 2 ? '#FF6A00' : '#F5F1E6', 26));
 }
