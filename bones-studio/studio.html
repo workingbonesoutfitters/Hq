@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.10.0</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.10.1</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -206,7 +206,7 @@ const SCENES = ['lean'], GAGS = ['waterbed', 'banana'];
 const CUE_NAMES = {scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
 function parseScript(txt) {
   const beats = [], errs = [], pics = []; let pending = [], last = 0, m;
-  const flush = s => { for (const sent of splitScript(s)) { beats.push({text: sent, cues: pending}); pending = []; } };
+  const flush = s => s.split(/\n+/).map(l => l.trim()).filter(Boolean).forEach((line, li) => splitScript(line).forEach((sent, k) => { beats.push({text: sent, cues: pending, newLine: li > 0 && k === 0}); pending = []; }));
   CUE_RE.lastIndex = 0;
   while ((m = CUE_RE.exec(txt))) {
     const before = txt.slice(last, m.index).trim(); if (before) flush(before);
@@ -524,29 +524,34 @@ async function buildProgram() {
   const voiceAt = LEAD_IN, outroAt = voiceAt + voiceBuf.duration + .3;
   const total = st.outro ? outroAt + OUTRO : voiceAt + voiceBuf.duration + .6;
   const off = new OAC(1, Math.ceil(total * PR), PR);
-  const vs = off.createBufferSource(); vs.buffer = voiceBuf; vs.connect(off.destination); vs.start(voiceAt);
-  if (st.music) addMusic(off, off.destination, total, voiceAt);
+  const bus = off.createDynamicsCompressor(); bus.threshold.value = -20; bus.knee.value = 8; bus.ratio.value = 3; bus.attack.value = .005; bus.release.value = .2; bus.connect(off.destination);
+  const vs = off.createBufferSource(); vs.buffer = voiceBuf; vs.connect(bus); vs.start(voiceAt);
+  if (st.music) addMusic(off, bus, total, voiceAt);
   for (const ev of st.timeline || []) {
-    if (ev.name === 'sfx') sfx(off, off.destination, ev.val, voiceAt + ev.t);
-    if (ev.name === 'sting') sfx(off, off.destination, 'whoosh', voiceAt + ev.t);
-    if (ev.name === 'verdict') sfx(off, off.destination, 'stamp', voiceAt + ev.t + (V3.ready ? .5 : .05));
-    if (ev.name === 'prop' && ev.val === 'clipboard' && !V3.ready) sfx(off, off.destination, 'thud', voiceAt + ev.t + .55);
-    if (ev.name === 'prop' && ev.val === 'level' && V3.ready) { sfx(off, off.destination, 'crack', voiceAt + levelSnapAt(ev)); sfx(off, off.destination, 'thud', voiceAt + levelSnapAt(ev) + .55); }
-    if (ev.name === 'scene' && ev.val === 'lean') { const t0 = Math.max(.02, voiceAt + ev.t); sfx(off, off.destination, 'creak', t0 + .1); sfx(off, off.destination, 'whoosh', t0 + .3); sfx(off, off.destination, 'thud', t0 + .85); }
-    if (ev.name === 'gag' && ev.val === 'waterbed') { sfx(off, off.destination, 'slosh', voiceAt + ev.t + .2); sfx(off, off.destination, 'crack', voiceAt + ev.t + WATERBED_FALL); }
-    if (ev.name === 'gag' && ev.val === 'banana') sfx(off, off.destination, 'boing', voiceAt + bananaAt(ev));
-    if (ev.name === 'diagram' && ev.val === 'war') for (let k = 0; k < 6; k++) sfx(off, off.destination, 'flip', voiceAt + ev.t + .35 + k * .16);
+    if (ev.name === 'sfx') sfx(off, bus, ev.val, voiceAt + ev.t);
+    if (ev.name === 'sting') sfx(off, bus, 'whoosh', voiceAt + ev.t);
+    if (ev.name === 'verdict') sfx(off, bus, 'stamp', voiceAt + ev.t + (V3.ready ? .5 : .05));
+    if (ev.name === 'prop' && ev.val === 'clipboard' && !V3.ready) sfx(off, bus, 'thud', voiceAt + ev.t + .55);
+    if (ev.name === 'prop' && ev.val === 'level' && V3.ready) { sfx(off, bus, 'crack', voiceAt + levelSnapAt(ev)); sfx(off, bus, 'thud', voiceAt + levelSnapAt(ev) + .55); }
+    if (ev.name === 'scene' && ev.val === 'lean') { const t0 = Math.max(.02, voiceAt + ev.t); sfx(off, bus, 'creak', t0 + .1); sfx(off, bus, 'whoosh', t0 + .3); sfx(off, bus, 'thud', t0 + .85); }
+    if (ev.name === 'gag' && ev.val === 'waterbed') { sfx(off, bus, 'slosh', voiceAt + ev.t + .2); sfx(off, bus, 'crack', voiceAt + ev.t + WATERBED_FALL); }
+    if (ev.name === 'gag' && ev.val === 'banana') sfx(off, bus, 'boing', voiceAt + bananaAt(ev));
+    if (ev.name === 'diagram' && ev.val === 'war') for (let k = 0; k < 6; k++) sfx(off, bus, 'flip', voiceAt + ev.t + .35 + k * .16);
   }
-  if (st.outro) sfx(off, off.destination, 'ding', outroAt + .15);
+  if (st.outro) sfx(off, bus, 'ding', outroAt + .15);
   let buf;
   try { buf = await off.startRendering(); }
   catch (e) { $('xStat').textContent = 'Audio mix failed (' + (e.message || e) + '). The iPhone may be low on memory: close other tabs and try again.'; return; }
   if (n !== progBuildN) return;
   // normalize to -1 dBFS peak, measure voice loudness for the QC report
-  const d = buf.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
-  const gain = pk > 0 ? Math.min(4, .891 / pk) : 1; if (gain !== 1) for (let i = 0; i < d.length; i++) d[i] *= gain;
+  // loudness: gated average (~ -16 LUFS for Shorts/TikTok/Reels), then a soft limiter so nothing clips
+  const d = buf.getChannelData(0), B = Math.round(.4 * PR), pw = [];
+  for (let i = 0; i + B < d.length; i += B >> 2) { let e = 0; for (let k = i; k < i + B; k += 4) e += d[k] * d[k]; pw.push(e / (B / 4)); }
+  let m = pw.filter(p => p > 1e-5); const mean = m.reduce((a, b) => a + b, 0) / Math.max(1, m.length); m = m.filter(p => p > mean * .1);
+  const L = 10 * Math.log10(m.reduce((a, b) => a + b, 0) / Math.max(1, m.length) || 1e-9), gain = Math.pow(10, Math.max(-6, Math.min(12, -15.5 - L)) / 20);
+  let pk = 0; for (let i = 0; i < d.length; i++) { let x = d[i] * gain, a = Math.abs(x); if (a > .5) { a = .5 + .25 * Math.tanh((a - .5) / .25); x = Math.sign(x) * a; } d[i] = x; if (a > pk) pk = a; }
   let s = 0, c = 0; for (let i = Math.round(voiceAt * PR); i < Math.min(d.length, Math.round((voiceAt + voiceBuf.duration) * PR)); i += 8) { s += d[i] * d[i]; c++; }
-  st.prog = {buf, voiceAt, voiceDur: voiceBuf.duration, total, outroAt: st.outro ? outroAt : 1e9, peakDb: 20 * Math.log10(pk * gain || 1e-9), rmsDb: 10 * Math.log10(s / Math.max(1, c) || 1e-9)};
+  st.prog = {buf, voiceAt, voiceDur: voiceBuf.duration, total, outroAt: st.outro ? outroAt : 1e9, peakDb: 20 * Math.log10(pk || 1e-9), rmsDb: 10 * Math.log10(s / Math.max(1, c) || 1e-9)};
   updateQC();
 }
 function updateQC(extra) {
@@ -662,7 +667,8 @@ $('gen').addEventListener('click', async () => {
     const voice = $('voice').value;
     const {b, caps} = await speakLines(segs, voice, say, pauses);
     st.timeline = [];
-    caps.forEach((c, i) => { const lead = PS.beats[i].cues.some(q => q.name === 'scene') ? LEAN_LEAD : 0; PS.beats[i].cues.forEach(q => st.timeline.push({t: c.start - lead, end: c.end, name: q.name, val: q.val})); });
+    const lineEnd = i => { let j = i; while (j + 1 < caps.length && !PS.beats[j + 1].cues.length && !PS.beats[j + 1].newLine) j++; return caps[j].end; };
+    caps.forEach((c, i) => { const lead = PS.beats[i].cues.some(q => q.name === 'scene') ? LEAN_LEAD : 0, end = lineEnd(i); PS.beats[i].cues.forEach(q => st.timeline.push({t: c.start - lead, end, name: q.name, val: q.val})); });
     stopVoice(); voiceBuf = b; voiceEl = {label: 'Script'}; st.caps = caps; await buildProgram();
     $('vStat').innerHTML = `<b>Script voice (${vById[voice].n})</b> · ${b.duration.toFixed(1)} s, ${segs.length} lines`;
     say(`Done: ${b.duration.toFixed(1)} s of Bones. Tap Preview or Export below.`);
@@ -1599,7 +1605,7 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
-window.__studioTest = {parse: () => parseScript($('script').value), draw: (pt, lv = 0) => drawAll(pt * 1000, lv, pt), v3: () => V3.ready};   // used by the render checks
+window.__studioTest = {fakeVoice: async (arr, sr) => { ensureCtx(); const b = ctx.createBuffer(1, arr.length, sr); b.copyToChannel(arr, 0); voiceBuf = b; st.timeline = st.timeline || []; await buildProgram(); return {peak: st.prog.peakDb, total: st.prog.total}; }, prog: () => st.prog && Array.from(st.prog.buf.getChannelData(0)), parse: () => parseScript($('script').value), draw: (pt, lv = 0) => drawAll(pt * 1000, lv, pt), v3: () => V3.ready};   // used by the render checks
 (document.fonts ? document.fonts.load('104px Anton') : Promise.resolve()).finally(() => requestAnimationFrame(frame));
 document.addEventListener('visibilitychange', () => { if (document.hidden && st.mode === 'export') $('xStat').textContent = 'You left the page during export; the video may have a gap.'; });
 }
