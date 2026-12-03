@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.10.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.11.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -200,7 +200,7 @@ GESTURES.surprised = {L: 'surprised', R: 'surprised', face: 'o'}; GESTURES.laugh
 const GESTURE_FALLBACK = {crossed: 'down', thumbs: 'point'};
 const OLD_ARM = {chest: 'armDown', surprised: 'armExplain', shrug: 'armExplain', hip: 'armExplain', belly: 'armDown', scratch: 'armExplain'};   // v2 puppet stand-ins   // until the new parts kit exists
 const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp'];
-const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare'];
+const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare', 'clamps', 'holes', 'lake', 'quake'];
 const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard'];
 const SCENES = ['lean'], GAGS = ['waterbed', 'banana'];
 const CUE_NAMES = {scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
@@ -217,7 +217,7 @@ function parseScript(txt) {
     if (name === 'shot') { if (!SHOTS.includes(lv)) { errs.push(`[shot: ${val}] isn't a shot (${SHOTS.join(', ')}); using full.`); val = 'full'; } else val = lv; }
     if (name === 'diagram') { if (!DIAGRAMS.includes(lv)) { errs.push(`[diagram: ${val}] doesn't exist yet, ignored.`); continue; } val = lv; }
     if (name === 'sfx') { if (!SFX.includes(lv)) { errs.push(`[sfx: ${val}] isn't a sound (${SFX.join(', ')}), ignored.`); continue; } val = lv; }
-    if (name === 'bg') { if (!['site', 'sky', 'print', 'dark', 'pisa', 'office'].includes(lv)) { errs.push(`[bg: ${val}] unknown; using site.`); val = 'site'; } else val = lv; }
+    if (name === 'bg') { if (!['site', 'sky', 'print', 'dark', 'pisa', 'office', 'colosseum'].includes(lv)) { errs.push(`[bg: ${val}] unknown; using site.`); val = 'site'; } else val = lv; }
     if (name === 'scene') { if (!SCENES.includes(lv)) { errs.push(`[scene: ${val}] isn't a scene yet (${SCENES.join(', ')}), ignored.`); continue; } val = lv; }
     if (name === 'gag') { if (!GAGS.includes(lv)) { errs.push(`[gag: ${val}] isn't a gag yet (${GAGS.join(', ')}), ignored.`); continue; } val = lv; }
     if (name === 'gesture') {
@@ -1097,6 +1097,54 @@ function drawDiagram(name, lt, S) {
       dLabel('so that side settles', 50, 610, a3, {size: 30, color: '#ffd6b3'});
       break;
     }
+    case 'clamps': case 'holes': {   // a travertine wall section: blocks, then iron clamps, then the scavengers
+      const X0 = 500, Y0 = GROUND + 40, BW = 110, BH = 80, rows = 5, cols = 4, clampsIn = name === 'clamps', pull = name === 'holes';
+      g.fillStyle = '#6b5a45'; g.fillRect(0, Y0, W, 300);
+      const pieces = []; for (let r = 0; r < rows; r++) { if (r % 2 === 0) for (let c = 0; c < cols; c++) pieces.push([r, X0 + c * BW, BW]);
+        else { pieces.push([r, X0, BW / 2]); for (let c = 0; c < cols - 1; c++) pieces.push([r, X0 + BW / 2 + c * BW, BW]); pieces.push([r, X0 + BW / 2 + (cols - 1) * BW, BW / 2]); } }
+      pieces.forEach(([r, x, w], i) => { const k = clampsIn ? clamp01((lt - .1 - i * .035) / .25) : 1; if (k <= 0) return; const y = Y0 - (r + 1) * BH - (1 - easeIO(k)) * 140;
+        g.globalAlpha = k; g.fillStyle = (i * 37) % 5 ? '#e9dcc0' : '#dccfae'; g.strokeStyle = '#2a2018'; g.lineWidth = 4; g.fillRect(x, y, w, BH); g.strokeRect(x, y, w, BH); g.globalAlpha = 1; });
+      const J = []; for (let r = 0; r < rows; r++) { if (r % 2 === 0) for (let c = 1; c < cols; c++) J.push([X0 + c * BW, Y0 - (r + 1) * BH + BH / 2]); else for (let c = 0; c < cols; c++) J.push([X0 + BW / 2 + c * BW, Y0 - (r + 1) * BH + BH / 2]); }
+      J.forEach(([x, y], i) => {
+        const show = clampsIn ? clamp01((lt - 1.6 - i * .03) / .2) : 1, out = pull ? clamp01((lt - .5 - i * .06) / .25) : 0;
+        if (pull && out > 0) { g.fillStyle = '#2a2018'; g.beginPath(); g.ellipse(x, y, 16, 10, 0, 0, Math.PI * 2); g.fill(); }
+        if (show <= 0 || out >= 1) return;
+        g.save(); g.globalAlpha = show * (1 - out); g.translate(x + out * (900 - x) * out, y - out * 260 * Math.sin(out * Math.PI)); g.rotate(out * 4);
+        g.fillStyle = '#5a5f66'; g.strokeStyle = '#111'; g.lineWidth = 3; g.fillRect(-30, -5, 60, 10); g.fillRect(-34, -14, 10, 28); g.fillRect(24, -14, 10, 28); g.strokeRect(-30, -5, 60, 10); g.restore();
+      });
+      if (clampsIn) { tag('AD 70–80 · NO MORTAR'); dLabel('TRAVERTINE', 66, 400, a1, {size: 40}); dLabel('BLOCKS', 66, 462, a1, {size: 40});
+        dLabel('+ IRON', 66, 540, clamp01((lt - 1.6) / .4), {size: 40, color: '#FF6A00'}); dLabel('CLAMPS', 66, 602, clamp01((lt - 1.6) / .4), {size: 40, color: '#FF6A00'}); dLabel('~300 tons of iron', 66, 670, clamp01((lt - 2.2) / .4), {size: 28, color: '#ffd6b3'}); }
+      else {
+        tag('AFTER ROME FELL · SCAVENGERS');
+        // the melting pot the clamps fly into
+        const px = 900, py = GROUND - 520; g.fillStyle = '#3a3a3a'; g.strokeStyle = '#111'; g.lineWidth = 6; g.beginPath(); g.moveTo(px - 90, py); g.lineTo(px + 90, py); g.lineTo(px + 60, py + 130); g.lineTo(px - 60, py + 130); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#ff7a1a'; g.globalAlpha = .7 + .3 * Math.sin(lt * 12); g.fillRect(px - 80, py + 6, 160, 26); g.globalAlpha = 1;
+        for (let f = 0; f < 5; f++) { const q = (lt * 1.6 + f / 5) % 1; g.fillStyle = `rgba(255,${120 + f * 20},30,${1 - q})`; g.beginPath(); g.arc(px - 50 + f * 25, py + 150 + 30 + q * 40, 16 * (1 - q) + 6, 0, Math.PI * 2); g.fill(); }
+        dLabel('MELT IT DOWN', px, py - 50, a2, {align: 'center', size: 34, box: 'rgba(0,0,0,.6)'});
+        dLabel('HACK OUT', 66, 400, a1, {size: 40}); dLabel('THE IRON', 66, 462, a1, {size: 40, color: '#FF6A00'}); dLabel('= A HOLE', 66, 540, a3, {size: 34, color: '#ffd6b3'}); dLabel('AT EVERY JOINT', 66, 596, a3, {size: 34, color: '#ffd6b3'});
+      }
+      break;
+    }
+    case 'lake': case 'quake': {   // Nero's drained lake under the south half, then the 1349 earthquake
+      const base = GROUND + 20, cx = 620, half = 300, quake = name === 'quake';
+      g.fillStyle = '#c4a46c'; g.fillRect(0, base, W, 320);                                     // firmer ground (north)
+      const drain = quake ? 1 : clamp01((lt - .6) / 1.4);
+      g.fillStyle = '#8a6a44'; g.beginPath(); g.moveTo(cx - 60, base); g.quadraticCurveTo(cx + 180, base + 330, cx + half + 160, base); g.closePath(); g.fill();   // the old lake bed
+      g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3; for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(cx - 40 + k * 30, base + k * 26); g.quadraticCurveTo(cx + 180, base + 300 - k * 30, cx + half + 140 - k * 30, base + k * 20); g.stroke(); }
+      if (drain < 1) { g.fillStyle = 'rgba(59,125,216,.85)'; const lvl = base + 260 * drain; g.save(); g.beginPath(); g.moveTo(cx - 60, base); g.quadraticCurveTo(cx + 180, base + 330, cx + half + 160, base); g.closePath(); g.clip(); g.fillRect(0, lvl, W, 400); g.restore(); }
+      const shake = quake ? Math.sin(lt * 46) * 10 * clamp01((lt - .3) / .2) * (1 - clamp01((lt - 2.4) / .4)) : 0;
+      const fall = []; if (quake) for (let i = 0; i < 4 * 6; i++) { const c = i % 6, ti = Math.floor(i / 6); if (c >= 3) { const st0 = 1.0 + (5 - c) * .12 + (3 - ti) * .08, k = clamp01((lt - st0) / .5); fall[i] = k >= 1 ? -1 : k * k * 520; } }
+      const built = quake ? 1 : clamp01((lt - 2.0) / .8);
+      if (built > 0) { g.save(); g.globalAlpha = built; g.translate(shake, 0); colFacade(cx - half, base, half * 2, 380, {cols: 6, fall: quake ? fall : null}); g.restore(); }
+      if (quake && lt > 1.0) for (let p = 0; p < 18; p++) { const q = ((lt - 1) * 1.2 + p / 18) % 1; g.fillStyle = `rgba(230,220,190,${(1 - q) * .8})`; g.beginPath(); g.arc(cx + 60 + (p * 53) % 340, base - 40 * q, 20 + q * 40, 0, Math.PI * 2); g.fill(); }
+      if (!quake) { tag('AD 72 · THE BUILDING SITE'); dLabel("NERO'S PRIVATE LAKE", 66, 340, a1, {size: 40, color: '#7fb6ff'});
+        dLabel('DRAINED', 66, 405, clamp01((lt - 1.2) / .4), {size: 40, color: '#FF6A00'}); dLabel('SOFT OLD LAKE BED', cx + 180, base + 230, clamp01((lt - 1.6) / .4), {align: 'center', size: 28, box: 'rgba(0,0,0,.55)'});
+        if (S && S.duck === 'lake') duck(cx + 150, base + 90 + 60 * drain, .5); }
+      else { tag('1349 · EARTHQUAKE'); dLabel('SOUTH SIDE ON SOFT GROUND', 66, 340, a1, {size: 36}); dLabel('CAME DOWN', 66, 405, a2, {size: 40, color: '#FF6A00'});
+        dLabel('NORTH', cx - half / 2, base + 60, a3, {align: 'center', size: 30, box: 'rgba(0,0,0,.55)'}); dLabel('SOUTH', cx + half / 2, base + 60, a3, {align: 'center', size: 30, box: 'rgba(0,0,0,.55)'});
+        for (let k = 0; k < 3; k++) dArrow(cx + 120 + k * 110, base + 290, cx + 120 + k * 110 + Math.sin(lt * 20 + k) * 20, base + 120, a2 * (1 - clamp01((lt - 2.6) / .4)), '#ffd23f'); }
+      break;
+    }
     case 'compare': {
       soil(1); const k = easeIO(lt / 1.2);
       tower(TX + 40, GROUND, 8, 5.5 * EX, {bend: .6, scale: .8, ghost: true}); tower(TX + 40, GROUND, 8, (5.5 - .5 * k) * EX, {bend: .6, scale: .8});
@@ -1325,7 +1373,7 @@ function previewTimeline() {
 }
 function stateAt(tt, tl) {
   const S = {shot: 'full', prevShot: 'full', shotT: -9, bg: {kind: 'site'}, prevBg: null, bgT: -9, prevBgT: -9, gesture: null, gestT: -9,
-    react: null, reactT: -9, prop: null, propT: -9, big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null, scene: null, sceneT: -9, gag: null, gagT: -9, gagEnd: -9, propEnd: -9, verdEnd: -9};
+    react: null, reactT: -9, prop: null, propT: -9, big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null, set: (tl.find(e => e.name === 'bg' && ['pisa', 'colosseum'].includes(e.val)) || {val: 'site'}).val, scene: null, sceneT: -9, gag: null, gagT: -9, gagEnd: -9, propEnd: -9, verdEnd: -9};
   for (const ev of tl) {
     if (ev.t > tt) break;
     const v = ev.val;
@@ -1384,9 +1432,10 @@ function contextGesture(txt, i) {
 }
 function drawBgOne(b, lt, t, S) {
   const zoom = S && S._cam ? Math.max(1, Math.min(1.6, 1 + (S._cam.s - 86) / 300)) : 1;
-  if (b.kind === 'diagram' && S && S.shot && S.shot !== 'diagram') { drawPisaEnv(t, S, zoom); return; }   // back on location for talking shots
+  if (b.kind === 'diagram' && S && S.shot && S.shot !== 'diagram') { drawSet(t, S, zoom); return; }   // back on location for talking shots
   if (b.kind === 'diagram') { drawDiagram(b.d, lt, S); return; }
   if (b.kind === 'pisa') { drawPisaEnv(t, S, zoom); return; }
+  if (b.kind === 'colosseum') { drawColosseumEnv(t, zoom); return; }
   if (b.kind === 'office') { drawOffice(t, zoom); return; }
   if (b.kind === 'gag') { drawGag(b.g, lt, t); return; }
   if (b.kind === 'pic') {
@@ -1397,7 +1446,7 @@ function drawBgOne(b, lt, t, S) {
       const gr = g.createLinearGradient(0, H * .5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
       g.fillStyle = gr; g.fillRect(0, 0, W, H); return;
     }
-    drawPisaEnv(t, S, 1); return;   // picture didn't load: show the drawn Pisa set, never an empty outline
+    drawSet(t, S, 1); return;   // picture didn't load: show the drawn location set, never an empty outline
   }
   drawBg(t, {kind: b.kind});
 }
@@ -1441,6 +1490,46 @@ function drawPisaEnv(t, S, zoom) {
   g.restore();
   if (tilt > 7) { g.save(); g.globalAlpha = clamp01((tilt - 7) / 3); g.fillStyle = '#c8b48c'; for (let k = 0; k < 10; k++) { const ph = (t / 400 + k * .37) % 1; g.beginPath(); g.arc(tx + 160 + k * 18, HZ - 40 - ph * -60 - k * 12, 9, 0, Math.PI * 2); g.fill(); } g.restore(); }
   duck(tx + 270, HZ + 36, .5);
+  g.restore();
+}
+function drawSet(t, S, zoom) { const k = S && S.set || 'site'; if (k === 'pisa') drawPisaEnv(t, S, zoom); else if (k === 'colosseum') drawColosseumEnv(t, zoom); else drawBg(t, {kind: 'site'}); }
+// Colosseum outer wall in elevation: 3 arcades + attic; o.cut = fraction of the south (right) end missing; o.holes, o.clamps
+function colFacade(x0, y0, w, h, o = {}) {
+  const tiers = [.27, .25, .25, .23], cols = o.cols || 8, cw = w / cols; let y = y0;
+  g.save(); g.lineJoin = 'round';
+  for (let ti = 0; ti < 4; ti++) {
+    const th = h * tiers[ti];
+    for (let c = 0; c < cols; c++) {
+      const x = x0 + c * cw, gone = o.cut ? c >= cols * (1 - o.cut * (1 - ti * .18)) : false; if (gone) continue;
+      const drop = o.fall && o.fall[ti * cols + c] || 0; if (drop < 0) continue;
+      g.save(); g.translate(0, drop); g.fillStyle = o.color || '#e9dcc0'; g.strokeStyle = o.line || '#3a3226'; g.lineWidth = 3;
+      g.fillRect(x, y - th, cw, th); g.strokeRect(x, y - th, cw, th);
+      if (ti < 3) { const aw = cw * .58, ax = x + (cw - aw) / 2, ah = th * .72; g.fillStyle = o.dark || 'rgba(40,30,20,.55)'; g.beginPath(); g.moveTo(ax, y); g.lineTo(ax, y - ah + aw / 2); g.arc(ax + aw / 2, y - ah + aw / 2, aw / 2, Math.PI, 0); g.lineTo(ax + aw, y); g.closePath(); g.fill(); g.stroke(); }
+      else { g.fillStyle = o.dark || 'rgba(40,30,20,.55)'; g.fillRect(x + cw * .4, y - th * .6, cw * .2, th * .25); }
+      if (o.holes) { g.fillStyle = '#2a2018'; for (const [hx, hy] of [[.06, .2], [.94, .5], [.06, .8], [.5, .05]]) { g.beginPath(); g.arc(x + cw * hx, y - th * hy, 4.5, 0, Math.PI * 2); g.fill(); } }
+      g.restore();
+    }
+    y -= th;
+  }
+  g.restore();
+}
+function drawColosseumEnv(t, zoom) {
+  g.save(); g.translate(W / 2, HZ); g.scale(zoom, zoom); g.translate(-W / 2, -HZ);
+  const sk = g.createLinearGradient(0, -200, 0, HZ); sk.addColorStop(0, '#3f8fdc'); sk.addColorStop(1, '#d8ecfb'); g.fillStyle = sk; g.fillRect(-300, -300, W + 600, HZ + 300);
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  for (const [x0, y, sc, v] of [[160, 220, 1.1, 20], [700, 360, .9, 28], [-200, 520, 1.3, 15]]) { const x = ((x0 + t / 1000 * v) % (W + 600)) - 300; g.beginPath(); g.ellipse(x, y, 110 * sc, 38 * sc, 0, 0, Math.PI * 2); g.ellipse(x + 70 * sc, y - 24 * sc, 70 * sc, 44 * sc, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#9cc18a'; g.fillRect(-300, HZ - 70, W + 600, 70);
+  // the outer ring: full height on the left (north), stepped ruin on the right (south), brick buttress at the break
+  colFacade(-120, HZ, 900, 900, {cols: 9, cut: .32, holes: true});
+  g.fillStyle = '#a8583a'; g.strokeStyle = '#4a2416'; g.lineWidth = 4; g.beginPath(); g.moveTo(560, HZ); g.lineTo(560, HZ - 610); g.lineTo(640, HZ - 560); g.lineTo(700, HZ); g.closePath(); g.fill(); g.stroke();
+  // inner ring peeking through on the ruined side
+  g.fillStyle = '#d8c9a8'; g.fillRect(700, HZ - 430, 360, 430); g.strokeStyle = '#3a3226'; g.lineWidth = 3; g.strokeRect(700, HZ - 430, 360, 430);
+  for (let c = 0; c < 4; c++) { g.fillStyle = 'rgba(40,30,20,.45)'; g.beginPath(); g.arc(745 + c * 88, HZ - 240, 26, Math.PI, 0); g.lineTo(771 + c * 88, HZ - 150); g.lineTo(719 + c * 88, HZ - 150); g.closePath(); g.fill(); }
+  g.fillStyle = '#d9cdb0'; g.fillRect(-300, HZ, W + 600, H - HZ + 300);
+  g.strokeStyle = 'rgba(120,100,70,.25)'; g.lineWidth = 3;
+  for (let i = -8; i < 20; i++) { g.beginPath(); g.moveTo(i * 120, HZ); g.lineTo(i * 220 - 600, H + 300); g.stroke(); }
+  for (let y = HZ + 40; y < H + 300; y += 70 + (y - HZ) * .3) { g.beginPath(); g.moveTo(-300, y); g.lineTo(W + 300, y); g.stroke(); }
+  duck(140, HZ + 36, .5);
   g.restore();
 }
 function drawOffice(t, zoom) {   // the foreman's site office
