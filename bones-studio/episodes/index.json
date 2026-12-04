@@ -49,5 +49,13 @@
    "17-sandwiches-millennium-from-boat.jpg",
    "18-diagram-new-dampers.png"
   ]
+ },
+ {
+  "id": "horse-to-tractor",
+  "title": "From Horse to Tractor (draft)",
+  "dir": "horse-to-tractor",
+  "script": "script.txt",
+  "credits": "credits.txt",
+  "pics": []
  }
 ]

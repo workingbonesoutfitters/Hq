@@ -423,7 +423,7 @@ async function loadEpisode(ep, keepScript) {
     }
     st.sel = 0; renderScenes(); updateCredits(); updateQC();
     try { localStorage.setItem('bonesEpisode', ep.id); } catch (_) {}
-    say(ok === ep.pics.length ? `✅ "${ep.title}" loaded: script and all ${ok} pictures. Next: Make Bones read it.` : `⚠️ Loaded ${ok} of ${ep.pics.length} pictures. Check your connection and pick the episode again.`);
+    say(!ep.pics.length ? `✅ "${ep.title}" loaded. Pictures aren't picked yet: tap Find pictures for me on the Pictures tab.` : ok === ep.pics.length ? `✅ "${ep.title}" loaded: script and all ${ok} pictures. Next: Make Bones read it.` : `⚠️ Loaded ${ok} of ${ep.pics.length} pictures. Check your connection and pick the episode again.`);
   } catch (err) { say('Could not load the episode: ' + (err.message || err)); }
 }
 $('epPick').addEventListener('change', async e => {
