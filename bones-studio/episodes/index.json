@@ -57,5 +57,13 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": []
+ },
+ {
+  "id": "nuclear-plant",
+  "title": "How a Nuclear Plant Works (draft)",
+  "dir": "nuclear-plant",
+  "script": "script.txt",
+  "credits": "credits.txt",
+  "pics": []
  }
 ]

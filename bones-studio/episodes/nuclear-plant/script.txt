@@ -1,0 +1,17 @@
+[shot: wide][pic: nuclear power plant cooling towers][big: GIANT KETTLE][sfx: whoosh][react: doubletake] A nuclear power plant is basically the world's most expensive tea kettle.
+[pause][sting][shot: waist][bones: pop][move: hat-tip] I'm Bones. Let's see how they boil it.
+[shot: wide][pic: uranium fuel pellet][big: 1 PELLET = 1 TON OF COAL][mood: shocked] The fuel: fingertip-size uranium pellets. Each packs the energy of a ton of coal.
+[shot: close][mood: skeptical] A ton. From a fingertip.
+[shot: wide][pic: nuclear fuel assembly] Stack them in rods, and lower them into the reactor.
+[shot: waist][pic: nuclear reactor core][gesture: point] In there, atoms split and throw off heat.
+[shot: wide][pic: steam turbine generator][big: HEAT. STEAM. SPIN.][sfx: drill] That heat boils water. Steam spins a turbine. The turbine spins a generator.
+[shot: close][move: lean-in] Same trick as a coal plant. Way less fuel.
+[shot: wide][pic: nuclear containment building construction][big: UP TO 5 FT OF CONCRETE][mood: proud] Around the reactor: a containment building. Steel-lined concrete, up to five feet thick.
+[shot: close][move: hat-knock] Now that's a pour.
+[shot: wide][pic: cooling tower water vapor][mood: thinking] And those giant towers? Not smoke. Just water vapor.
+[shot: close][mood: laughing] World's biggest cloud machine.
+[shot: wide][pic: Shippingport Atomic Power Station][big: 1957] America's first full-scale plant, Shippingport, Pennsylvania, fired up in nineteen fifty-seven.
+[shot: wide][pic: nuclear power plant aerial][big: NEARLY 1/5 OF U.S. POWER][sfx: ding] Today it makes nearly a fifth of America's power, refueling every eighteen to twenty-four months.
+[shot: waist][bg: office][pause][verdict: 9 OUT OF 10][prop: clipboard-hold][gesture: hands-hips] Foreman's verdict? Nine out of ten.
+[shot: close][pause][gesture: wink] Lost a point. Have you seen the price tag?
+[shot: full][gesture: point] Hoover Dam or the Golden Gate next? Tell me in the comments, and subscribe.
