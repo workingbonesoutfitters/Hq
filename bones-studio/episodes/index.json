@@ -52,7 +52,7 @@
  },
  {
   "id": "horse-to-tractor",
-  "title": "From Horse to Tractor (draft)",
+  "title": "From Horse to Tractor",
   "dir": "horse-to-tractor",
   "script": "script.txt",
   "credits": "credits.txt",
