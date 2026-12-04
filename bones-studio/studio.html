@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.17.0</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.18.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -93,7 +93,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 
 [shot: waist][bg: office][pause][verdict: 2 out of 10][prop: clipboard][gesture: hands-hips][react: shake] Foreman's verdict? Two out of ten. Lucky the war showed up.
 [shot: full][gesture: point] Next job: Colosseum or Hoover Dam? Tell me in the comments.</textarea>
-      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [bg: site/sky/print/dark/office] [diagram: name] [gesture: point/explain/both/down/surprised/laugh/wink/shrug/hands-hips/scratch] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding/whoosh/stamp/wind/splash] [sting] [pause] [bones: enter/exit] [react: shake/nod/tilt/doubletake] [prop: level/clipboard/clipboard-hold/clipboard-fly] [hat: clamp/bounce/fly/crooked/on] [sway: on/off] [duck]. clipboard = verdict stamp, clipboard-hold = holds it the whole line, clipboard-fly = the wind snatches it away. A new [pic: …] always gets its moment: on its own line Bones steps aside so the picture shows, even in a waist or close shot. In [pic: …] keep the must-have words few (they must all be in the file name); put words like "black and white" after the comma. Autosaved on this phone.</p>
+      <p class="note">The script is the whole episode. Cues in [brackets] aren't spoken. They run the camera, diagrams, gestures and sounds: [shot: wide/full/waist/close/diagram] [pic: must-have words, extra] [bg: site/sky/print/dark/office] [diagram: name] [gesture: point/explain/both/down/surprised/laugh/wink/shrug/hands-hips/scratch] [big: TEXT] [verdict: TEXT] [sfx: thud/creak/drill/crack/ding/whoosh/stamp/wind/splash] [sting] [pause] [bones: enter/pop/exit] [mood: happy/proud/shocked/skeptical/laughing/worried/serious/thinking] [move: hat-tip/hat-knock/lean-in] [react: shake/nod/tilt/doubletake] [prop: level/clipboard/clipboard-hold/clipboard-fly] [hat: clamp/bounce/fly/crooked/on] [sway: on/off] [duck]. clipboard = verdict stamp, clipboard-hold = holds it the whole line, clipboard-fly = the wind snatches it away. A [mood: …] sets his eyes, face and body for its line. Bones blinks, glances and looks at what he points at on his own. A new [pic: …] always gets its moment: on its own line Bones steps aside so the picture shows, even in a waist or close shot. In [pic: …] keep the must-have words few (they must all be in the file name); put words like "black and white" after the comma. Autosaved on this phone.</p>
       <div class="status" id="cueStat"></div>
       <div class="row"><button class="chip" id="clearScript">🗑 Erase script</button><button class="chip" id="pasteScript">📋 Paste new script</button><button class="chip" id="resetScript">↺ Load the Pisa benchmark script</button></div>
       <div class="row"><select id="epPick" class="chip" aria-label="Load a ready episode"><option value="">📦 Load a ready episode (script + pictures)…</option></select></div>
@@ -127,6 +127,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
       <div class="row">
         <button class="chip on" id="musicT">Music: on</button>
         <button class="chip on" id="outroT">End card: on</button>
+        <button class="chip on" id="proT">Pro look: on</button>
       </div>
       <input type="text" id="endLine" value="WORKING BONES MERCH ↓ LINK BELOW" maxlength="60" aria-label="End card small line">
       <h2 style="margin-top:6px">Cover frame (thumbnail)</h2>
@@ -166,7 +167,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <script>
 {
 let A = null;
-const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const cv = document.getElementById('cv'); let g = cv.getContext('2d');   // let: Bones is drawn on his own layer for the pro look, then composited
 const $ = id => document.getElementById(id);
 const img = s => { const i = new Image(); i.src = s; return i; };
 const RIG_URL = 'https://workingbonesoutfitters.github.io/Hq/bones-studio/rig.json';
@@ -186,7 +187,7 @@ const V3 = {ready: false, E: null};
 const st = {armT:{L:0,R:0}, lastT:0, arm:{L:'armDown',R:'armDown'}, auto:true, expr:'normal', winkUntil:0, mouth:'closed', mouthT:0, gestT:0, bg:'site', photo:null, sens:8, size:115, posx:0, open:0, level:0, mode:'idle'};
 window.BonesStudio = st;
 const BGK = [['site','Job site'],['sky','Blue sky'],['print','Blueprint'],['dark','Black & gold'],['photo','Photo']];
-st.scenes = []; st.sel = 0; st.music = true; st.outro = true; st.timeline = null;
+st.scenes = []; st.sel = 0; st.music = true; st.outro = true; st.pro = true; st.timeline = null;
 
 // ---------- cue script: the approved script drives shots, diagrams, gestures, sounds ----------
 const CUE_RE = /\[\s*([a-z-]+)\s*(?::\s*([^\]]*))?\]/gi;
@@ -205,7 +206,8 @@ const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'c
 const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard', 'clipboard-hold', 'clipboard-fly'];
 const SCENES = ['lean'], GAGS = ['waterbed', 'banana'];
 const HATS = ['on', 'clamp', 'bounce', 'fly', 'crooked'];
-const CUE_NAMES = {hat: 1, sway: 1, scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
+const MOODS = ['normal', 'happy', 'proud', 'shocked', 'skeptical', 'laughing', 'worried', 'serious', 'thinking'], MOVES = ['hat-tip', 'hat-knock', 'lean-in'];
+const CUE_NAMES = {mood: 1, move: 1, hat: 1, sway: 1, scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
 function parseScript(txt) {
   const beats = [], errs = [], pics = []; let pending = [], last = 0, m;
   const flush = s => s.split(/\n+/).map(l => l.trim()).filter(Boolean).forEach((line, li) => splitScript(line).forEach((sent, k) => { beats.push({text: sent, cues: pending, newLine: li > 0 && k === 0}); pending = []; }));
@@ -230,7 +232,9 @@ function parseScript(txt) {
     if (name === 'prop') { if (!PROPS.includes(lv)) { errs.push(`[prop: ${val}] isn't a prop yet (${PROPS.join(', ')}), ignored.`); continue; } val = lv; }
     if (name === 'hat') { if (!HATS.includes(lv)) { errs.push(`[hat: ${val}]: use ${HATS.join(', ')}.`); continue; } val = lv; }
     if (name === 'sway') { if (!['on', 'off'].includes(lv)) { errs.push(`[sway: ${val}]: use on or off.`); continue; } val = lv; }
-    if (name === 'bones' && !['enter', 'exit'].includes(lv)) { errs.push(`[bones: ${val}]: use enter or exit.`); continue; }
+    if (name === 'bones' && !['enter', 'exit', 'pop'].includes(lv)) { errs.push(`[bones: ${val}]: use enter, pop or exit.`); continue; }
+    if (name === 'mood') { const mv = lv === 'angry' ? 'serious' : lv === 'surprised' ? 'shocked' : lv === 'laugh' ? 'laughing' : lv; if (!MOODS.includes(mv)) { errs.push(`[mood: ${val}]: use ${MOODS.join(', ')}.`); continue; } val = mv; }
+    if (name === 'move') { if (!MOVES.includes(lv)) { errs.push(`[move: ${val}]: use ${MOVES.join(', ')}.`); continue; } val = lv; }
     if (name === 'bones') val = lv;
     if ((name === 'big' || name === 'verdict') && !val) { errs.push(`[${name}:] needs text.`); continue; }
     if (name === 'pic') { if (!val) { errs.push('[pic:] needs words.'); continue; } pics.push(val); val = pics.length - 1; }
@@ -422,7 +426,7 @@ $('copyCred').addEventListener('click', async () => {
   setTimeout(() => $('copyCred').textContent = '📋 Copy credits', 2000);
 });
 const tog = (id, key, label) => $(id).addEventListener('click', () => { st[key] = !st[key]; $(id).classList.toggle('on', st[key]); $(id).textContent = label + (st[key] ? 'on' : 'off'); buildProgram(); });
-tog('musicT', 'music', 'Music: '); tog('outroT', 'outro', 'End card: ');
+tog('musicT', 'music', 'Music: '); tog('outroT', 'outro', 'End card: '); tog('proT', 'pro', 'Pro look: ');
 function setArm(side, pose) { if (st.arm[side] !== pose) { st.arm[side] = pose; st.armT[side] = st.lastT || 0; } }
 function syncArms() { document.querySelectorAll('[data-arm]').forEach(r => r.querySelectorAll('[data-pose]').forEach(b => b.classList.toggle('sel', b.dataset.pose === st.arm[r.dataset.arm]))); }
 document.querySelectorAll('[data-arm]').forEach(r => r.addEventListener('click', e => {
@@ -545,6 +549,8 @@ function env(off, out, t, peak, attack, decay) { const gn = off.createGain(); gn
 function sfx(off, out, name, t) {
   t = Math.max(.01, t);
   if (name === 'boing') { const o = off.createOscillator(); o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(170, t + .45); const v = off.createOscillator(); v.frequency.value = 14; const vg = off.createGain(); vg.gain.value = 40; v.connect(vg); vg.connect(o.frequency); o.connect(env(off, out, t, .35, .005, .5)); o.start(t); v.start(t); o.stop(t + .6); v.stop(t + .6); return; }
+  if (name === 'knock') { const n = noise(off), bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 4; n.connect(bp); bp.connect(env(off, out, t, .55, .001, .07)); n.start(t); n.stop(t + .12);
+    const o = off.createOscillator(); o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(260, t + .06); o.connect(env(off, out, t, .3, .001, .08)); o.start(t); o.stop(t + .12); return; }
   if (name === 'flip') { const n = noise(off), bp = off.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 2; n.connect(bp); bp.connect(env(off, out, t, .18, .005, .06)); n.start(t); n.stop(t + .1); return; }
   if (name === 'slosh') { const n = noise(off), lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(900, t + .4); lp.frequency.linearRampToValueAtTime(250, t + 1.1); n.connect(lp); lp.connect(env(off, out, t, .35, .25, .9)); n.start(t); n.stop(t + 1.3); return; }
   if (name === 'thud' || name === 'stamp') {
@@ -625,6 +631,8 @@ async function buildProgram() {
     if (ev.name === 'scene' && ev.val === 'lean') { const t0 = Math.max(.02, voiceAt + ev.t); sfx(off, bus, 'creak', t0 + .1); sfx(off, bus, 'whoosh', t0 + .3); sfx(off, bus, 'thud', t0 + .85); }
     if (ev.name === 'gag' && ev.val === 'waterbed') { sfx(off, bus, 'slosh', voiceAt + ev.t + .2); sfx(off, bus, 'crack', voiceAt + ev.t + WATERBED_FALL); }
     if (ev.name === 'gag' && ev.val === 'banana') sfx(off, bus, 'boing', voiceAt + bananaAt(ev));
+    if (ev.name === 'move' && ev.val === 'hat-knock') { sfx(off, bus, 'knock', voiceAt + ev.t + .42); sfx(off, bus, 'knock', voiceAt + ev.t + .64); }
+    if (ev.name === 'bones' && ev.val === 'pop' && V3.ready) { sfx(off, bus, 'whoosh', Math.max(.02, voiceAt + ev.t - .2)); sfx(off, bus, 'thud', voiceAt + ev.t + .34); }
     if (ev.name === 'diagram' && ev.val === 'war') for (let k = 0; k < 6; k++) sfx(off, bus, 'flip', voiceAt + ev.t + .35 + k * .16);
   }
   if (st.outro) sfx(off, bus, 'ding', outroAt + .15);
@@ -1082,7 +1090,7 @@ async function exportOffline(vc, ac) {
     for (let i = 0; i < N; i++) {
       if (vErr) throw vErr;
       const t = i / fps, pt = t - LEAD;
-      drawAll(t * 1000, st.force != null ? st.force : levelAt(vdata, vsr, pt - P.voiceAt), pt >= 0 ? pt : null);
+      drawAll(t * 1000, st.force != null ? st.force : levelAt(vdata, vsr, pt - P.voiceAt + .045), pt >= 0 ? pt : null);
       const fr = new VideoFrame(cv, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
       ve.encode(fr, {keyFrame: i % 60 === 0}); fr.close();
       if (i % 10 === 0) { say(`Building video… ${Math.round(i / N * 100)}%`); await new Promise(r => setTimeout(r, 0)); }
@@ -1362,6 +1370,68 @@ const ARM3 = {
   R: {armExplain: [720, 430, 1], armPoint: [1060, 190, 1], surprised: [720, 70, 1], shrug: [770, 400, 1], hip: [605, 650, -1], belly: [400, 700, -1], chest: [430, 470, -1], scratch: [660, -330, -1]},
 };
 const FULL_H = 2070;   // rig v2/v3 art from hat top to sole, body px
+// ---------- performance layer: moods, blinks, glances, signature moves ----------
+// moods: eyelids (top / angle / lower "smile" lid), glint size, a default pose for the start of the line, head carriage
+const MOOD = {
+  happy:     {L: {bot: .3}, R: {bot: .3}, glint: 1.1, nod: -.02},
+  proud:     {L: {top: .3, bot: .16}, R: {top: .3, bot: .16}, glint: 1, gest: {L: 'hip', R: 'hip'}, nod: -.08, lean: -.025},
+  shocked:   {glint: .5, gest: {L: 'surprised', R: 'surprised'}, face: 'o', lift: 16},
+  skeptical: {L: {top: .52, ang: .1}, R: {top: .08, ang: -.14}, glint: .9, gest: {L: 'hip', R: 'armDown'}, nod: .13, look: {x: .3, y: 0}},
+  laughing:  {L: {shut: 1}, R: {shut: 1}, glint: 0, gest: {L: 'belly', R: 'armDown'}, face: 'wide', bob: 1},
+  worried:   {L: {top: .3, ang: -.35}, R: {top: .3, ang: -.35}, glint: 1.25, gest: {L: 'chest', R: 'armDown'}, nod: .05},
+  serious:   {L: {top: .38, ang: .36}, R: {top: .38, ang: .36}, glint: .75, gest: {L: 'hip', R: 'hip'}, nod: .04, lean: .02},
+  thinking:  {L: {top: .22}, R: {top: .22}, glint: 1, gest: {L: 'scratch', R: 'armDown'}, look: {x: .55, y: -.75}, nod: .08},
+};
+const MOVE_LEN = {'hat-tip': 1.45, 'hat-knock': 1.3, 'lean-in': 1.95};
+function moodAt(S, tt) {   // {k, w}: which mood, and how far it has faded in (0..1)
+  if (!S || !S.mood || !MOOD[S.mood]) return null; const lt = tt - S.moodT;
+  const w = easeIO(lt / .22) * (1 - easeIO((tt - S.moodEnd - .25) / .3)); return w > 0 ? {k: S.mood, w, lt} : null;
+}
+const hash1 = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// natural blinks every 1.8-5 s (some doubles), placed by a seeded hash so preview and export always match
+const BLINKS = [];
+function blinkTimes(upTo) { while (!BLINKS.length || BLINKS[BLINKS.length - 1] < upTo + 6) { const k = BLINKS.length, last = k ? BLINKS[k - 1] : .9; BLINKS.push(last + 1.8 + 3.2 * hash1(k)); if (hash1(k + .5) < .22) BLINKS.push(BLINKS[BLINKS.length - 1] + .27); } }
+const blinkShape = x => x < 0 || x > .19 ? 0 : x < .06 ? Math.pow(x / .06, 2) : x < .095 ? 1 : 1 - easeIO((x - .095) / .095);
+function blinkAt(c, extra) {
+  blinkTimes(c); let lo = 0, hi = BLINKS.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (BLINKS[m] <= c) lo = m; else hi = m - 1; }
+  let b = BLINKS[lo] <= c ? blinkShape(c - BLINKS[lo]) : 0;
+  for (const e of extra) if (e > .05) b = Math.max(b, blinkShape(c - e - .03));   // he blinks on a new gesture, shot or reaction, like people do
+  return b;
+}
+// small glances around the lens every 0.9-2.3 s
+const SACC = [];
+function lookIdle(c) {
+  while (!SACC.length || SACC[SACC.length - 1] < c + 4) { const k = SACC.length; SACC.push((k ? SACC[k - 1] : 0) + .9 + 1.4 * hash1(k + 77)); }
+  let i = 0; while (i < SACC.length - 1 && SACC[i + 1] <= c) i++;
+  const tgt = j => j < 0 || hash1(j + 9) < .45 ? {x: 0, y: 0} : {x: (hash1(j + 3) * 2 - 1) * .38, y: (hash1(j + 5) * 2 - 1) * .2 - .04};
+  const a = tgt(i - 1), b = tgt(i), k = easeIO((c - SACC[i]) / .07); return {x: lerpN(a.x, b.x, k), y: lerpN(a.y, b.y, k)};
+}
+function eyesFor(P, S, cam, tt, clock, cur) {
+  const md = moodAt(S, tt), M = md ? MOOD[md.k] : null, w = md ? md.w : 0;
+  const lid = side => { const m = M && M[side] || {}; return {top: (m.top || 0) * w, ang: (m.ang || 0) * w, bot: (m.bot || 0) * w, shut: m.shut && w > .5}; };
+  const e = {L: lid('L'), R: lid('R'), glint: M ? lerpN(1, M.glint ?? 1, w) : 1, look: lookIdle(clock)};
+  // the face already says something: match the eyes to it
+  if (!M && P.face === 'o') e.glint = .55;
+  if (!M && st.faceOverride === 'wide') { e.L.shut = e.R.shut = true; e.glint = 0; }
+  const mv = st._move;
+  if (mv && (mv.k === 'hat-tip' || mv.k === 'hat-knock') && mv.lt > .3 && mv.lt < 1.1) { const k = easeIO((mv.lt - .3) / .2); e.L.bot = e.R.bot = Math.max(e.L.bot, .32 * k); }
+  if (mv && mv.k === 'lean-in' && mv.lt > 0 && mv.lt < 1.9) { const k = easeIO(mv.lt / .3) * (1 - easeIO((mv.lt - 1.5) / .4)); e.L.top = Math.max(e.L.top, .2 * k); e.R.top = Math.max(e.R.top, .2 * k); e.look = {x: 0, y: 0}; }
+  // where he looks: at what he points at, at the diagram, at a new picture, up when he's thinking
+  let want = null;
+  if (cur.R === 'armPoint') want = {x: .9, y: -.1}; else if (cur.L === 'armPoint') want = {x: -.9, y: -.1};
+  if (cam.lean) want = {x: .85, y: .05};
+  if (!want && S && S.bg && S.bg.kind === 'pic' && tt - S.bgT >= 0 && tt - S.bgT < 1.1 && S.bgT > .05) want = {x: cam.x > 100 ? -.85 : cam.x < -100 ? .85 : 0, y: -.3};
+  if (cur.L === 'scratch') want = {x: .2, y: -.7};
+  if (M && M.look) want = {x: lerpN(e.look.x, M.look.x, w), y: lerpN(e.look.y, M.look.y, w)};
+  const r = st.react, rl = r ? tt - r.t : 99;
+  if (r && r.k === 'doubletake' && rl >= 0 && rl < .45) want = rl < .25 ? {x: .85, y: 0} : {x: 0, y: 0};
+  if (r && r.k === 'shake' && rl >= 0 && rl < 1) want = {x: Math.sin(rl * 22) * .5, y: 0};
+  if (want) e.look = want;
+  // blinks (none mid-stare when he's shocked)
+  const ex = st.live ? [st.armSince, S ? S.shotT : -9, r ? r.t : -9] : [];
+  e.blink = md && md.k === 'shocked' && md.lt < 1.2 ? 0 : blinkAt(clock, ex);
+  return e;
+}
 function armSpec(E, P, side, name, t, wob) {
   const a = ARM3[side][name]; if (!a) return {u: Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * .03, f: Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * .03 + (side === 'L' ? -.04 : .04)};
   const sw = name === 'scratch' ? [Math.sin(t / 25) * 18, Math.cos(t / 25) * 14] : [Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * 10, wob];
@@ -1372,7 +1442,18 @@ function drawBonesV3(t, cam) {
   const E = V3.E, tt = st.tt || 0, o = st.open, s = 1280 * cam.s / 100 / FULL_H, footX = W / 2 + cam.x, ground = cam.y;
   const P = {x: footX, s, lean: Math.sin(t / 1300) * .008 + (cam.lean || 0), head: 0, headLift: 0, face: pickMouth(t), arms: {L: {}, R: {}}, hold: {}, propState: {}, ground};
   let feet = E.restFeet(footX, s, ground);
-  const SS = st.propS, u = s / .43;
+  const SS = st.propS, u = s / .43, clock = st.live ? tt : t / 1000;
+  const md = moodAt(SS, tt), M = md ? MOOD[md.k] : null;
+  st._move = st.outroMove != null ? {k: 'hat-tip', lt: st.outroMove - .35} : SS && SS.move && tt - SS.moveT >= 0 && tt - SS.moveT < (MOVE_LEN[SS.move] || 1.5) ? {k: SS.move, lt: tt - SS.moveT} : null;
+  if (M && md.w > .4 && !st.faceOverride) {   // the mood sets the face when he isn't mid-word
+    if (M.face === 'o') P.face = P.face === 'wide' && Math.floor(t / 150) % 3 === 0 ? 'wide' : 'o';   // gasping while he talks
+    if (M.face === 'wide' && P.face === 'closed') P.face = 'wide';
+  }
+  // [bones: pop]: drops in from above, squashes on landing, springs back
+  let squash = 0, pop = cam.popT != null && cam.popT >= 0 && cam.popT < .95 ? cam.popT : null;
+  const POP_FALL = .34;
+  if (pop != null && pop < POP_FALL) { const k = pop / POP_FALL, drop = (1 - k * k) * 1900; feet = E.restFeet(footX, s, ground - drop); feet.L.planted = feet.R.planted = false; P.y = ground - drop - 542 * s; squash = -.07; P.face = 'o'; }
+  else if (pop != null) { const x = pop - POP_FALL; squash = .2 * Math.exp(-x * 8) * Math.cos(x * 20); if (x < .5) P.face = 'wide'; }
   P.x += Math.sin(t / 2600) * 14 * u; P.lean += Math.sin(t / 2600) * .012;   // idle weight shift over planted feet
   let hopLift = 0;
   if (SS && SS.scene === 'lean') {   // opening: the tower tips toward him, he hops clear, then turns to us
@@ -1409,6 +1490,9 @@ function drawBonesV3(t, cam) {
   if (cur.L === 'shrug' || cur.R === 'shrug') { nod += -.1 * hk; hy += 10 * hk; }
   if (cam.lean) nod += .1;   // look toward the diagram
   nod += st._leanNod || 0; if (st._leanFace) P.face = st._leanFace;
+  if (M) { const w = md.w; nod += (M.nod || 0) * w; hy -= (M.lift || 0) * w; P.lean += (M.lean || 0) * w;
+    if (M.bob) { hy -= Math.abs(Math.sin(t / 95)) * 12 * w; nod += Math.sin(t / 150) * .05 * w; } }
+  if (st._move && st._move.k === 'lean-in') { const lt = st._move.lt; nod += .06 * easeIO(lt / .3) * (1 - easeIO((lt - 1.5) / .4)); }
   P.head = nod; P.headLift = -hy;
   const L = E.solveLegs(P, feet, o * 6 * s / .43 + Math.sin(t / 700) * 2 * s / .43 + (st._antic || 0)); st._antic = 0; P.y = L.y; P.legs = L; P.feetW = feet;
   // arms: blend from the previous pose to the new one (all angles, so no snapping)
@@ -1465,7 +1549,57 @@ function drawBonesV3(t, cam) {
       const pop = easeBack(clamp01(lt / .35)); P.hat.dx = -22; P.hat.dy = -60 * (1 - pop) + 6; P.hat.rot = -.2;
     }
   }
+  const mv = st._move;
+  if (mv && mv.k === 'hat-tip' && E.hasHat && E.hasHat()) {   // signature: a hand to the brim, a little lift and nod
+    const lt = mv.lt, w = easeIO(lt / .3) * (1 - easeIO((lt - 1.0) / .4)), tip = easeIO((lt - .28) / .22) * (1 - easeIO((lt - .8) / .25));
+    if (w > 0) { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 600, y: -225}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, w), f: lerpN(P.arms.R.f, ik.f, w)}; if (w > .25) P.armFront = Object.assign({}, P.armFront, {R: true});
+      P.hat = P.hat || {dx: 0, dy: 0, rot: 0}; P.hat.dy -= 26 * tip; P.hat.dx += 8 * tip; P.hat.rot += .13 * tip; P.head += .1 * tip; }
+  }
+  if (mv && mv.k === 'hat-knock' && E.hasHat && E.hasHat()) {   // signature: knock-knock on the hard hat ("solid")
+    const lt = mv.lt, w = easeIO(lt / .28) * (1 - easeIO((lt - .95) / .35)), hit = c => Math.max(0, 1 - Math.abs(lt - c) / .07);
+    const kn = hit(.42) + hit(.64);
+    if (w > 0) { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 640 - 60 * kn, y: -320}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, w), f: lerpN(P.arms.R.f, ik.f, w)}; if (w > .25) P.armFront = Object.assign({}, P.armFront, {R: true});
+      P.hat = P.hat || {dx: 0, dy: 0, rot: 0}; P.hat.dx -= 7 * kn; P.hat.rot -= .04 * kn; P.head -= .05 * kn; if (lt > .7) P.face = 'wide'; }
+  }
+  if (pop != null && pop < POP_FALL) for (const side of ['L', 'R']) P.arms[side] = armSpec(E, P, side, 'surprised', t, 0);   // arms up on the way down
+  P.eyes = eyesFor(P, SS, cam, tt, clock, cur);
+  if (st.layerMain) { E.drawShadows(st.layerMain, P); P.noShadow = true; }
+  if (squash) { g.save(); g.translate(P.x, ground); g.scale(1 + squash * .6, 1 - squash); g.translate(-P.x, -ground); }
   E.drawBones(g, P, E.props);
+  if (squash) g.restore();
+}
+// pro look: Bones on his own layer, with a thin light outline and a soft drop shadow so he pops off any picture
+const PRO = {};
+function drawBonesPro(t, cam) {
+  // export always gets the full look; the live preview drops it if this phone can't keep up (the video is unaffected)
+  if (!st.pro || !V3.ready || (!st.offline && PRO.slow > 34)) { drawBones(t, cam); return; }
+  const t0 = performance.now(); try { drawBonesPro0(t, cam); } finally { if (!st.offline) PRO.slow = (PRO.slow || 0) * .9 + (performance.now() - t0) * .1; }
+}
+function drawBonesPro0(t, cam) {
+  if (!PRO.a) for (const k of ['a', 'b']) { PRO[k] = document.createElement('canvas'); PRO[k].width = W; PRO[k].height = H; PRO[k + 'g'] = PRO[k].getContext('2d'); }
+  const main = g, a = PRO.ag, b = PRO.bg;
+  a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, W, H);
+  g = a; st.layerMain = main;
+  try { drawBones(t, cam); } finally { g = main; st.layerMain = null; }
+  // work only on the box around Bones (much faster on a phone); fly-aways and the drop-in use the whole frame
+  const sc = 1280 * cam.s / 100 / FULL_H, fx = W / 2 + cam.x, SS = st.propS, wild = (cam.popT != null && cam.popT < .5) || (SS && (SS.hat === 'fly' || SS.hat === 'clamp'));
+  let x0 = 0, y0 = 0, x1 = W, y1 = H;
+  if (!wild) { x0 = Math.max(0, Math.floor(fx - 820 * sc - 60)); x1 = Math.min(W, Math.ceil(fx + 820 * sc + 60)); y0 = Math.max(0, Math.floor(cam.y - FULL_H * sc * 1.1 - 80)); y1 = Math.min(H, Math.ceil(cam.y + 60)); }
+  const bw = x1 - x0, bh = y1 - y0; if (bw <= 0 || bh <= 0) return;
+  const r = 4 + cam.s * .035;
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, W, H);
+  for (let i = 0; i < 8; i++) { const dx = Math.round(Math.cos(i * Math.PI / 4) * r), dy = Math.round(Math.sin(i * Math.PI / 4) * r); b.drawImage(PRO.a, x0, y0, bw, bh, x0 + dx, y0 + dy, bw, bh); }
+  b.globalCompositeOperation = 'source-in'; b.fillStyle = 'rgba(255,248,232,.95)'; b.fillRect(x0 - 20, y0 - 20, bw + 40, bh + 40); b.globalCompositeOperation = 'source-over';
+  const ex0 = Math.max(0, x0 - 20), ey0 = Math.max(0, y0 - 20), ew = Math.min(W, x1 + 20) - ex0, eh = Math.min(H, y1 + 20) - ey0;
+  // soft shadow the cheap way: shrink the outline 6x, darken it, scale it back up (the scaling is the blur)
+  const D = 6; if (!PRO.c) { PRO.c = document.createElement('canvas'); PRO.c.width = Math.ceil(W / D); PRO.c.height = Math.ceil(H / D); PRO.cg = PRO.c.getContext('2d'); }
+  const c = PRO.cg, sx0 = Math.floor(ex0 / D), sy0 = Math.floor(ey0 / D), sw = Math.ceil((ex0 + ew) / D) - sx0, sh = Math.ceil((ey0 + eh) / D) - sy0;
+  c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, PRO.c.width, PRO.c.height); c.imageSmoothingEnabled = true;
+  c.drawImage(PRO.b, sx0 * D, sy0 * D, sw * D, sh * D, sx0, sy0, sw, sh);
+  c.globalCompositeOperation = 'source-in'; c.fillStyle = '#000'; c.fillRect(sx0, sy0, sw, sh); c.globalCompositeOperation = 'source-over';
+  main.save(); main.globalAlpha *= .38; main.imageSmoothingEnabled = true; main.drawImage(PRO.c, sx0, sy0, sw, sh, sx0 * D, sy0 * D + 14, sw * D, sh * D); main.restore();
+  main.drawImage(PRO.b, ex0, ey0, ew, eh, ex0, ey0, ew, eh);
+  main.drawImage(PRO.a, ex0, ey0, ew, eh, ex0, ey0, ew, eh);
 }
 const lerpN = (a, b, k) => a + (b - a) * k;
 function drawClipFly() {   // the wind snatches Bones' clipboard: it tumbles up and off screen
@@ -1543,7 +1677,7 @@ function previewTimeline() {
 }
 function stateAt(tt, tl) {
   const S = {shot: 'full', prevShot: 'full', shotT: -9, bg: {kind: 'site'}, prevBg: null, bgT: -9, prevBgT: -9, gesture: null, gestT: -9,
-    react: null, reactT: -9, prop: null, propT: -9, big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null, set: (tl.find(e => e.name === 'bg' && ['pisa', 'colosseum'].includes(e.val)) || {val: 'site'}).val, scene: null, sceneT: -9, gag: null, gagT: -9, gagEnd: -9, propEnd: -9, verdEnd: -9, hat: null, hatT: -9, hatEnd: -9, bounce: false, bounceT: -9, sway: false, swayT: -9};
+    react: null, reactT: -9, prop: null, propT: -9, big: null, bigT: -9, verdict: null, verdT: -9, sting: -9, bones: true, bonesT: -9, duck: null, set: (tl.find(e => e.name === 'bg' && ['pisa', 'colosseum'].includes(e.val)) || {val: 'site'}).val, scene: null, sceneT: -9, gag: null, gagT: -9, gagEnd: -9, propEnd: -9, verdEnd: -9, hat: null, hatT: -9, hatEnd: -9, bounce: false, bounceT: -9, sway: false, swayT: -9, mood: null, moodT: -9, moodEnd: -9, move: null, moveT: -9, bonesPop: false};
   for (const ev of tl) {
     if (ev.t > tt) break;
     const v = ev.val;
@@ -1562,7 +1696,9 @@ function stateAt(tt, tl) {
     else if (ev.name === 'sting') S.sting = ev.t;
     else if (ev.name === 'hat') { S.hat = v; S.hatT = ev.t; S.hatEnd = ev.end ?? ev.t + 3; if (v === 'bounce') { S.bounce = true; S.bounceT = ev.t; } if (v === 'fly' || v === 'on' || v === 'crooked') S.bounce = false; }
     else if (ev.name === 'sway') { S.sway = v === 'on'; S.swayT = ev.t; }
-    else if (ev.name === 'bones') { S.bones = v === 'enter'; S.bonesT = ev.t; }
+    else if (ev.name === 'bones') { S.bones = v !== 'exit'; S.bonesT = ev.t; S.bonesPop = v === 'pop'; }
+    else if (ev.name === 'mood') { S.mood = v === 'normal' ? null : v; S.moodT = ev.t; S.moodEnd = ev.end ?? ev.t + 3; }
+    else if (ev.name === 'move') { S.move = v; S.moveT = ev.t; }
     else if (ev.name === 'duck') S.duck = S.bg.kind === 'diagram' ? S.bg.d : 'any';
   }
   return S;
@@ -1579,18 +1715,28 @@ function camAt(S, tt) {
   const kk = cut ? 1 : k;
   let c = {s: a.s + (b.s - a.s) * kk, x: a.x + (b.x - a.x) * kk, y: a.y + (b.y - a.y) * kk};
   const WALK = V3.ready ? 1.1 : .5;
-  if (S.bonesT > -1) { if (V3.ready) { c.walkT = tt - S.bonesT; c.walkIn = S.bones; } else { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; } }
+  if (S.bonesT > -1) { if (V3.ready && S.bonesPop) c.popT = tt - S.bonesT; else if (V3.ready) { c.walkT = tt - S.bonesT; c.walkIn = S.bones; } else { const e = easeIO((tt - S.bonesT) / .5); c.x += (S.bones ? 1 - e : e) * -1000; } }
   c.visible = S.bones || tt - S.bonesT < WALK;
   if (S.reactT > -1 && S.shot !== 'diagram') {   // comedic punch-in on a reaction, keeps his face in place
     const rl = tt - S.reactT, z = 1 + .12 * (rl < 0 ? 0 : rl < .12 ? easeIO(rl / .12) : rl < 1.1 ? 1 : 1 - easeIO((rl - 1.1) / .4));
     c.y += 1280 * c.s * (z - 1) / 100 * .78; c.s *= z; }
+  if (S.move === 'lean-in' && S.shot !== 'diagram') {   // [move: lean-in]: he leans into the lens, like he's telling you a secret
+    const rl = tt - S.moveT, z = 1 + .18 * (rl < 0 ? 0 : rl < .3 ? easeIO(rl / .3) : rl < 1.5 ? 1 : 1 - easeIO((rl - 1.5) / .45));
+    c.y += 1280 * c.s * (z - 1) / 100 * .82; c.s *= z; }
   c.lean = S.shot === 'diagram' ? .06 * (S.shotT < -1 ? 1 : easeIO((tt - S.shotT) / .45)) : 0;
   return c;
 }
 const AUTO = [['armDown', 'armExplain'], ['armDown', 'armPoint'], ['armExplain', 'armDown'], ['armDown', 'armDown'], ['armExplain', 'armExplain'], ['armPoint', 'armDown']];
-function armsAt(S, tt, live) {
+function armsAt(S, tt, live, cam) {
+  const r = armsAt0(S, tt, live);
+  // he stands on the right of a picture: point across at it, not off the edge of the frame
+  if (cam && cam.x > 100 && r.R === 'armPoint' && r.L !== 'armPoint') { r.L = 'armPoint'; r.R = 'armDown'; }
+  return r;
+}
+function armsAt0(S, tt, live) {
   if (S.gesture && tt - S.gestT < 2.6) { const gz = GESTURES[S.gesture]; return {L: gz.L, R: gz.R, face: tt - S.gestT < 1.4 ? gz.face : null, since: S.gestT}; }
   if (S.shot === 'diagram') return {L: 'armDown', R: 'armPoint', since: S.shotT};
+  { const md = moodAt(S, tt); if (md && MOOD[md.k].gest && md.lt < 2.4 && tt < S.moodEnd + .25) return {L: MOOD[md.k].gest.L, R: MOOD[md.k].gest.R, since: S.moodT}; }
   if (!st.auto || !live) return {L: st.arm.L, R: st.arm.R, since: -9};
   if (V3.ready && st.caps) { const i = st.caps.findIndex(c => tt >= c.start - .15 && tt < c.end + .2); if (i >= 0) { const c = st.caps[i], mid = (c.start + c.end) / 2, two = c.end - c.start > 3 && tt > mid; const gz = contextGesture(c.text, two ? i + 1 : i); return {L: gz.L, R: gz.R, since: two ? mid : c.start - .15}; } }
   const w = Math.floor(tt / 2.6), [L, R] = AUTO[(w * 7 + 3) % AUTO.length];
@@ -1812,7 +1958,7 @@ function drawSting(S, tt) {
 function drawOutro(op, t) {
   drawBg(t, {kind: 'dark'}); stripes(H - 70);
   st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.prevArms = st.forceArms; st.armSince = -9; st.tt = 99; st.open = 0;
-  drawBones(t, {s: 82, x: 0, y: H - 150}); st.forceArms = null;
+  st.outroMove = op; drawBonesPro(t, {s: 82, x: 0, y: H - 150}); st.outroMove = null; st.forceArms = null;
   const a = clamp01(op / .3); g.globalAlpha = a;
   bigText('SAME BONES.', 300, 130, '#F5F1E6', 20); bigText('DIFFERENT JOB.', 440, 130, '#FF6A00', 20);
   const pulse = 1 + 0.04 * Math.sin(op * 6);
@@ -1823,29 +1969,29 @@ function drawOutro(op, t) {
   g.globalAlpha = 1;
 }
 function drawAll(t, lv, pt) {
-  st.lastT = t;
+  st.lastT = t; st.live = false;
   const P = st.prog;
   if (pt != null && P && !P.audition && pt >= P.outroAt) { drawOutro(pt - P.outroAt, t); return; }
   const tt = pt != null && P ? Math.max(0, pt - P.voiceAt) : null;
   st.open += (lv > st.open ? 0.6 : 0.25) * (lv - st.open);
   if (st.open < 0.02) st.open = 0;
   const live = tt != null && st.timeline && P && !P.audition, tl = live ? st.timeline : previewTimeline(), at = live ? tt : 0;
-  const S = stateAt(at, tl);
+  const S = stateAt(at, tl); st.live = live;
   if (!live && st.showSel && st.scenes[st.sel]) { S.bg = {kind: 'pic', i: st.sel}; S.prevBg = null; }
-  const cam = camAt(S, at), arms = armsAt(S, at, live);
+  const cam = camAt(S, at), arms = armsAt(S, at, live, cam);
   S._tt = at; S._cam = cam;
   // camera shake when the inspection stamp lands
   g.save(); if (V3.ready && S.prop === 'clipboard') { const k = at - S.propT - .5; if (k > 0 && k < .35) { const a = 16 * (1 - k / .35); g.translate(Math.sin(k * 90) * a, Math.cos(k * 77) * a); } }
   if (S.sway) { const sw = clamp01((at - S.swayT) / 1.2), ph = at * 2 * Math.PI * .9;
     g.translate(W / 2, H * .6); g.rotate(Math.sin(ph) * .014 * sw); g.scale(1.05, 1.05); g.translate(-W / 2 + Math.sin(ph) * 16 * sw, -H * .6); }
   drawBack(S, at, t);
-  { const pa = arms.since > 0 ? armsAt(stateAt(arms.since - .01, tl), arms.since - .01, live) : {L: 'armDown', R: 'armDown'}; st.prevArms = {L: pa.L, R: pa.R}; }
+  { const ps = arms.since > 0 ? stateAt(arms.since - .01, tl) : null, pa = ps ? armsAt(ps, arms.since - .01, live, camAt(ps, arms.since - .01)) : {L: 'armDown', R: 'armDown'}; st.prevArms = {L: pa.L, R: pa.R}; }
   st.propS = S;
   st.forceArms = {L: arms.L, R: arms.R}; st.armSince = arms.since; st.tt = at; st.faceOverride = arms.face || null;
   st.react = S.react ? {k: S.react, t: S.reactT} : null;
   if (S.prop === 'level' && !V3.ready) drawProp(S, at);
   st.clipFly = null;
-  if (cam.visible) drawBones(t, cam);
+  if (cam.visible) drawBonesPro(t, cam);
   drawClipFly();
   if (V3.ready && S.prop === 'level' && st.levelBits) drawLevelBits(S, at);
   st.forceArms = null; st.faceOverride = null; st.react = null; st.propS = null;
@@ -1861,7 +2007,7 @@ function drawCover() {
   drawBgOne(b >= 0 ? {kind: 'pic', i: b} : {kind: 'site'}, 0, 0, S);
   g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, W, H);
   st.forceArms = {L: 'armDown', R: 'armPoint'}; st.prevArms = st.forceArms; st.armSince = -9; st.tt = 99; st.faceOverride = 'o'; st.open = 0;
-  drawBones(0, {s: 150, x: 170, y: H + 360}); st.forceArms = null; st.faceOverride = null;
+  drawBonesPro(0, {s: 150, x: 170, y: H + 360}); st.forceArms = null; st.faceOverride = null;
   const firstBig = (($('script').value.match(/\[\s*big\s*:\s*([^\]]+)\]/i) || [])[1] || '').trim();
   const txt = ($('title').value.trim() || firstBig || 'BEHIND THE BUILD').toUpperCase();
   g.font = '400 160px Anton, Impact, sans-serif'; const lines = wrapText(txt, W - 120);
