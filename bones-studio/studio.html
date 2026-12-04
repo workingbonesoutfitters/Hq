@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.18.0</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.19.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -831,11 +831,127 @@ $('aud').addEventListener('click', async () => {
   finally { genBusy = false; $('gen').disabled = $('aud').disabled = false; }
 });
 
+// ---------- voice analysis: mouth shapes, word timing and stress, read from Bones' own audio ----------
+// 100 frames a second. Loudness opens the jaw; the balance of low / mid / high sound picks the shape:
+// hiss (s, f, sh, t) shows teeth, dark rounded vowels (o, oo, w) make the "o", dips between syllables close it.
+function biquad(x, type, f, q, sr) {
+  const w0 = 2 * Math.PI * f / sr, c = Math.cos(w0), al = Math.sin(w0) / (2 * q); let b0, b1, b2;
+  if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = b0; } else { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = b0; }
+  const a0 = 1 + al, a1 = -2 * c, a2 = 1 - al, y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) { const v = (b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; }
+  return y;
+}
+const pctl = (a, p) => { const b = Array.from(a).sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(p * b.length))] : 0; };
+function analyzeVoice(buf) {
+  const d = buf.getChannelData(0), sr = buf.sampleRate, hop = Math.round(sr / 100), N = Math.max(1, Math.floor(d.length / hop));
+  const lo = biquad(d, 'lp', 1200, .7, sr), mid = biquad(biquad(d, 'hp', 1500, .7, sr), 'lp', 3500, .7, sr), hi = biquad(d, 'hp', 4500, .7, sr);   // below 1.2 kHz vs 1.5-3.5 kHz: rounded lips (o, oo, w) leave almost nothing up high
+  const E = new Float32Array(N), El = new Float32Array(N), Em = new Float32Array(N), Eh = new Float32Array(N);
+  for (let f = 0; f < N; f++) { const a = Math.max(0, f * hop - hop / 2 | 0), b = Math.min(d.length, a + 2 * hop); let e = 0, el = 0, em = 0, eh = 0;
+    for (let i = a; i < b; i++) { e += d[i] * d[i]; el += lo[i] * lo[i]; em += mid[i] * mid[i]; eh += hi[i] * hi[i]; }
+    const n = Math.max(1, b - a); E[f] = Math.sqrt(e / n); El[f] = el; Em[f] = em; Eh[f] = eh; }
+  const pk = Math.max(...E), ref = pctl(E.filter(v => v > pk * .05), .9) || pk || 1;
+  const raw = E.map(v => Math.min(1.2, v / ref)), lvl = new Float32Array(N);
+  for (let f = 0; f < N; f++) lvl[f] = (raw[Math.max(0, f - 1)] + 2 * raw[f] + raw[Math.min(N - 1, f + 1)]) / 4;
+  const r = new Float32Array(N), hf = new Float32Array(N);
+  for (let f = 0; f < N; f++) { r[f] = Em[f] / (El[f] + Em[f] + 1e-12); hf[f] = Eh[f] / (El[f] + Em[f] + Eh[f] + 1e-12); }
+  const rLow = pctl(r.filter((_, f) => lvl[f] > .3), .3);
+  const vis = new Array(N);
+  for (let f = 0; f < N; f++) {
+    const L = lvl[f]; let M = 0; for (let k = Math.max(0, f - 6); k <= Math.min(N - 1, f + 6); k++) M = Math.max(M, lvl[k]);
+    vis[f] = hf[f] > .55 && L > .03 && L < .55 ? 'slight' : L < .1 ? 'closed' : M > .35 && L < .42 * M ? 'closed' : hf[f] > .5 && L < .55 ? 'slight' : L > .3 && r[f] < rLow ? 'o' : L > .58 ? 'wide' : 'slight';
+  }
+  // no shape shorter than 50 ms (a real mouth can't do faster than that; flicker reads as noise)
+  for (let pass = 0; pass < 2; pass++) { let i = 0;
+    while (i < N) { let j = i; while (j < N && vis[j] === vis[i]) j++;
+      if (j - i < 5 && i > 0) for (let k = i; k < j; k++) vis[k] = vis[i - 1]; i = j; } }
+  // syllable accents: rises in loudness (used for word timing, stress, head nods and hand beats)
+  const acc = new Float32Array(N), onsets = []; let env = 0;
+  for (let f = 0; f < N; f++) { const rise = Math.max(0, lvl[f] - lvl[Math.max(0, f - 4)]);
+    env = Math.max(env * .86, Math.min(1, rise * 2.2)); acc[f] = env;
+    if (f > 1 && rise > .18 && rise >= Math.max(0, lvl[f - 1] - lvl[Math.max(0, f - 5)]) && (!onsets.length || f / 100 - onsets[onsets.length - 1].t > .09)) onsets.push({t: f / 100, s: rise}); }
+  return {lvl, vis, acc, onsets, N};
+}
+const trackAt = (tr, key, t) => { const f = Math.round(t * 100); return f < 0 || f >= tr.N ? (key === 'vis' ? 'closed' : 0) : tr[key][f]; };
+// when each word is said: syllables spread over the time the voice is actually sounding, then snapped to the nearest syllable onset
+function sylls(w) { const k = w.toLowerCase().replace(/[^a-z0-9]/g, ''); if (/\d/.test(k)) return k.replace(/\D/g, '').length * 1.4 + 1; let n = (k.match(/[aeiouy]+/g) || []).length; if (n > 1 && /[^aeiou]e$/.test(k)) n--; return Math.max(1, n); }
+function wordTimes(seg, tr) {
+  const words = seg.text.split(/\s+/).filter(Boolean); if (!words.length) return [];
+  const f0 = Math.max(0, Math.floor(seg.start * 100)), f1 = Math.min(tr.N, Math.ceil(seg.end * 100)), V = [0];
+  for (let f = f0; f < f1; f++) V.push(V[V.length - 1] + (tr.lvl[f] > .1 ? 1 : 0));
+  const VT = V[V.length - 1] || 1, S = words.map(sylls), ST = S.reduce((a, b) => a + b, 0);
+  let acc = 0, prev = -1;
+  const out = words.map((x, i) => {
+    const want = acc / ST * VT; acc += S[i]; let k = 0; while (k < V.length - 1 && V[k + 1] <= want) k++;
+    let t = (f0 + k) / 100;
+    let best = null; for (const o of tr.onsets) if (Math.abs(o.t - t) < .11 && (!best || Math.abs(o.t - t) < Math.abs(best.t - t))) best = o;
+    if (best && i > 0) t = best.t; if (i === 0) t = Math.max(seg.start, t);
+    t = Math.max(t, prev + .06); prev = t; return {x, s: t};
+  });
+  out.forEach((w, i) => { w.e = i + 1 < out.length ? out[i + 1].s : seg.end; let m = 0; for (let f = Math.floor(w.s * 100); f < Math.min(tr.N, Math.ceil(w.e * 100)); f++) m = Math.max(m, tr.acc[f]); w.stress = m; });
+  return out;
+}
+// everything above is worked out once per voice, then reused by preview and export alike
+function voiceTrack() {
+  if (!voiceBuf) return null;
+  if (st.trackBuf !== voiceBuf) { st.track = analyzeVoice(voiceBuf); st.trackBuf = voiceBuf; st.gplan = null; st.capsDone = null; }
+  if (st.caps && st.capsDone !== st.caps) { st.caps.forEach(c => { c.words = wordTimes(c, st.track); c._ch = null; }); st.capsDone = st.caps; st.gplan = null; }
+  if (!st.gplan) st.gplan = buildGestures(st.caps, st.caps ? parseScript($('script').value).beats : [], st.track);
+  return st.track;
+}
+
+// ---------- gestures that go with the words ----------
+// Each gesture is timed so the hand arrives ON the word (it starts ~0.3 s early, like a real speaker), is held
+// while the thought lasts, then the hands go back down to rest. One clear gesture per idea, not a new pose every line.
+const G_POSES = {point: {L: 'armDown', R: 'armPoint'}, chest: {L: 'chest', R: 'armDown'}, both: {L: 'armExplain', R: 'armExplain'}, surprised: {L: 'surprised', R: 'surprised'}, shrug: {L: 'shrug', R: 'shrug'}, rest: {L: 'armDown', R: 'armDown'}};
+const W_POINT = /^(this|that|these|those|here|there|look|see|check|it's|thats|that's|heres|here's|theres|there's)$/, W_SELF = /^(i|i'm|im|me|my|i've|i'll|myself|mine)$/, W_YOU = /^(you|your|you're|youre|y'all)$/;
+const W_BIG = /^(huge|big|giant|giants|long|wide|deep|tall|massive|whole|all|every|entire|thousand|thousands|hundred|hundreds|million|millions|tons|miles|feet|tons|biggest|longest|tallest|deepest)$/, W_WOW = /^(whoa|wow|boom|bam|yikes|crazy|insane|wild|genius)$/;
+const W_STOP = /^(the|a|an|and|or|but|so|of|to|in|on|at|it|is|was|were|be|been|for|with|as|by|from|its|that|this|they|them|then|than|just|did|do|does|had|has|have|he|she|we|us|our|their|there|what|who|how|why|when|okay|now|well|yeah|yep|um|uh)$/;
+function buildGestures(caps, beats, tr) {
+  const kf = [{t: -9, g: 'rest', ...G_POSES.rest}]; let side = 'R';
+  const push = (t, g, pose) => kf.push({t, g, L: pose.L, R: pose.R});
+  if (!caps || !caps.length) {   // a clip without a script: one easy gesture on the strongest beats, rest in between
+    let last = -9; for (const o of (tr ? tr.onsets : []).filter(o => o.s > .35)) if (o.t - last > 2.2) { last = o.t; side = side === 'R' ? 'L' : 'R'; push(o.t - .32, 'explain', side === 'R' ? {L: 'armDown', R: 'armExplain'} : {L: 'armExplain', R: 'armDown'}); }
+  } else caps.forEach((c, i) => {
+    const cues = beats[i] ? beats[i].cues : [], ws = c.words || [];
+    const has = (n, f) => cues.some(q => q.name === n && (!f || f(q.val)));
+    if (has('shot', v => v === 'diagram')) return;   // the diagram shot points at the diagram the whole line
+    const busy = c.start + (has('gesture') || has('prop', v => v === 'clipboard-hold' || v === 'clipboard') ? 2.6 : has('mood', v => MOOD[v] && MOOD[v].gest) ? 2.4 : has('move') ? 1.5 : 0);
+    const ev = []; let selfDone = false;
+    ws.forEach(w => { const k = w.x.toLowerCase().replace(/[^a-z0-9']/g, '');
+      if (W_WOW.test(k)) ev.push({t: w.s, g: 'surprised', pr: 3});
+      else if (W_POINT.test(k)) ev.push({t: w.s, g: 'point', pr: 3});
+      else if (W_SELF.test(k) && !selfDone) { selfDone = true; ev.push({t: w.s, g: 'chest', pr: 2}); }
+      else if (W_YOU.test(k)) ev.push({t: w.s, g: 'offer', pr: 2});
+      else if (W_BIG.test(k) || /\d/.test(k)) ev.push({t: w.s, g: 'both', pr: 2}); });
+    if (/\?["')]*\s*$/.test(c.text) && ws.length) ev.push({t: ws[ws.length - 1].s, g: 'shrug', pr: 2});
+    if (!ev.length && ws.length >= 3) {   // nothing to show: one open-hand "explain" on the most stressed real word
+      const cand = ws.filter(w => !W_STOP.test(w.x.toLowerCase().replace(/[^a-z']/g, '')));
+      const pick = arr => arr.reduce((a, b) => b.stress > a.stress ? b : a, arr[0]);
+      if (cand.length) { const w1 = pick(cand); ev.push({t: w1.s, g: 'explain', pr: 1});
+        if (c.end - c.start > 3) { const later = cand.filter(w => w.s > w1.s + 1.4); if (later.length) ev.push({t: pick(later).s, g: 'explain', pr: 1}); } }
+    }
+    ev.sort((a, b) => a.t - b.t);
+    const keep = []; for (const e of ev) { if (e.t < busy) continue; const p = keep[keep.length - 1]; if (p && e.t - p.t < .8) { if (e.pr > p.pr) keep[keep.length - 1] = e; } else keep.push(e); }
+    for (const e of keep) {
+      let pose = G_POSES[e.g];
+      if (e.g === 'explain' || e.g === 'offer') { side = side === 'R' ? 'L' : 'R'; pose = side === 'R' ? {L: 'armDown', R: 'armExplain'} : {L: 'armExplain', R: 'armDown'}; }
+      push(e.t - .32, e.g, pose);
+    }
+  });
+  kf.sort((a, b) => a.t - b.t);
+  // hold each gesture ~1.1 s past its word, then hands back to rest (unless the next one is about to start)
+  const out = [];
+  kf.forEach((k, i) => { out.push(k); const nx = kf[i + 1], end = k.t + .32 + 1.1;
+    if (k.g !== 'rest' && (!nx || nx.t > end + .5)) out.push({t: end, g: 'rest', ...G_POSES.rest}); });
+  return out;
+}
+function gestureAt(tt) { const p = st.gplan; if (!p) return null; let lo = 0, hi = p.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (p[m].t <= tt) lo = m; else hi = m - 1; } return p[lo]; }
+
 // ---------- captions ----------
 function capChunks(seg) {
   if (seg._ch) return seg._ch;
   const words = seg.text.split(' '), total = seg.text.length, dur = seg.end - seg.start;
-  let c = 0; const w = words.map(x => { const s = seg.start + dur * c / total; c += x.length + 1; return {x, s}; });
+  let c = 0; const w = seg.words && seg.words.length ? seg.words.map(o => ({x: o.x, s: o.s})) : words.map(x => { const s = seg.start + dur * c / total; c += x.length + 1; return {x, s}; });
   const ch = []; for (let i = 0; i < w.length; i += 3) ch.push(w.slice(i, i + 3));
   return seg._ch = ch;
 }
@@ -1345,6 +1461,7 @@ function pickMouth(t) {
   if (st.faceOverride) return st.faceOverride;
   if (t < st.winkUntil) return 'wink';
   if (st.expr === 'o') return 'o';
+  if (st.vis) return st.vis;   // shape read from the voice itself
   const o = st.open, want = o < 0.1 ? 'closed' : o < 0.38 ? 'slight' : 'wide';
   if (t < st.mouthT) st.mouthT = t - 1000;   // the clock restarted (export starts at 0 after a live preview): don't freeze the jaw
   if (want !== st.mouth && t - st.mouthT > 70) { st.mouth = want; st.mouthT = t; }
@@ -1473,7 +1590,8 @@ function drawBonesV3(t, cam) {
     const r = w(cam.walkT); P.x = r.x; feet = r.feet; P.lean += .04 * r.speed * r.dir;
   }
   // head: talking nods, script reactions
-  let nod = Math.sin(t / 1100) * .03 + Math.sin(t / 170) * o * .05, hy = 0;
+  const ac = st.acc || 0;
+  let nod = Math.sin(t / 1100) * .03 + (st.vis ? ac * .06 : Math.sin(t / 170) * o * .05), hy = st.vis ? -ac * 7 : 0;   // a small nod on stressed syllables
   const r = st.react, rl = r ? tt - r.t : 99;
   if (r && rl >= 0 && rl < 1.1) { const d = 1 - rl / 1.1;
     if (r.k === 'shake') nod += Math.sin(rl * 22) * .2 * d;
@@ -1482,7 +1600,7 @@ function drawBonesV3(t, cam) {
     else if (r.k === 'doubletake') { nod += (rl < .25 ? -.15 : rl < .45 ? .25 : 0) * d; hy -= (rl > .2 && rl < .45 ? 30 : 0); } }
   const cur = st.forceArms || st.arm, prev = st.prevArms || cur, gl = st.forceArms ? tt - st.armSince : 99;
   // anticipation: a small move the other way, then an overshoot that settles (reads as weight, not a swap)
-  const k = gl < .08 ? -.12 * Math.sin(Math.PI * gl / .08) : easeBack(clamp01((gl - .08) / .34));
+  const k = gl < .07 ? -.05 * Math.sin(Math.PI * gl / .07) : easeSoft(clamp01((gl - .07) / .36));   // a little wind-up, then a smooth arrive with a small settle
   const hk = easeIO(gl / .4);
   if (cur.R === 'armPoint') nod += .08 * hk; if (cur.L === 'armPoint') nod -= .08 * hk;
   if (cur.L === 'surprised') hy -= 18 * hk; if (cur.L === 'chest') nod += .05 * hk;
@@ -1496,12 +1614,12 @@ function drawBonesV3(t, cam) {
   P.head = nod; P.headLift = -hy;
   const L = E.solveLegs(P, feet, o * 6 * s / .43 + Math.sin(t / 700) * 2 * s / .43 + (st._antic || 0)); st._antic = 0; P.y = L.y; P.legs = L; P.feetW = feet;
   // arms: blend from the previous pose to the new one (all angles, so no snapping)
-  const wob = Math.sin(t / 260) * 18 * o;
   for (const side of ['L', 'R']) {
-    const A1 = armSpec(E, P, side, prev[side], t, wob), A2 = armSpec(E, P, side, cur[side], t, wob);
+    const beat = st.vis ? ac * 16 : Math.sin(t / 260) * 18 * o;   // talking hands tick down on stressed syllables (only when gesturing)
+    const A1 = armSpec(E, P, side, prev[side], t, prev[side] === 'armDown' ? 0 : beat), A2 = armSpec(E, P, side, cur[side], t, cur[side] === 'armDown' ? 0 : beat);
     P.arms[side] = {u: A1.u + (A2.u - A1.u) * k, f: A1.f + (A2.f - A1.f) * k};
   }
-  if (cur.L === 'scratch' && hk > .3) P.armFront = {L: true};
+  if ((cur.L === 'scratch' || cur.L === 'chest' || cur.L === 'belly') && hk > .3) P.armFront = {L: true};   // hand in front of the body, not hidden behind it
   // props in his hands, driven by [prop: level] and [prop: clipboard]
   const S = st.propS;
   if (S && S.prop) { const lt = tt - S.propT, hold = S.prop === 'clipboard-hold', fly = S.prop === 'clipboard-fly', keep = hold ? Math.max(1, S.propEnd - S.propT) : fly ? .15 : 2.9, w = easeIO(lt / (fly ? .12 : .35)) * (1 - easeIO((lt - keep) / .3));
@@ -1602,6 +1720,7 @@ function drawBonesPro0(t, cam) {
   main.drawImage(PRO.a, ex0, ey0, ew, eh, ex0, ey0, ew, eh);
 }
 const lerpN = (a, b, k) => a + (b - a) * k;
+const easeSoft = x => { x = Math.min(1, Math.max(0, x)); const c = .55; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 function drawClipFly() {   // the wind snatches Bones' clipboard: it tumbles up and off screen
   const b = st.clipFly; if (!b || !b.at) return; const k = b.t; if (k > 1.6) return;
   const sc = b.s / .43 * .55, x = b.at.x + 1100 * k * k + 160 * k, y = b.at.y - 900 * k + 260 * k * k;
@@ -1738,7 +1857,7 @@ function armsAt0(S, tt, live) {
   if (S.shot === 'diagram') return {L: 'armDown', R: 'armPoint', since: S.shotT};
   { const md = moodAt(S, tt); if (md && MOOD[md.k].gest && md.lt < 2.4 && tt < S.moodEnd + .25) return {L: MOOD[md.k].gest.L, R: MOOD[md.k].gest.R, since: S.moodT}; }
   if (!st.auto || !live) return {L: st.arm.L, R: st.arm.R, since: -9};
-  if (V3.ready && st.caps) { const i = st.caps.findIndex(c => tt >= c.start - .15 && tt < c.end + .2); if (i >= 0) { const c = st.caps[i], mid = (c.start + c.end) / 2, two = c.end - c.start > 3 && tt > mid; const gz = contextGesture(c.text, two ? i + 1 : i); return {L: gz.L, R: gz.R, since: two ? mid : c.start - .15}; } }
+  if (V3.ready && st.gplan) { const k = gestureAt(tt); if (k) return {L: k.L, R: k.R, since: k.t}; }
   const w = Math.floor(tt / 2.6), [L, R] = AUTO[(w * 7 + 3) % AUTO.length];
   return {L, R, since: w * 2.6};
 }
@@ -1973,6 +2092,9 @@ function drawAll(t, lv, pt) {
   const P = st.prog;
   if (pt != null && P && !P.audition && pt >= P.outroAt) { drawOutro(pt - P.outroAt, t); return; }
   const tt = pt != null && P ? Math.max(0, pt - P.voiceAt) : null;
+  const tr = tt != null ? voiceTrack() : null;
+  if (tr) { const at0 = tt + .045; st.vis = trackAt(tr, 'vis', at0); st.acc = trackAt(tr, 'acc', at0); lv = Math.min(1, trackAt(tr, 'lvl', at0)); }   // the mouth shape lands a hair before the sound, like real speech
+  else { st.vis = null; st.acc = 0; }
   st.open += (lv > st.open ? 0.6 : 0.25) * (lv - st.open);
   if (st.open < 0.02) st.open = 0;
   const live = tt != null && st.timeline && P && !P.audition, tl = live ? st.timeline : previewTimeline(), at = live ? tt : 0;
@@ -2024,7 +2146,7 @@ function frame(t) {
   }
   requestAnimationFrame(frame);
 }
-window.__studioTest = {fakeVoice: async (arr, sr) => { ensureCtx(); const b = ctx.createBuffer(1, arr.length, sr); b.copyToChannel(arr, 0); voiceBuf = b; st.timeline = st.timeline || []; await buildProgram(); return {peak: st.prog.peakDb, total: st.prog.total}; }, prog: () => st.prog && Array.from(st.prog.buf.getChannelData(0)), parse: () => parseScript($('script').value), draw: (pt, lv = 0) => drawAll(pt * 1000, lv, pt), v3: () => V3.ready};   // used by the render checks
+window.__studioTest = {fakeVoice: async (arr, sr) => { ensureCtx(); const b = ctx.createBuffer(1, arr.length, sr); b.copyToChannel(arr, 0); voiceBuf = b; st.timeline = st.timeline || []; await buildProgram(); return {peak: st.prog.peakDb, total: st.prog.total}; }, prog: () => st.prog && Array.from(st.prog.buf.getChannelData(0)), parse: () => parseScript($('script').value), draw: (pt, lv = 0) => drawAll(pt * 1000, lv, pt), v3: () => V3.ready, track: () => { const tr = voiceTrack(); return tr && {vis: tr.vis.join(','), onsets: tr.onsets, words: (st.caps || []).map(c => c.words), plan: st.gplan}; }};   // used by the render checks
 (document.fonts ? document.fonts.load('104px Anton') : Promise.resolve()).finally(() => requestAnimationFrame(frame));
 document.addEventListener('visibilitychange', () => { if (document.hidden && st.mode === 'export') $('xStat').textContent = 'You left the page during export; the video may have a gap.'; });
 }
