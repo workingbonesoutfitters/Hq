@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.16.1</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.17.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -730,7 +730,10 @@ async function speakLines(segs, voice, say, pauses = []) {
     const words = segs[i].replace(/[^A-Za-z0-9' ]+/g, ' ').trim().length || 1, want = words * (paceN >= 3 ? pace / paceN : 0.062);
     let best = null;
     for (let k = 0; k < 3; k++) {
-      const a = trimQuiet(await ravenSay(ttsText(segs[i]), voice, 1234 + k * 977)), r = a.length / rate / want;
+      // the voice model can swallow the first sound of a take, so it says a throwaway "Okay," first and we cut it off at the comma pause
+      const raw = await ravenSay(LEAD_WORD + ttsText(segs[i]), voice, 1234 + k * 977), cutA = cutLead(raw);
+      if (!cutA && k < 2) { say(`Line ${i + 1}: lead-in didn't separate cleanly, Bones is reading it again…`); continue; }
+      const a = trimQuiet(cutA ? [cutA] : await ravenSay(ttsText(segs[i]), voice, 1234 + k * 977)), r = a.length / rate / want;
       if (!best || Math.abs(Math.log(r)) < Math.abs(Math.log(best.r))) best = {a, r};
       const lo = paceN >= 3 ? .8 : .65, hi = paceN >= 3 ? 1.35 : 1.6; if (r > lo && r < hi) break;
       say(`Line ${i + 1} came out ${r < 1 ? 'short' : 'long'}, Bones is reading it again…`);
@@ -747,6 +750,21 @@ async function speakLines(segs, voice, say, pauses = []) {
 // what Raven is asked to say (captions keep the script's own words): colons read as a comma pause
 function ttsText(t) { return t.replace(/\s*:\s*/g, ', ').replace(/\s+/g, ' ').trim(); }
 // cut the model's leading/trailing hiss and dead air, keep a soft lead-in so first sounds like "Wh" are never clipped
+const LEAD_WORD = 'Okay, ';
+// find the comma pause after the throwaway lead-in and keep only what comes after it
+function cutLead(parts) {
+  const n = parts.reduce((x, p) => x + p.length, 0), a = new Float32Array(n); let o = 0; for (const p of parts) { a.set(p, o); o += p.length; }
+  const W = 240, r = []; let pk = 0;
+  for (let i = 0; i + W <= n; i += W) { let s2 = 0; for (let j = i; j < i + W; j++) s2 += a[j] * a[j]; const v = Math.sqrt(s2 / W); r.push(v); if (v > pk) pk = v; }
+  if (!pk) return null;
+  const on = r.findIndex(v => v > pk * .08); if (on < 0) return null;
+  let run = 0;
+  for (let i = on + 15; i < Math.min(r.length, on + 130); i++) {   // lead word is 0.15-1.3 s long
+    if (r[i] < pk * .045) run++;
+    else { if (run >= 12) { const cut = Math.max(0, i - 3) * W; return a.slice(cut); } run = 0; }
+  }
+  return null;
+}
 function trimQuiet(parts) {
   const n = parts.reduce((a, p) => a + p.length, 0), a = new Float32Array(n); let o = 0; for (const p of parts) { a.set(p, o); o += p.length; }
   const W = 240, r = []; let pk = 0;
