@@ -60,7 +60,7 @@ video{width:100%;max-height:60vh;border-radius:10px;background:#000;display:none
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BONES PUPPET <span>STUDIO</span> v0.19.0</h1>
+    <h1>BONES PUPPET <span>STUDIO</span> v0.20.0</h1>
     <p>Working Bones: Behind the Build. The script drives the camera, diagrams, gestures and sound. Bones reads it in his own voice, and you export a vertical Short. Everything runs on this phone.</p>
   </div>
 
@@ -967,14 +967,20 @@ function drawCaption(tt, shot) {
   // safe zones: clear of Bones' face, the logo, diagrams, and the Shorts/TikTok/Reels buttons (right rail, bottom title area)
   const card = shot === 'card', dia = shot === 'diagram', maxW = card ? 700 : dia ? 620 : 760, cx = card ? 600 : dia ? 620 : 500, y0 = card ? CARD_H + 230 : dia ? 1300 : shot === 'waist' ? 1540 : 1360;   // waist: under the shirt logo, on the vest pockets
   words.forEach((x, i) => { if (lw + widths[i] > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
+  // each new group of words pops in; the word being said grows a touch and turns orange
+  const pop = easeSoft(clamp01((tt - cur[0].s + .04) / .16)), bh = lines.length * 100;
+  g.save(); g.translate(cx, y0 + bh / 2 - 50); g.scale(.82 + .18 * pop, .82 + .18 * pop); g.translate(-cx, -(y0 + bh / 2 - 50)); g.globalAlpha *= clamp01(pop * 1.6);
   lines.forEach((ln, li) => {
     const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = cx - tw / 2; const y = y0 + li * 100;
     ln.forEach(i => {
-      const active = tt >= cur[i].s && (i === cur.length - 1 || tt < cur[i + 1].s);
+      const active = tt >= cur[i].s && (i === cur.length - 1 || tt < cur[i + 1].s), grow = active ? 1 + .1 * easeSoft(clamp01((tt - cur[i].s) / .12)) : 1, mx = x + widths[i] / 2;
+      g.save(); g.translate(mx, y); g.scale(grow, grow); g.translate(-mx, -y);
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillText(words[i], x + 3, y + 9);   // soft drop shadow
       g.lineWidth = 20; g.strokeStyle = '#111'; g.strokeText(words[i], x, y);
-      g.fillStyle = active ? '#FF6A00' : '#F5F1E6'; g.fillText(words[i], x, y); x += widths[i] + sp;
+      g.fillStyle = active ? '#FF6A00' : '#F5F1E6'; g.fillText(words[i], x, y); g.restore(); x += widths[i] + sp;
     });
   });
+  g.restore();
 }
 
 // ---------- playback / export ----------
@@ -1545,9 +1551,27 @@ function eyesFor(P, S, cam, tt, clock, cur) {
   if (r && r.k === 'shake' && rl >= 0 && rl < 1) want = {x: Math.sin(rl * 22) * .5, y: 0};
   if (want) e.look = want;
   // blinks (none mid-stare when he's shocked)
-  const ex = st.live ? [st.armSince, S ? S.shotT : -9, r ? r.t : -9] : [];
+  const ex = st.live ? [S ? S.shotT : -9, r ? r.t : -9] : [];   // extra blinks on a cut or a reaction (not every gesture: that's too many)
   e.blink = md && md.k === 'shocked' && md.lt < 1.2 ? 0 : blinkAt(clock, ex);
   return e;
+}
+// a pose as a hand position in body space (+ which way the elbow bends); rest = arms hanging relaxed, elbows soft
+const SHO = {L: {x: 109, y: 228}, R: {x: 624, y: 228}}, REACH = 552;
+function armTgt(side, name, t, wob) {
+  const ph = side === 'L' ? 0 : 1.7;
+  if (name === 'armDown') return {x: (side === 'L' ? 92 : 638) + Math.sin(t / 1700 + ph) * 6, y: 752 + Math.sin(t / 700) * 4, bend: null};   // breathing
+  const a = ARM3[side][name]; if (!a) return null;
+  const sw = name === 'scratch' ? [Math.sin(t / 25) * 18, Math.cos(t / 25) * 14] : [Math.sin(t / 900 + ph) * 10, wob];
+  return {x: a[0] + sw[0], y: a[1] + sw[1], bend: a[2]};
+}
+function armBlend(E, P, side, T1, T2, k) {
+  const b1 = T1.bend ?? T2.bend ?? (side === 'L' ? -1 : 1), b2 = T2.bend ?? b1, flip = b1 !== b2, S = SHO[side], out = side === 'L' ? -1 : 1;
+  let x = lerpN(T1.x, T2.x, k), y = lerpN(T1.y, T2.y, k);
+  const arc = Math.sin(Math.PI * clamp01(k));
+  x += out * 55 * arc; y -= 20 * arc;   // swing out a little, around the body, not through it
+  if (flip) { const dx = x - S.x, dy = y - S.y, D = Math.hypot(dx, dy) || 1, R2 = D + (REACH - D) * arc; x = S.x + dx / D * R2; y = S.y + dy / D * R2; }
+  const w = E.toWorld(P, {x, y}); w.x = Math.max(50, Math.min(W - 50, w.x)); w.y = Math.max(60, Math.min(H - 60, w.y));
+  return E.armIK(P, side, w, k < .5 ? b1 : b2);
 }
 function armSpec(E, P, side, name, t, wob) {
   const a = ARM3[side][name]; if (!a) return {u: Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * .03, f: Math.sin(t / 900 + (side === 'L' ? 0 : 1.7)) * .03 + (side === 'L' ? -.04 : .04)};
@@ -1613,13 +1637,19 @@ function drawBonesV3(t, cam) {
   if (st._move && st._move.k === 'lean-in') { const lt = st._move.lt; nod += .06 * easeIO(lt / .3) * (1 - easeIO((lt - 1.5) / .4)); }
   P.head = nod; P.headLift = -hy;
   const L = E.solveLegs(P, feet, o * 6 * s / .43 + Math.sin(t / 700) * 2 * s / .43 + (st._antic || 0)); st._antic = 0; P.y = L.y; P.legs = L; P.feetW = feet;
-  // arms: blend from the previous pose to the new one (all angles, so no snapping)
+  // arms: the HAND travels from the old pose to the new one along a smooth arc (like a real arm), and the elbow
+  // only changes sides when the arm is straight, so it never flips or swings wildly
   for (const side of ['L', 'R']) {
     const beat = st.vis ? ac * 16 : Math.sin(t / 260) * 18 * o;   // talking hands tick down on stressed syllables (only when gesturing)
-    const A1 = armSpec(E, P, side, prev[side], t, prev[side] === 'armDown' ? 0 : beat), A2 = armSpec(E, P, side, cur[side], t, cur[side] === 'armDown' ? 0 : beat);
-    P.arms[side] = {u: A1.u + (A2.u - A1.u) * k, f: A1.f + (A2.f - A1.f) * k};
+    const T1 = armTgt(side, prev[side], t, prev[side] === 'armDown' ? 0 : beat), T2 = armTgt(side, cur[side], t, cur[side] === 'armDown' ? 0 : beat);
+    if (T1 && T2 && !(prev[side] === 'armDown' && cur[side] === 'armDown')) P.arms[side] = armBlend(E, P, side, T1, T2, k);
+    else { const A1 = armSpec(E, P, side, prev[side], t, 0), A2 = armSpec(E, P, side, cur[side], t, 0); P.arms[side] = {u: A1.u + (A2.u - A1.u) * k, f: A1.f + (A2.f - A1.f) * k}; }
   }
-  if ((cur.L === 'scratch' || cur.L === 'chest' || cur.L === 'belly') && hk > .3) P.armFront = {L: true};   // hand in front of the body, not hidden behind it
+  const FRONT = {scratch: 1, chest: 1, belly: 1};
+  if (FRONT[cur.L] && hk > .3 || FRONT[prev.L] && k < .55) P.armFront = {L: true};   // hand in front of the body, not hidden behind it
+  // the body goes with the gesture: a lean toward a point, a lift for surprise, a little sway into an explaining hand
+  const lw = hk * (cur.R === 'armPoint' ? 1 : cur.L === 'armPoint' ? -1 : cur.R === 'armExplain' && cur.L === 'armDown' ? .4 : cur.L === 'armExplain' && cur.R === 'armDown' ? -.4 : 0);
+  P.lean += .03 * lw;
   // props in his hands, driven by [prop: level] and [prop: clipboard]
   const S = st.propS;
   if (S && S.prop) { const lt = tt - S.propT, hold = S.prop === 'clipboard-hold', fly = S.prop === 'clipboard-fly', keep = hold ? Math.max(1, S.propEnd - S.propT) : fly ? .15 : 2.9, w = easeIO(lt / (fly ? .12 : .35)) * (1 - easeIO((lt - keep) / .3));
@@ -2107,6 +2137,9 @@ function drawAll(t, lv, pt) {
   if (S.sway) { const sw = clamp01((at - S.swayT) / 1.2), ph = at * 2 * Math.PI * .9;
     g.translate(W / 2, H * .6); g.rotate(Math.sin(ph) * .014 * sw); g.scale(1.05, 1.05); g.translate(-W / 2 + Math.sin(ph) * 16 * sw, -H * .6); }
   drawBack(S, at, t);
+  if (st.pro && S.bg && (S.bg.kind === 'pic' || S.bg.kind === 'photo')) {   // a soft vignette pulls the eye to Bones and the middle of the picture
+    if (!st._vig) { const vg = g.createRadialGradient(W / 2, H * .48, H * .28, W / 2, H * .5, H * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.42)'); st._vig = vg; }
+    g.save(); g.fillStyle = st._vig; g.fillRect(-60, -60, W + 120, H + 120); g.restore(); }
   { const ps = arms.since > 0 ? stateAt(arms.since - .01, tl) : null, pa = ps ? armsAt(ps, arms.since - .01, live, camAt(ps, arms.since - .01)) : {L: 'armDown', R: 'armDown'}; st.prevArms = {L: pa.L, R: pa.R}; }
   st.propS = S;
   st.forceArms = {L: arms.L, R: arms.R}; st.armSince = arms.since; st.tt = at; st.faceOverride = arms.face || null;
