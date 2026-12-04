@@ -60,7 +60,7 @@
  },
  {
   "id": "nuclear-plant",
-  "title": "How a Nuclear Plant Works (draft)",
+  "title": "How a Nuclear Plant Works",
   "dir": "nuclear-plant",
   "script": "script.txt",
   "credits": "credits.txt",
