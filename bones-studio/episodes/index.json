@@ -1,5 +1,29 @@
 [
  {
+  "id": "rockefeller-tree",
+  "title": "Rockefeller Center Christmas Tree (2026)",
+  "dir": "rockefeller-tree",
+  "script": "script.txt",
+  "credits": "credits.txt",
+  "diagrams": "full",
+  "pics": [
+   "01-hook-tree-over-rink.jpg",
+   "02-diagram-tree-stats.png",
+   "03-diagram-crane-lift.png",
+   "04-diagram-route.png",
+   "05-truck-roof-rack.jpg",
+   "06-crane-stands-it-up.jpg",
+   "07-diagram-bracing.png",
+   "08-fifty-thousand-lights.jpg",
+   "09-star-dusting.jpg",
+   "10-sawmill-lumber.jpg",
+   "11-habitat-for-humanity.jpg",
+   "12-diagram-fair-trade.png",
+   "13-best-dressed-job-site.jpg",
+   "14-diagram-yes-no.png"
+  ]
+ },
+ {
   "id": "tacoma-narrows",
   "title": "Tacoma Narrows Bridge (1940)",
   "dir": "tacoma-narrows",

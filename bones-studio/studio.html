@@ -308,6 +308,9 @@ st.scenes = []; st.sel = 0; st.music = true; st.outro = true; st.pro = true; st.
 
 // ---------- cue script: the approved script drives shots, diagrams, gestures, sounds ----------
 const CUE_RE = /\[\s*([a-z-]+)\s*(?::\s*([^\]]*))?\]/gi;
+const LEAD_RE = /^(okay|ok|so|now|well|alright|right|yes|yep|look|hey)\s*[,!?.]/i;   // a script line that starts with its own lead-in word
+const CAP_PX = 92;
+
 const SHOTS = ['wide', 'full', 'waist', 'close', 'diagram'];
 const LEAN_LEAD = .6, WATERBED_FALL = 1.5;   // the opening gag starts during the [pause] before its line
 const levelSnapAt = ev => Math.max(ev.t + 1.2, (ev.end ?? ev.t + 3) - .45);
@@ -316,15 +319,16 @@ const GESTURES = {point: {L: 'armDown', R: 'armPoint'}, explain: {L: 'armDown', 
   down: {L: 'armDown', R: 'armDown'}, surprised: {L: 'armExplain', R: 'armExplain', face: 'o'}, laugh: {L: 'armDown', R: 'armExplain', face: 'wide'},
   wink: {L: 'armDown', R: 'armPoint', face: 'wink'}, shrug: {L: 'shrug', R: 'shrug'}, 'hands-hips': {L: 'hip', R: 'hip'}, scratch: {L: 'scratch', R: 'armDown'}};
 GESTURES.surprised = {L: 'surprised', R: 'surprised', face: 'o'}; GESTURES.laugh = {L: 'belly', R: 'armDown', face: 'wide'};
+GESTURES.you = {L: 'armDown', R: 'you'};   // points straight out of the screen at the viewer
 const GESTURE_FALLBACK = {crossed: 'down', thumbs: 'point'};
 const OLD_ARM = {chest: 'armDown', surprised: 'armExplain', shrug: 'armExplain', hip: 'armExplain', belly: 'armDown', scratch: 'armExplain'};   // v2 puppet stand-ins   // until the new parts kit exists
 const SFX = ['thud', 'creak', 'drill', 'crack', 'ding', 'whoosh', 'stamp', 'wind', 'splash'];
 const DIAGRAMS = ['foundation', 'soil', 'settle', 'war', 'floors', 'extract', 'compare', 'clamps', 'holes', 'lake', 'quake'];
-const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'clipboard', 'clipboard-hold', 'clipboard-fly'];
+const REACTS = ['shake', 'nod', 'tilt', 'doubletake'], PROPS = ['level', 'level-hold', 'clipboard', 'clipboard-pass', 'clipboard-hold', 'clipboard-fly'];
 const SCENES = ['lean'], GAGS = ['waterbed', 'banana'];
 const HATS = ['on', 'clamp', 'bounce', 'fly', 'crooked'];
-const MOODS = ['normal', 'happy', 'proud', 'shocked', 'skeptical', 'laughing', 'worried', 'serious', 'thinking'], MOVES = ['hat-tip', 'hat-knock', 'lean-in'];
-const CUE_NAMES = {mood: 1, move: 1, hat: 1, sway: 1, scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1};
+const MOODS = ['normal', 'happy', 'proud', 'shocked', 'skeptical', 'laughing', 'worried', 'serious', 'thinking'], MOVES = ['hat-tip', 'hat-knock', 'lean-in', 'hat-heart'];
+const CUE_NAMES = {mood: 1, move: 1, hat: 1, sway: 1, scene: 1, gag: 1, react: 1, prop: 1, shot: 1, pic: 1, bg: 1, diagram: 1, gesture: 1, big: 1, sfx: 1, sting: 1, verdict: 1, duck: 1, pause: 1, bones: 1, spot: 1};
 function parseScript(txt) {
   const beats = [], errs = [], pics = []; let pending = [], last = 0, m;
   const flush = s => s.split(/\n+/).map(l => l.trim()).filter(Boolean).forEach((line, li) => splitScript(line).forEach((sent, k) => { beats.push({text: sent, cues: pending, newLine: li > 0 && k === 0}); pending = []; }));
@@ -349,6 +353,7 @@ function parseScript(txt) {
     if (name === 'prop') { if (!PROPS.includes(lv)) { errs.push(`[prop: ${val}] isn't a prop yet (${PROPS.join(', ')}), ignored.`); continue; } val = lv; }
     if (name === 'hat') { if (!HATS.includes(lv)) { errs.push(`[hat: ${val}]: use ${HATS.join(', ')}.`); continue; } val = lv; }
     if (name === 'sway') { if (!['on', 'off'].includes(lv)) { errs.push(`[sway: ${val}]: use on or off.`); continue; } val = lv; }
+    if (name === 'spot') { if (!['left', 'right'].includes(lv)) { errs.push(`[spot: ${val}]: use left or right.`); continue; } val = lv; }
     if (name === 'bones' && !['enter', 'exit', 'pop'].includes(lv)) { errs.push(`[bones: ${val}]: use enter, pop or exit.`); continue; }
     if (name === 'mood') { const mv = lv === 'angry' ? 'serious' : lv === 'surprised' ? 'shocked' : lv === 'laugh' ? 'laughing' : lv; if (!MOODS.includes(mv)) { errs.push(`[mood: ${val}]: use ${MOODS.join(', ')}.`); continue; } val = mv; }
     if (name === 'move') { if (!MOVES.includes(lv)) { errs.push(`[move: ${val}]: use ${MOVES.join(', ')}.`); continue; } val = lv; }
@@ -409,6 +414,7 @@ fetch(EP_BASE + 'index.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.o
 }).catch(() => {});
 async function loadEpisode(ep, keepScript) {
   const base = EP_BASE + ep.dir + '/', say = m => { $('cueStat').textContent = m; $('pStat').textContent = m; };
+  st.diagFull = ep.diagrams === 'full'; st.scenes.forEach(sc => { sc.layout = null; });
   try {
     say(`Loading "${ep.title}"…`);
     if (!keepScript) { const txt = await (await fetch(base + ep.script + '?v=' + Date.now(), {cache: 'no-store'})).text(); setScript(txt.trim()); }
@@ -419,7 +425,7 @@ async function loadEpisode(ep, keepScript) {
       say(`Loading picture ${i + 1} of ${ep.pics.length}…`);
       const im = new Image(); im.crossOrigin = 'anonymous';
       await new Promise(res => { im.onload = () => { ok++; res(); }; im.onerror = res; im.src = base + ep.pics[i]; });
-      if (im.naturalWidth) Object.assign(st.scenes[i], {photo: im, url: im.src, kind: 'photo', credit: null, own: ep.pics[i]});
+      if (im.naturalWidth) Object.assign(st.scenes[i], {photo: im, url: im.src, kind: 'photo', credit: null, own: ep.pics[i], ep: true, layout: null});
     }
     st.sel = 0; renderScenes(); updateCredits(); updateQC();
     try { localStorage.setItem('bonesEpisode', ep.id); } catch (_) {}
@@ -768,6 +774,30 @@ async function buildProgram() {
   st.prog = {buf, voiceAt, voiceDur: voiceBuf.duration, total, outroAt: st.outro ? outroAt : 1e9, peakDb: 20 * Math.log10(pk || 1e-9), rmsDb: 10 * Math.log10(s / Math.max(1, c) || 1e-9)};
   updateQC();
 }
+// pre-export checks the owner asks for every episode: pictures on their lines, no job-site crane set, lead-in words kept,
+// captions = script word for word, nothing clipped, the gags actually in the timeline
+function episodeChecks(P) {
+  const out = [], pics = [];
+  P.beats.forEach((b, li) => b.cues.forEach(c => { if (c.name === 'pic') pics.push({line: li + 1, i: c.val}); }));
+  const wrong = pics.filter(p => { const sc = st.scenes[p.i], m = sc && sc.own && sc.own.match(/^(\d+)/); return !sc || !sc.photo || m && +m[1] !== p.i + 1; });
+  out.push(`${wrong.length ? '⚠️' : '✅'} Pictures on their lines: ${pics.length - wrong.length} of ${pics.length}` + (wrong.length ? ` (check line ${wrong.map(p => p.line).join(', ')})` : ' (picture 1 on the first [pic] line, and so on)'));
+  // the job-site crane set shows if a line has no picture/background yet, or a cue asks for it
+  const firstBg = P.beats.findIndex(b => b.cues.some(c => ['pic', 'bg', 'diagram'].includes(c.name)));
+  const site = P.beats.some(b => b.cues.some(c => c.name === 'bg' && c.val === 'site')) || firstBg !== 0 || P.beats[0].cues.some(c => c.name === 'pause') && !P.beats[0].cues.some(c => c.name === 'pic');
+  out.push(`${site ? '⚠️' : '✅'} Crane background: ${site ? 'the job-site set can show (first line needs a picture, no [bg: site])' : 'never shown (every moment has a picture, the office or the end card)'}`);
+  const withLead = P.beats.filter(b => LEAD_RE.test(b.text)).length;
+  out.push(`✅ Lead-in words: ${withLead} line(s) start with one; the voice check keeps it (a take that loses it is read again)` + (st.leadKept ? `, ${st.leadKept.ok} of ${st.leadKept.n} confirmed in the audio` : ''));
+  if (st.caps) { const said = st.caps.map(c => c.text).join(' '), shown = st.caps.map(c => capChunks(c).map(ch => ch.map(w => w.x).join(' ')).join(' ')).join(' ');
+    out.push(`${said.split(/\s+/).join(' ') === shown.split(/\s+/).join(' ') && said === P.beats.map(b => b.text).join(' ') ? '✅' : '⚠️'} Captions: match the script word for word (${said.split(/\s+/).length} words)`); }
+  // nothing clipped: every caption group and big text fits the frame at its size
+  { let worst = 0; const prevFont = g.font;
+    for (const c of st.caps || []) for (const ch of capChunks(c)) { const ws = ch.map(w => w.x.toUpperCase()), fs = capFont(ws, 700); g.font = `400 ${fs}px Anton, Impact, sans-serif`; worst = Math.max(worst, ...ws.map(x => g.measureText(x).width * 1.1 / 700)); }
+    for (const b of P.beats) for (const c of b.cues) if (c.name === 'big' || c.name === 'verdict') { g.font = '400 60px Anton, Impact, sans-serif'; worst = Math.max(worst, g.measureText(String(c.val).toUpperCase()).width / 860); }
+    g.font = prevFont; out.push(`${worst <= 1.001 ? '✅' : '⚠️'} Nothing clipped: every caption word and big text fits on screen`); }
+  const gags = []; P.beats.forEach((b, li) => b.cues.forEach(c => { if (['hat', 'move', 'prop'].includes(c.name) && c.val !== 'lean-in') gags.push(`${c.val} (line ${li + 1})`); }));
+  if (gags.length) out.push(`✅ Gags in the timeline: ${gags.join(', ')}`);
+  return out;
+}
 function updateQC(extra) {
   const P = parseScript($('script').value), L = [], pr = st.prog;
   L.push(P.errs.length ? `⚠️ Script cues: ${P.errs.length} note(s): ${P.errs.join(' ')}` : '✅ Script cues: all valid');
@@ -778,13 +808,15 @@ function updateQC(extra) {
   if (st.timeline) {
     const shots = new Set(st.timeline.filter(e => e.name === 'shot').map(e => e.val)), diags = new Set(st.timeline.filter(e => e.name === 'diagram').map(e => e.val));
     L.push(`${shots.size >= 5 ? '✅' : '⚠️'} Camera shots: ${shots.size} kinds (${[...shots].join(', ')})`);
-    L.push(`✅ Diagrams: ${diags.size} (${[...diags].join(', ')})`);
+    if (diags.size) L.push(`✅ Diagrams: ${diags.size} (${[...diags].join(', ')})`);
   }
-  const miss = st.scenes.filter(s => !s.photo).length, own = st.scenes.filter(s => s.photo && !s.credit).length;
+  const miss = st.scenes.filter(s => !s.photo).length, own = st.scenes.filter(s => s.photo && !s.credit && !s.ep).length;
   L.push(`${miss ? '⚠️' : '✅'} Pictures: ${st.scenes.length - miss} of ${st.scenes.length} ready${miss ? ' (tap Find pictures)' : ''}`);
   if (own) L.push(`⚠️ ${own} picture(s) are your own photos: only use photos you own`);
-  L.push('✅ Picture licences: public domain, CC0 or CC BY only (share-alike blocked)');
+  if (st.scenes.some(s => s.ep)) L.push(/BY-SA/i.test(st.epCredits || '') ? '⚠️ Picture licences: some episode photos are CC BY-SA: paste the credits below into the description' : '✅ Picture licences: from the episode credits file (paste them into the description)');
+  else L.push('✅ Picture licences: public domain, CC0 or CC BY only (share-alike blocked)');
   let v = null; try { v = vById[$('voice').value]; } catch (_) {} if (v) L.push(`✅ Voice: ${v.n} (${v.lic})`);
+  for (const x of episodeChecks(P)) L.push(x);
   L.push('✅ Captions and big text stay inside phone safe zones');
   L.push("🎧 Listening review: needs you, since Claude can't hear audio");
   if (extra) L.push(extra);
@@ -850,7 +882,7 @@ async function speakLines(segs, voice, say, pauses = []) {
   await ravenInit(say);
   await ensureVoice(voice, say);
   const rate = 24000, gap = new Float32Array(Math.round(0.16 * rate));
-  const pcm = [], caps = []; let n = 0, pace = 0, paceN = 0;
+  const pcm = [], caps = []; let n = 0, pace = 0, paceN = 0; const leadN = st.leadKept = {n: 0, ok: 0};
   for (let i = 0; i < segs.length; i++) {
     say(segs.length > 1 ? `Bones is reading line ${i + 1} of ${segs.length}…` : 'Bones is warming up his voice…');
     if (pauses[i]) { const z = new Float32Array(Math.round(pauses[i] * rate)); pcm.push(z); n += z.length; }
@@ -859,7 +891,10 @@ async function speakLines(segs, voice, say, pauses = []) {
     let best = null;
     for (let k = 0; k < 3; k++) {
       // the voice model can swallow the first sound of a take, so it says a throwaway "Okay," first and we cut it off at the comma pause
-      const raw = await ravenSay(LEAD_WORD + ttsText(segs[i]), voice, 1234 + k * 977), cutA = cutLead(raw);
+      const raw = await ravenSay(LEAD_WORD + ttsText(segs[i]), voice, 1234 + k * 977); let cutA = cutLead(raw);
+      // the line opens with its own lead-in word ("Okay,", "So,", "Now,"): after the cut it must still start with a short word and its comma pause,
+      // otherwise the cut took the line's own word along with the throwaway one
+      if (cutA && LEAD_RE.test(segs[i]) && !leadIntact(cutA)) { cutA = null; if (k < 2) { say(`Line ${i + 1}: keeping its first word, Bones is reading it again…`); continue; } }
       if (!cutA && k < 2) { say(`Line ${i + 1}: lead-in didn't separate cleanly, Bones is reading it again…`); continue; }
       const a = trimQuiet(cutA ? [cutA] : await ravenSay(ttsText(segs[i]), voice, 1234 + k * 977)), r = a.length / rate / want;
       if (!best || Math.abs(Math.log(r)) < Math.abs(Math.log(best.r))) best = {a, r};
@@ -867,6 +902,7 @@ async function speakLines(segs, voice, say, pauses = []) {
       say(`Line ${i + 1} came out ${r < 1 ? 'short' : 'long'}, Bones is reading it again…`);
     }
     if (best.r > .65 && best.r < 1.6) { pace += best.a.length / rate / words; paceN++; }
+    if (LEAD_RE.test(segs[i])) { leadN.n++; if (leadIntact(best.a)) leadN.ok++; }
     const len = best.a.length;
     caps.push({text: segs[i], start: n / rate, end: (n + len) / rate});
     pcm.push(best.a, gap); n += len + gap.length;
@@ -879,6 +915,14 @@ async function speakLines(segs, voice, say, pauses = []) {
 function ttsText(t) { return t.replace(/\s*:\s*/g, ', ').replace(/\s+/g, ' ').trim(); }
 // cut the model's leading/trailing hiss and dead air, keep a soft lead-in so first sounds like "Wh" are never clipped
 const LEAD_WORD = 'Okay, ';
+// does this audio open with one short word and then a pause (the comma after "Okay," / "So," / "Now,")?
+function leadIntact(a) {
+  const W = 240, r = []; let pk = 0;
+  for (let i = 0; i + W <= a.length; i += W) { let s2 = 0; for (let j = i; j < i + W; j++) s2 += a[j] * a[j]; const v = Math.sqrt(s2 / W); r.push(v); if (v > pk) pk = v; }
+  if (!pk) return false; const on = r.findIndex(v => v > pk * .08); if (on < 0) return false;
+  let run = 0; for (let i = on + 8; i < Math.min(r.length, on + 95); i++) { if (r[i] < pk * .06) { if (++run >= 7) return true; } else run = 0; }   // word 0.08-0.95 s, then at least 70 ms of quiet
+  return false;
+}
 // find the comma pause after the throwaway lead-in and keep only what comes after it
 function cutLead(parts) {
   const n = parts.reduce((x, p) => x + p.length, 0), a = new Float32Array(n); let o = 0; for (const p of parts) { a.set(p, o); o += p.length; }
@@ -1068,6 +1112,14 @@ function buildGestures(caps, beats, tr) {
 function gestureAt(tt) { const p = st.gplan; if (!p) return null; let lo = 0, hi = p.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (p[m].t <= tt) lo = m; else hi = m - 1; } return p[lo]; }
 
 // ---------- captions ----------
+function capFontLine(words, maxW, sp) {   // all the words on one line (full-screen diagrams: one slim plate in the empty band)
+  g.font = `400 ${CAP_PX}px Anton, Impact, sans-serif`; const tw = words.reduce((a, x) => a + g.measureText(x).width + sp, -sp) * 1.06;
+  return Math.max(48, Math.min(84, Math.floor(CAP_PX * maxW / tw)));
+}
+function capFont(words, maxW) {   // caption size: 92 px unless one word is too wide for the line (with its 10% "being said" grow)
+  g.font = `400 ${CAP_PX}px Anton, Impact, sans-serif`; const wmax = Math.max(1, ...words.map(x => g.measureText(x).width));
+  return Math.min(CAP_PX, Math.floor(CAP_PX * maxW / (wmax * 1.1)));
+}
 function capChunks(seg) {
   if (seg._ch) return seg._ch;
   const words = seg.text.split(' '), total = seg.text.length, dur = seg.end - seg.start;
@@ -1080,16 +1132,20 @@ function drawCaption(tt, shot) {
   const seg = st.caps.find(s => tt >= s.start && tt < s.end + 0.25); if (!seg) return;
   const ch = capChunks(seg); let cur = ch[0];
   for (const c of ch) if (tt >= c[0].s) cur = c;
-  g.font = '400 92px Anton, Impact, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const words = cur.map(w => w.x.toUpperCase()), sp = 24;
+  // safe zones: clear of Bones' face, the logo, diagrams, and the Shorts/TikTok/Reels buttons (right rail, bottom title area)
+  const fd = shot === 'fulldiag' && st.capLayout, card = shot === 'card', dia = shot === 'diagram', maxW = fd ? st.capLayout.capW : card ? 700 : dia ? 620 : 760, cx = fd ? st.capLayout.capX : card ? 600 : dia ? 620 : 500, y0 = fd ? st.capLayout.capY : card ? CARD_H + 230 : dia ? 1300 : shot === 'waist' ? 1540 : 1360;   // waist: under the shirt logo, on the vest pockets
+  const fs = fd ? capFontLine(words, maxW, sp) : capFont(words, maxW); g.font = `400 ${fs}px Anton, Impact, sans-serif`;   // a long word (SEVENTY-FIVE-YEAR-OLD) shrinks to fit instead of running off the edge
   const widths = words.map(x => g.measureText(x).width);
   const lines = [[]]; let lw = 0;
-  // safe zones: clear of Bones' face, the logo, diagrams, and the Shorts/TikTok/Reels buttons (right rail, bottom title area)
-  const card = shot === 'card', dia = shot === 'diagram', maxW = card ? 700 : dia ? 620 : 760, cx = card ? 600 : dia ? 620 : 500, y0 = card ? CARD_H + 230 : dia ? 1300 : shot === 'waist' ? 1540 : 1360;   // waist: under the shirt logo, on the vest pockets
-  words.forEach((x, i) => { if (lw + widths[i] > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
+  words.forEach((x, i) => { if (!fd && lw + widths[i] > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += widths[i] + sp; });
   // each new group of words pops in; the word being said grows a touch and turns orange
   const pop = easeSoft(clamp01((tt - cur[0].s + .04) / .16)), bh = lines.length * 100;
   g.save(); g.translate(cx, y0 + bh / 2 - 50); g.scale(.82 + .18 * pop, .82 + .18 * pop); g.translate(-cx, -(y0 + bh / 2 - 50)); g.globalAlpha *= clamp01(pop * 1.6);
+  if (fd) {   // on a full-screen diagram the words sit on a dark plate so the diagram behind never fights them
+    const pw = Math.max(...lines.map(ln => ln.reduce((a, i) => a + widths[i] + sp, -sp))) * 1.1 + 60;
+    g.fillStyle = 'rgba(20,24,30,.88)'; g.beginPath(); if (g.roundRect) g.roundRect(cx - pw / 2, y0 - 58, pw, 116, 26); else g.rect(cx - pw / 2, y0 - 58, pw, 116); g.fill(); }
   lines.forEach((ln, li) => {
     const tw = ln.reduce((a, i) => a + widths[i] + sp, -sp); let x = cx - tw / 2; const y = y0 + li * 100;
     ln.forEach(i => {
@@ -1609,8 +1665,8 @@ function drawArm(side, t) {
 // ---------- rig v3: the jointed Bones ----------
 // arm poses as palm targets in body space (730 x 1488 art); bend picks which way the elbow goes
 const ARM3 = {
-  L: {armExplain: [10, 430, -1], armPoint: [-330, 190, -1], surprised: [10, 70, -1], shrug: [-40, 400, -1], hip: [125, 650, 1], belly: [330, 700, 1], chest: [300, 470, 1], scratch: [70, -330, 1]},
-  R: {armExplain: [720, 430, 1], armPoint: [1060, 190, 1], surprised: [720, 70, 1], shrug: [770, 400, 1], hip: [605, 650, -1], belly: [400, 700, -1], chest: [430, 470, -1], scratch: [660, -330, -1]},
+  L: {armExplain: [10, 430, -1], armPoint: [-330, 190, -1], surprised: [10, 70, -1], shrug: [-40, 400, -1], hip: [125, 650, 1], belly: [330, 700, 1], chest: [300, 470, 1], scratch: [70, -330, 1], you: [250, 300, 1]},
+  R: {armExplain: [720, 430, 1], armPoint: [1060, 190, 1], surprised: [720, 70, 1], shrug: [770, 400, 1], hip: [605, 650, -1], belly: [400, 700, -1], chest: [430, 470, -1], scratch: [660, -330, -1], you: [560, 160, 1]},
 };
 const FULL_H = 2070;   // rig v2/v3 art from hat top to sole, body px
 // ---------- performance layer: moods, blinks, glances, signature moves ----------
@@ -1625,7 +1681,7 @@ const MOOD = {
   serious:   {L: {top: .38, ang: .36}, R: {top: .38, ang: .36}, glint: .75, gest: {L: 'hip', R: 'hip'}, nod: .04, lean: .02},
   thinking:  {L: {top: .22}, R: {top: .22}, glint: 1, gest: {L: 'scratch', R: 'armDown'}, look: {x: .55, y: -.75}, nod: .08},
 };
-const MOVE_LEN = {'hat-tip': 1.45, 'hat-knock': 1.3, 'lean-in': 1.95};
+const MOVE_LEN = {'hat-tip': 1.45, 'hat-knock': 1.3, 'lean-in': 1.95, 'hat-heart': 3.4};
 function moodAt(S, tt) {   // {k, w}: which mood, and how far it has faded in (0..1)
   if (!S || !S.mood || !MOOD[S.mood]) return null; const lt = tt - S.moodT;
   const w = easeIO(lt / .22) * (1 - easeIO((tt - S.moodEnd - .25) / .3)); return w > 0 ? {k: S.mood, w, lt} : null;
@@ -1666,6 +1722,9 @@ function eyesFor(P, S, cam, tt, clock, cur) {
   if (!want && S && S.bg && S.bg.kind === 'pic' && tt - S.bgT >= 0 && tt - S.bgT < 1.1 && S.bgT > .05) want = {x: cam.x > 100 ? -.85 : cam.x < -100 ? .85 : 0, y: -.3};
   if (cur.L === 'scratch') want = {x: .2, y: -.7};
   if (M && M.look) want = {x: lerpN(e.look.x, M.look.x, w), y: lerpN(e.look.y, M.look.y, w)};
+  if (S && S.prop === 'level-hold' && tt >= S.propT && tt < S.propEnd + .2) want = {x: -.85, y: -.3};   // eyes on the level
+  if (cur.R === 'you') want = {x: 0, y: 0};   // pointing at you, looking at you
+  if (mv && mv.k === 'hat-heart' && mv.lt > .6 && mv.lt < 2.9) { e.L.bot = e.R.bot = Math.max(e.L.bot, .3); want = {x: 0, y: .05}; }   // sincere: soft eyes, straight at the lens
   const r = st.react, rl = r ? tt - r.t : 99;
   if (r && r.k === 'doubletake' && rl >= 0 && rl < .45) want = rl < .25 ? {x: .85, y: 0} : {x: 0, y: 0};
   if (r && r.k === 'shake' && rl >= 0 && rl < 1) want = {x: Math.sin(rl * 22) * .5, y: 0};
@@ -1767,23 +1826,27 @@ function drawBonesV3(t, cam) {
   }
   const FRONT = {scratch: 1, chest: 1, belly: 1};
   if (FRONT[cur.L] && hk > .3 || FRONT[prev.L] && k < .55) P.armFront = {L: true};   // hand in front of the body, not hidden behind it
+  if (cur.R === 'you' && hk > .3 || prev.R === 'you' && k < .55) P.armFront = Object.assign({}, P.armFront, {R: true});   // pointing out of the screen: hand in front of the chest
   // the body goes with the gesture: a lean toward a point, a lift for surprise, a little sway into an explaining hand
   const lw = hk * (cur.R === 'armPoint' ? 1 : cur.L === 'armPoint' ? -1 : cur.R === 'armExplain' && cur.L === 'armDown' ? .4 : cur.L === 'armExplain' && cur.R === 'armDown' ? -.4 : 0);
   P.lean += .03 * lw;
   // props in his hands, driven by [prop: level] and [prop: clipboard]
   const S = st.propS;
-  if (S && S.prop) { const lt = tt - S.propT, hold = S.prop === 'clipboard-hold', fly = S.prop === 'clipboard-fly', keep = hold ? Math.max(1, S.propEnd - S.propT) : fly ? .15 : 2.9, w = easeIO(lt / (fly ? .12 : .35)) * (1 - easeIO((lt - keep) / .3));
+  if (S && S.prop && !(S.bgT > S.propT + .01)) { const lt = tt - S.propT, hold = S.prop === 'clipboard-hold' || S.prop === 'level-hold', fly = S.prop === 'clipboard-fly', keep = hold ? Math.max(1, S.propEnd - S.propT) : fly ? .15 : 2.9, w = easeIO(lt / (fly ? .12 : .35)) * (1 - easeIO((lt - keep) / .3));
     const snapT = S.prop === 'level' ? levelSnapAt({t: S.propT, end: S.propEnd}) - S.propT : 99;
     st.levelBits = null;
     if (S.prop === 'level' && lt >= snapT) { st.levelBits = {t: lt - snapT}; if (lt < snapT + 1.2) P.face = 'o'; }
     if (fly && lt >= .3) st.clipFly = {t: lt - .3, at: E.toWorld(P, {x: 250, y: 560}), s};
     if (lt >= 0 && lt < Math.max(keep + .3, snapT + .4) && w > 0) {
       if (S.prop === 'level' && lt >= snapT) { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 560, y: 470}), 1); const k2 = 1 - easeIO((lt - snapT - .5) / .4); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, k2), f: lerpN(P.arms.R.f, ik.f, k2)}; st.levelBits.at = E.toWorld(P, {x: 560, y: 470}); st.levelBits.s = s; }
+      else if (S.prop === 'level-hold') {   // holds his level straight up against whatever is beside him (the tree on a diagram)
+        const ik = E.armIK(P, 'L', E.toWorld(P, {x: 20, y: -200}), -1); P.arms.L = {u: lerpN(P.arms.L.u, ik.u, w), f: lerpN(P.arms.L.f, ik.f, w)};
+        P.hold.L = 'level'; P.propState.level = {abs: Math.PI / 2, bubble: Math.sin(lt * 5) * .12 * Math.max(0, 1 - lt / 1.6)}; }
       else if (S.prop === 'level') { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 560, y: 470}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, w), f: lerpN(P.arms.R.f, ik.f, w)};
         P.hold.R = 'level'; P.propState.level = {abs: -2 * DEG, bubble: easeIO((lt - .4) / .9) * 1.4 - .4}; }
       else { const ik = E.armIK(P, 'L', E.toWorld(P, {x: 250, y: 560}), 1); P.arms.L = {u: lerpN(P.arms.L.u, ik.u, w), f: lerpN(P.arms.L.f, ik.f, w)};
-        P.hold.L = 'clipboard'; P.propState.clipboard = {tilt: -.12, dx: 0, dy: -20, ticks: 5, fail: S.prop === 'clipboard' && lt > .5 ? lt - .5 : 0};
-        if (S.prop === 'clipboard' && lt < .8) {   // raise the rubber stamp, slam it down
+        P.hold.L = 'clipboard'; P.propState.clipboard = {tilt: -.12, dx: 0, dy: -20, ticks: 5, fail: S.prop === 'clipboard' && lt > .5 ? lt - .5 : 0, pass: S.prop === 'clipboard-pass' && lt > .5 ? lt - .5 : 0};
+        if ((S.prop === 'clipboard' || S.prop === 'clipboard-pass') && lt < .8) {   // raise the rubber stamp, slam it down
           const up = E.toWorld(P, {x: 330, y: 230}), dn = E.toWorld(P, {x: 290, y: 540}), q = lt < .35 ? 0 : lt < .5 ? easeIO((lt - .35) / .15) : 1;
           const tgt = {x: lerpN(up.x, dn.x, q), y: lerpN(up.y, dn.y, q)}, ik = E.armIK(P, 'R', tgt, 1), wr = easeIO(lt / .25) * (1 - easeIO((lt - .65) / .15));
           P.arms.R = {u: lerpN(P.arms.R.u, ik.u, wr), f: lerpN(P.arms.R.f, ik.f, wr)}; if (wr > .5) P.hold.R = 'stamp'; if (lt > .5) P.face = 'wide';
@@ -1828,6 +1891,18 @@ function drawBonesV3(t, cam) {
     const kn = hit(.42) + hit(.64);
     if (w > 0) { const ik = E.armIK(P, 'R', E.toWorld(P, {x: 640 - 60 * kn, y: -320}), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, w), f: lerpN(P.arms.R.f, ik.f, w)}; if (w > .25) P.armFront = Object.assign({}, P.armFront, {R: true});
       P.hat = P.hat || {dx: 0, dy: 0, rot: 0}; P.hat.dx -= 7 * kn; P.hat.rot -= .04 * kn; P.head -= .05 * kn; if (lt > .7) P.face = 'wide'; }
+  }
+  if (mv && mv.k === 'hat-heart' && E.hasHat && E.hasHat() && E.hatAnchor) {   // signature: hard hat off, over his heart, two slow nods, back on
+    const lt = mv.lt, reach = easeIO(lt / .3) * (1 - easeIO((lt - 3.05) / .3));
+    const off = easeIO((lt - .3) / .45) * (1 - easeIO((lt - 2.65) / .4));
+    const nodW = clamp01((lt - .85) / .15) * (1 - clamp01((lt - 2.55) / .15));
+    if (nodW > 0) { const ph = Math.sin(Math.PI * clamp01((lt - .85) / 1.7) * 2); P.headLift -= Math.abs(ph) * 22 * nodW; P.head += Math.abs(ph) * .05 * nodW; }
+    const top = E.hatAnchor(P), heart = {x: 420, y: 440};
+    const hx = lerpN(top.x, heart.x, off), hy = lerpN(top.y, heart.y, off) - Math.sin(Math.PI * off) * 60;
+    const hs = 1 - .2 * off; if (off > .005) { P.hat = Object.assign(P.hat || {dx: 0, dy: 0, rot: 0}, {gone: true}); P.hatBody = {x: hx, y: hy, rot: -.14 * off, sc: hs}; }
+    if (reach > 0) { const grip = off > .005 ? {x: hx + 190 * hs, y: hy - 110 * hs} : {x: 600, y: -225};
+      const ik = E.armIK(P, 'R', E.toWorld(P, grip), 1); P.arms.R = {u: lerpN(P.arms.R.u, ik.u, reach), f: lerpN(P.arms.R.f, ik.f, reach)};
+      if (reach > .25) P.armFront = Object.assign({}, P.armFront, {R: true}); }
   }
   if (pop != null && pop < POP_FALL) for (const side of ['L', 'R']) P.arms[side] = armSpec(E, P, side, 'surprised', t, 0);   // arms up on the way down
   P.eyes = eyesFor(P, SS, cam, tt, clock, cur);
@@ -1961,13 +2036,14 @@ function stateAt(tt, tl) {
     else if (ev.name === 'prop') { S.prop = v; S.propT = ev.t; S.propEnd = ev.end ?? ev.t + 3; }
     else if (ev.name === 'scene') { S.scene = v; S.sceneT = ev.t; }
     else if (ev.name === 'gag') { S.gag = v; S.gagT = ev.t; S.gagEnd = ev.end ?? ev.t + 3; S.gagBanana = bananaAt(ev); if (v === 'waterbed') { S.prevBg = S.bg; S.prevBgT = S.bgT; S.bgT = ev.t; S.bg = {kind: 'gag', g: v}; } }
-    else if (ev.name === 'verdict') { S.verdict = v; S.verdT = ev.t + (V3.ready ? .45 : 0); }
+    else if (ev.name === 'verdict') { S.verdict = v; S.verdT = ev.t + (V3.ready ? .45 : 0); S.verd0 = ev.t; }
     else if (ev.name === 'sting') S.sting = ev.t;
     else if (ev.name === 'hat') { S.hat = v; S.hatT = ev.t; S.hatEnd = ev.end ?? ev.t + 3; if (v === 'bounce') { S.bounce = true; S.bounceT = ev.t; } if (v === 'fly' || v === 'on' || v === 'crooked') S.bounce = false; }
     else if (ev.name === 'sway') { S.sway = v === 'on'; S.swayT = ev.t; }
     else if (ev.name === 'bones') { S.bones = v !== 'exit'; S.bonesT = ev.t; S.bonesPop = v === 'pop'; }
     else if (ev.name === 'mood') { S.mood = v === 'normal' ? null : v; S.moodT = ev.t; S.moodEnd = ev.end ?? ev.t + 3; }
     else if (ev.name === 'move') { S.move = v; S.moveT = ev.t; }
+    else if (ev.name === 'spot') { S.spot = v; S.spotEnd = ev.end ?? ev.t + 3; }
     else if (ev.name === 'duck') S.duck = S.bg.kind === 'diagram' ? S.bg.d : 'any';
   }
   return S;
@@ -1976,10 +2052,46 @@ function stateAt(tt, tl) {
 const SHOT = {wide: {s: 62, x: 260, y: H - 120}, full: {s: 106, x: 0, y: H - 110}, side: {s: 86, x: 250, y: H - 120},
   waist: {s: 160, x: 0, y: H + 585}, close: {s: 240, x: 0, y: H + 1330}, diagram: {s: 46, x: -390, y: H - 50}};
 const shotKey = (name, bg) => name === 'full' && bg && ['pic', 'pisa', 'gag'].includes(bg.kind) ? 'side' : name;
-const picTall = S => { const sc = S.bg && S.bg.kind === 'pic' && st.scenes[S.bg.i], im = sc && sc.photo; return !!(im && im.height > im.width * 1.3); };   // a portrait diagram card: Bones tucks into the corner
+// a diagram is a picture whose file name says "diagram" (numbered sets and ready episodes); found pictures fall back to a tall card shape
+const isDiag = sc => !!(sc && sc.photo && (sc.own ? /diagram/i.test(sc.own) : sc.photo.height > sc.photo.width * 1.3));
+const picTall = S => { const sc = S.bg && S.bg.kind === 'pic' && st.scenes[S.bg.i]; return isDiag(sc) && !st.diagFull; };   // a portrait diagram card: Bones tucks into the corner
+const picFull = S => { const sc = S.bg && S.bg.kind === 'pic' && st.scenes[S.bg.i]; return isDiag(sc) && !!st.diagFull; };   // episode asks for full-screen diagrams
+// full-screen diagram: find its quietest bands (fewest marks on the background colour) for captions and big text, so they cover as little of it as possible
+function diagLayout(sc) {
+  if (sc.layout) return sc.layout;
+  const cw = 108, ch = 192, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(sc.photo, 0, 0, cw, ch);
+  let d; try { d = x.getImageData(0, 0, cw, ch).data; } catch (_) { return sc.layout = {capY: 1180, bigY: 330}; }
+  const hist = new Map(); for (let i = 0; i < d.length; i += 4) { const k = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | d[i + 2] >> 4; hist.set(k, (hist.get(k) || 0) + 1); }
+  let bk = 0, bn = -1; for (const [k, n] of hist) if (n > bn) { bn = n; bk = k; }
+  const br = (bk >> 8 & 15) * 16 + 8, bg2 = (bk >> 4 & 15) * 16 + 8, bb = (bk & 15) * 16 + 8, busy = new Uint8Array(cw * ch);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) busy[j] = Math.abs(d[i] - br) + Math.abs(d[i + 1] - bg2) + Math.abs(d[i + 2] - bb) > 60 ? 1 : 0;
+  // a band is good when a wide stretch of it is completely empty: the words go there, centred on that stretch.
+  // The bottom padding of the title bar (rows 22-24) counts as empty, so the plate may tuck up against it.
+  const isBusy = (y, xx) => y >= 25 && busy[y * cw + xx];
+  const span = (y0, h) => { let best = [0, 0], run = 0; for (let xx = 4; xx < 104; xx++) { let free = true; for (let y = y0; y < y0 + h && free; y++) if (isBusy(y, xx)) free = false;
+    run = free ? run + 1 : 0; if (run > best[1] - best[0]) best = [xx - run + 1, xx + 1]; } return best; };
+  const marks = (y0, h) => { let n = 0; for (let y = y0; y < y0 + h; y++) for (let xx = 10; xx < 98; xx++) n += isBusy(y, xx) ? 1 : 0; return n; };
+  const pick = (h, need, skip) => { let b = null, f = null;   // rows 22-128 (220-1280 px): under the title bar, above Bones' corner and the phone buttons
+    for (let y = 22; y + h <= 128; y++) { if (skip && y + h > skip[0] - 1 && y < skip[1] + 1) continue; const [a, z] = span(y, h);
+      if (z - a >= need && (!b || z - a > b.w + 4)) b = {y, a, z, w: z - a};
+      const m = marks(y, h); if (!f || m < f.m) f = {y, m}; }
+    return b || {y: f.y, a: 10, z: 98, w: 88, fallback: true}; };   // nothing empty enough: the least busy band, centred
+  const fit = (c, w) => Math.min(W - 40 - w / 2, Math.max(40 + w / 2, c));
+  const cap = pick(12, 55), big = pick(15, 45, [cap.y, cap.y + 12]);
+  const capW = Math.min(980, cap.w * 10 - 70), bigW = Math.min(900, big.w * 10 - 60);
+  return sc.layout = {capY: cap.y * 10 + 62, capX: fit((cap.a + cap.z) * 5, capW), capW, bigY: big.y * 10 + 75, bigX: fit((big.a + big.z) * 5, bigW), bigW};
+}
+const curLayout = S => picFull(S) ? diagLayout(st.scenes[S.bg.i]) : null;
+// [spot: left|right] on a diagram shot: where Bones stands on a full-screen diagram (left is a bit bigger, for holding things up to it)
+const SPOT = {left: {s: 54, x: -170, y: H - 36}, right: {s: 46, x: 390, y: H - 50}};
 const picFresh = (S, tt) => S.bg && S.bg.kind === 'pic' && ['waist', 'close'].includes(S.shot) && S.shotT <= S.bgT + .01;   // the picture came in with (or after) this shot: keep it visible
 function camAt(S, tt) {
-  const fresh = picFresh(S, tt), a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], b = fresh || picTall(S) && !['waist', 'close'].includes(S.shot) ? (picTall(S) ? SHOT.diagram : SHOT.side) : SHOT[shotKey(S.shot, S.bg)], k = S.shotT < .05 ? 1 : easeIO((tt - S.shotT) / .45);   // the first shot starts cut, not mid-move
+  const fresh = picFresh(S, tt) && !picFull(S), a = SHOT[shotKey(S.prevShot, S.prevBg || S.bg)], k = S.shotT < .05 ? 1 : easeIO((tt - S.shotT) / .45);   // the first shot starts cut, not mid-move
+  let b = fresh || picTall(S) && !['waist', 'close'].includes(S.shot) ? (picTall(S) ? SHOT.diagram : SHOT.side) : SHOT[shotKey(S.shot, S.bg)];
+  const spot = S.spot && tt < (S.spotEnd ?? 1e9) + .2 ? S.spot : null;
+  if (picFull(S) && S.shot === 'diagram' && spot) b = SPOT[spot];
+  else if (picFull(S) && spot) b = Object.assign({}, b, {x: spot === 'right' ? 385 : -385});   // other shots: same size, moved to that side of the diagram
   const cut = Math.abs(S.bgT - S.shotT) < .01 || S.bgT > S.shotT && tt - S.bgT < .45 && (fresh || picTall(S));   // new scene = hard cut, Bones never slides across a fresh picture
   const kk = cut ? 1 : k;
   let c = {s: a.s + (b.s - a.s) * kk, x: a.x + (b.x - a.x) * kk, y: a.y + (b.y - a.y) * kk};
@@ -1992,7 +2104,10 @@ function camAt(S, tt) {
   if (S.move === 'lean-in' && S.shot !== 'diagram') {   // [move: lean-in]: he leans into the lens, like he's telling you a secret
     const rl = tt - S.moveT, z = 1 + .18 * (rl < 0 ? 0 : rl < .3 ? easeIO(rl / .3) : rl < 1.5 ? 1 : 1 - easeIO((rl - 1.5) / .45));
     c.y += 1280 * c.s * (z - 1) / 100 * .82; c.s *= z; }
-  c.lean = S.shot === 'diagram' ? .06 * (S.shotT < -1 ? 1 : easeIO((tt - S.shotT) / .45)) : 0;
+  if (S.gesture === 'you' && S.shot !== 'diagram') {   // [gesture: you]: a small push in while he points at the viewer
+    const rl = tt - S.gestT, z = 1 + .1 * (rl < 0 ? 0 : rl < .3 ? easeIO(rl / .3) : rl < 2.2 ? 1 : 1 - easeIO((rl - 2.2) / .4));
+    c.y += 1280 * c.s * (z - 1) / 100 * .78; c.s *= z; }
+  c.lean = S.shot === 'diagram' ? .06 * (spot === 'right' && picFull(S) ? -1 : 1) * (S.shotT < -1 ? 1 : easeIO((tt - S.shotT) / .45)) : 0;
   return c;
 }
 const AUTO = [['armDown', 'armExplain'], ['armDown', 'armPoint'], ['armExplain', 'armDown'], ['armDown', 'armDown'], ['armExplain', 'armExplain'], ['armPoint', 'armDown']];
@@ -2033,8 +2148,9 @@ function drawBgOne(b, lt, t, S) {
   if (b.kind === 'pic') {
     const sc = st.scenes[b.i];
     if (sc && sc.photo) {
-      const p = sc.photo, card = p.height > p.width * 1.3;   // tall diagram cards are shown whole: no zoom, no pan, nothing clipped
-      if (card) { g.fillStyle = '#f3efe4'; g.fillRect(0, 0, W, H); }
+      const p = sc.photo, dg = isDiag(sc), card = dg && !st.diagFull;   // tall diagram cards are shown whole: no zoom, no pan, nothing clipped
+      if (dg) { g.fillStyle = '#f3efe4'; g.fillRect(0, 0, W, H); }
+      if (dg && st.diagFull) { const fs = Math.min(W / p.width, H / p.height); g.drawImage(p, (W - p.width * fs) / 2, (H - p.height * fs) / 2, p.width * fs, p.height * fs); return; }   // full screen, whole, still
       const s = card ? Math.min(W / p.width, CARD_H / p.height) : Math.max(W / p.width, H / p.height) * (1.03 + 0.06 * clamp01(lt / 8)), ox = card ? 0 : (b.i % 2 ? -1 : 1) * 24 * clamp01(lt / 8);
       g.drawImage(p, (W - p.width * s) / 2 + ox, card ? 0 : (H - p.height * s) / 2, p.width * s, p.height * s);
       const gr = g.createLinearGradient(0, H * .5, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)');
@@ -2195,14 +2311,15 @@ function drawProp(S, tt) {
 function drawBig(S, tt) {
   if (!S.big) return; const lt = tt - S.bigT; if (lt < 0 || lt > 2.3) return;
   const s = easeBack(lt / .3), a = 1 - clamp01((lt - 2) / .3), txt = S.big.toUpperCase();
-  g.save(); g.globalAlpha = a; g.translate(W / 2 - 40, picTall(S) && !['waist', 'close'].includes(S.shot) || picFresh(S, tt) && picTall(S) ? CARD_H + 95 : 330); g.rotate(-3 * DEG); g.scale(s, s);
+  const lay = curLayout(S);
+  g.save(); g.globalAlpha = a; g.translate(lay ? lay.bigX : W / 2 - 40, lay ? lay.bigY : picTall(S) && !['waist', 'close'].includes(S.shot) || picFresh(S, tt) && picTall(S) ? CARD_H + 95 : 330); g.rotate(-3 * DEG); g.scale(s, s);
   let size = 130; g.font = `400 ${size}px Anton, Impact, sans-serif`;
-  while (g.measureText(txt).width > 860 && size > 60) { size -= 6; g.font = `400 ${size}px Anton, Impact, sans-serif`; }
+  const bw = lay ? lay.bigW : 860; while (g.measureText(txt).width > bw && size > 60) { size -= 6; g.font = `400 ${size}px Anton, Impact, sans-serif`; }
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 24; g.strokeStyle = '#111'; g.strokeText(txt, 0, 0);
   g.fillStyle = '#FF6A00'; g.fillText(txt, 0, 0); g.restore();
 }
 function drawVerdict(S, tt) {
-  if (!S.verdict) return; const lt = tt - S.verdT; if (lt < 0 || lt > 3) return;   // (verdT already includes the stamp swing in rig v3)
+  if (!S.verdict || S.bgT > S.verd0 + .01) return; const lt = tt - S.verdT; if (lt < 0 || lt > 3) return;   // gone once the next picture comes in   // (verdT already includes the stamp swing in rig v3)
   const s = 1 + .8 * (1 - clamp01(lt / .18)), a = 1 - clamp01((lt - 2.7) / .3), txt = S.verdict.toUpperCase();
   g.save(); g.globalAlpha = a; g.translate(W / 2 - 30, 330); g.rotate(-7 * DEG); g.scale(s, s);
   let size = 92; g.font = `400 ${size}px Anton, Impact, sans-serif`;
@@ -2253,11 +2370,11 @@ function drawAll(t, lv, pt) {
   const cam = camAt(S, at), arms = armsAt(S, at, live, cam);
   S._tt = at; S._cam = cam;
   // camera shake when the inspection stamp lands
-  g.save(); if (V3.ready && S.prop === 'clipboard') { const k = at - S.propT - .5; if (k > 0 && k < .35) { const a = 16 * (1 - k / .35); g.translate(Math.sin(k * 90) * a, Math.cos(k * 77) * a); } }
+  g.save(); if (V3.ready && (S.prop === 'clipboard' || S.prop === 'clipboard-pass')) { const k = at - S.propT - .5; if (k > 0 && k < .35) { const a = 16 * (1 - k / .35); g.translate(Math.sin(k * 90) * a, Math.cos(k * 77) * a); } }
   if (S.sway) { const sw = clamp01((at - S.swayT) / 1.2), ph = at * 2 * Math.PI * .9;
     g.translate(W / 2, H * .6); g.rotate(Math.sin(ph) * .014 * sw); g.scale(1.05, 1.05); g.translate(-W / 2 + Math.sin(ph) * 16 * sw, -H * .6); }
   drawBack(S, at, t);
-  if (st.pro && S.bg && (S.bg.kind === 'pic' || S.bg.kind === 'photo')) {   // a soft vignette pulls the eye to Bones and the middle of the picture
+  if (st.pro && S.bg && (S.bg.kind === 'pic' && !picFull(S) || S.bg.kind === 'photo')) {   // a soft vignette pulls the eye to Bones and the middle of the picture
     if (!st._vig) { const vg = g.createRadialGradient(W / 2, H * .48, H * .28, W / 2, H * .5, H * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.42)'); st._vig = vg; }
     g.save(); g.fillStyle = st._vig; g.fillRect(-60, -60, W + 120, H + 120); g.restore(); }
   { const ps = arms.since > 0 ? stateAt(arms.since - .01, tl) : null, pa = ps ? armsAt(ps, arms.since - .01, live, camAt(ps, arms.since - .01)) : {L: 'armDown', R: 'armDown'}; st.prevArms = {L: pa.L, R: pa.R}; }
@@ -2273,7 +2390,8 @@ function drawAll(t, lv, pt) {
   if (S.prop === 'clipboard' && !V3.ready) drawProp(S, at);
   if (S.prop === 'level' && V3.ready) { const lt = at - S.propT; if (lt > 1.4 && lt < 3.2) { g.save(); g.globalAlpha = clamp01((lt - 1.4) / .3) * (1 - clamp01((lt - 2.9) / .3)); dLabel('NOT EVEN CLOSE', W / 2, 330, 1, {align: 'center', size: 56, box: '#d9381e'}); g.restore(); } }
   g.restore();
-  drawBig(S, at); drawVerdict(S, at); drawCaption(tt, picTall(S) && (picFresh(S, at) || !['waist', 'close'].includes(S.shot)) ? 'card' : picFresh(S, at) ? 'full' : S.shot); drawSting(S, at);
+  st.capLayout = curLayout(S);
+  drawBig(S, at); drawVerdict(S, at); drawCaption(tt, st.capLayout ? 'fulldiag' : picTall(S) && (picFresh(S, at) || !['waist', 'close'].includes(S.shot)) ? 'card' : picFresh(S, at) ? 'full' : S.shot); drawSting(S, at);
   g.font = '700 26px Inter, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.55)';
   g.fillText('WORKING BONES', 50, 150);
 }
@@ -2328,12 +2446,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && st.
 
   // cue palette: every cue the studio understands, grouped, one tap to insert at the cursor
   const C = {
-    'Camera': ['shot: wide', 'shot: full', 'shot: waist', 'shot: close', 'shot: diagram', 'pause', 'sting', 'sway: on', 'sway: off'],
+    'Camera': ['shot: wide', 'shot: full', 'shot: waist', 'shot: close', 'shot: diagram', 'spot: left', 'spot: right', 'pause', 'sting', 'sway: on', 'sway: off'],
     'Mood': ['mood: happy', 'mood: proud', 'mood: shocked', 'mood: skeptical', 'mood: laughing', 'mood: worried', 'mood: serious', 'mood: thinking'],
-    'Moves': ['move: hat-tip', 'move: hat-knock', 'move: lean-in', 'bones: pop', 'bones: enter', 'bones: exit', 'react: nod', 'react: shake', 'react: tilt', 'react: doubletake'],
-    'Gestures': ['gesture: point', 'gesture: explain', 'gesture: both', 'gesture: shrug', 'gesture: hands-hips', 'gesture: scratch', 'gesture: surprised', 'gesture: laugh', 'gesture: wink'],
+    'Moves': ['move: hat-tip', 'move: hat-knock', 'move: lean-in', 'move: hat-heart', 'bones: pop', 'bones: enter', 'bones: exit', 'react: nod', 'react: shake', 'react: tilt', 'react: doubletake'],
+    'Gestures': ['gesture: point', 'gesture: explain', 'gesture: both', 'gesture: shrug', 'gesture: hands-hips', 'gesture: scratch', 'gesture: surprised', 'gesture: laugh', 'gesture: wink', 'gesture: you'],
     'On screen': ['pic: ', 'big: ', 'verdict: ', 'bg: office', 'bg: site', 'bg: print', 'bg: dark', 'duck'],
-    'Props & gags': ['prop: clipboard', 'prop: clipboard-hold', 'prop: clipboard-fly', 'prop: level', 'hat: bounce', 'hat: fly', 'hat: clamp', 'hat: crooked', 'hat: on'],
+    'Props & gags': ['prop: clipboard', 'prop: clipboard-pass', 'prop: clipboard-hold', 'prop: clipboard-fly', 'prop: level', 'prop: level-hold', 'hat: bounce', 'hat: fly', 'hat: clamp', 'hat: crooked', 'hat: on'],
     'Sound': ['sfx: thud', 'sfx: creak', 'sfx: drill', 'sfx: crack', 'sfx: ding', 'sfx: whoosh', 'sfx: stamp', 'sfx: wind', 'sfx: splash'],
   };
   const cats = $('cueCats'), pal = $('cuePal'), ta = $('script');

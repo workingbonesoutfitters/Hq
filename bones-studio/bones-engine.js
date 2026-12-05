@@ -168,6 +168,8 @@ function splitHat() {
   IM.hat = h;
 }
 E.hasHat = () => !!IM.hat;
+// where the hard hat sits on his head, in body pixels (same space as P.hatBody), for moves that take it off
+E.hatAnchor = P => { const a = P.head || 0, oy = -R.headH.closed + 50 + 260; return {x: R.neck[0] - Math.sin(a) * oy, y: R.neck[1] - (P.headLift || 0) + Math.cos(a) * oy}; };
 E.hatArt = () => ({hat: IM.hat, hatless: IM.hatless});   // for previews and tests
 const sub = (a, b) => V(a.x - b.x, a.y - b.y), hyp = v => Math.hypot(v.x, v.y);
 const rot = (v, a) => V(v.x * Math.cos(a) - v.y * Math.sin(a), v.x * Math.sin(a) + v.y * Math.cos(a));
@@ -295,6 +297,8 @@ E.drawBones = (g, P, props) => {
     if (!P.hat.gone) { const hx = -300 + 300, hy = -R.headH.closed + 50 + 260; g.save(); g.translate(hx + (P.hat.dx || 0), hy + (P.hat.dy || 0)); g.rotate(P.hat.rot || 0); g.drawImage(IM.hat, -300, -260); g.restore(); }
   } else { g.drawImage(hd, -300, -R.headH.closed + 50); drawEyes(g, hk, P.eyes, -300, -R.headH.closed + 50); }
   g.restore();
+  if (P.hatBody && IM.hat) {   // hat off the head and held in body space (e.g. over his heart); the hand is drawn on top
+    const hb = P.hatBody; g.save(); g.translate(hb.x, hb.y); g.rotate(hb.rot || 0); g.scale(hb.sc || 1, hb.sc || 1); g.drawImage(IM.hat, -300, -260); g.restore(); }
   for (const s of ['L', 'R']) if (front[s]) arm[s] = drawArmPiece(g, s, A[s].u, A[s].f);   // e.g. hand on the hat
   g.restore();
   // held props: drawn at the palm, then the forearm is redrawn on top so the hand reads as a grip
@@ -344,6 +348,7 @@ E.props = {
     g.font = '800 20px Inter, sans-serif'; g.fillStyle = '#333'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('INSPECTION', 0, -78);
     g.strokeStyle = '#9aa3ad'; g.lineWidth = 3; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-62, -50 + i * 26); g.lineTo(62, -50 + i * 26); g.stroke(); }
     if (st.ticks) { g.strokeStyle = '#1a1a1a'; g.lineWidth = 4; for (let i = 0; i < Math.min(5, st.ticks); i++) { g.beginPath(); g.moveTo(-60, -56 + i * 26); g.lineTo(-48, -46 + i * 26); g.lineTo(-30, -70 + i * 26); g.stroke(); } }
+    if (st.pass > 0) { const f = clamp01(st.pass * 4); g.globalAlpha = clamp01(st.pass * 3); g.save(); g.rotate(-14 * DEG); g.scale(1 + (1 - f) * .8, 1 + (1 - f) * .8); g.strokeStyle = '#1f8a3b'; g.lineWidth = 7; g.strokeRect(-78, -30, 156, 60); g.fillStyle = '#1f8a3b'; g.font = '400 50px Anton, Impact, sans-serif'; g.textBaseline = 'middle'; g.fillText('PASS', 0, 2); g.restore(); g.globalAlpha = 1; }
     if (st.fail > 0) { const f = clamp01(st.fail * 4); g.globalAlpha = clamp01(st.fail * 3); g.save(); g.rotate(-14 * DEG); g.scale(1 + (1 - f) * .8, 1 + (1 - f) * .8); g.strokeStyle = '#d9381e'; g.lineWidth = 7; g.strokeRect(-78, -30, 156, 60); g.fillStyle = '#d9381e'; g.font = '400 50px Anton, Impact, sans-serif'; g.textBaseline = 'middle'; g.fillText('FAIL', 0, 2); g.restore(); }
     g.restore();
   },
