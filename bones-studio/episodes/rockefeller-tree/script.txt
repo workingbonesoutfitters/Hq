@@ -11,5 +11,5 @@
 [shot: full][pic: Habitat for Humanity build][mood: thinking] Now, a seventy-five-year-old tree, about six weeks of lights, then maybe a house.
 [shot: wide][spot: right][pic: diagram, fair trade][big: WORTH IT?][sfx: stamp][move: hat-heart] Okay, worth it? I say yes. Tree today, house tomorrow.
 [shot: waist][bg: office][pause][verdict: 10 OUT OF 10][prop: clipboard-pass][gesture: hands-hips] Alright, foreman's verdict? Ten out of ten.
-[shot: waist][pic: the tree over the fountain][gesture: you] Now, like if you agree. Subscribe for the next inspection.
-[shot: diagram][pic: diagram, yes or no][big: YES OR NO?][sfx: ding] Okay, agree or disagree? Comment yes or no.
+[shot: waist][pic: the tree over the fountain][gesture: you] Now, hit like if you're with me.
+[shot: diagram][pic: diagram, yes or no][big: PROVE ME WRONG][sfx: ding][mood: skeptical] Okay, think I'm wrong? Comment no and tell me why. Subscribe for the next inspection.
