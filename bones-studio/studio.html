@@ -308,7 +308,7 @@ st.scenes = []; st.sel = 0; st.music = true; st.outro = true; st.pro = true; st.
 
 // ---------- cue script: the approved script drives shots, diagrams, gestures, sounds ----------
 const CUE_RE = /\[\s*([a-z-]+)\s*(?::\s*([^\]]*))?\]/gi;
-const LEAD_RE = /^(okay|ok|so|now|well|alright|right|yes|yep|look|hey)\s*[,!?.]/i;   // a script line that starts with its own lead-in word
+const LEAD_RE = /^(okay|ok|so|now|well|alright|right|yes|yep|look|hey|whoa)\s*[,!?.]/i;   // a script line that starts with its own lead-in word
 const CAP_PX = 92;
 
 const SHOTS = ['wide', 'full', 'waist', 'close', 'diagram'];
