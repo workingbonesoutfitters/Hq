@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TCM Studio">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://whvgwshdppluudzkhcqp.supabase.co; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>The Control Machine · Studio</title>
+<style>
+:root{--bg:#121212;--bg2:#1C1B19;--paper:#D9CBA8;--bone:#EDE4D0;--ink:#1A1714;--brass:#A68A5B;--steel:#8A8F94;--red:#B3261E;--green:#5E7A4E;--amber:#C08A2E}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--bone);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{padding:18px 18px 8px;border-bottom:1px solid #2a2825}h1{font:600 19px Georgia,serif;letter-spacing:.14em;margin:0}h1 b{color:var(--red)}
+.sub{color:var(--steel);font:12px ui-monospace,Menlo,monospace;letter-spacing:.08em;margin-top:4px}
+main{padding:14px}.card{background:var(--bg2);border:1px solid #2c2a26;border-radius:12px;padding:14px;margin:0 0 12px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.muted{color:var(--steel);font-size:13px}
+.tag{display:inline-block;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.06em;padding:3px 7px;border:2px solid currentColor;border-radius:3px}
+.CONFIRMED,.ESTABLISHED,.verified,.approved,.done{color:#7FA36A}.STRONGLY{color:#9AAE6F}.PLAUSIBLE,.in_review,.queued,.running{color:var(--amber)}
+.INCONCLUSIVE,.draft,.sourced{color:var(--steel)}.UNSUBSTANTIATED{color:#B08560}.CONTRADICTED,.retracted,.failed,.changes_requested{color:#E05A50}
+button{font:600 15px -apple-system,system-ui;border:0;border-radius:10px;padding:12px 14px;background:#2c2a26;color:var(--bone);min-height:44px}
+button.go{background:var(--brass);color:#141210}button.stop{background:#3a1715;color:#F2B8B3}button:disabled{opacity:.45}
+input,select,textarea{width:100%;font:16px -apple-system,system-ui;background:#0e0e0d;color:var(--bone);border:1px solid #3a3732;border-radius:10px;padding:11px;margin:4px 0 10px}
+textarea{min-height:70px}label{font-size:13px;color:var(--steel)}
+.scene{border-left:3px solid var(--brass);padding:4px 0 4px 10px;margin:10px 0}.scene .n{font:12px ui-monospace,Menlo,monospace;color:var(--brass)}
+.doc{background:var(--paper);color:var(--ink);border-radius:6px;padding:12px;font:13px ui-monospace,Menlo,monospace}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0d0d0c;border-top:1px solid #2a2825;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border-radius:0;color:var(--steel);font-size:13px;padding:14px 4px}nav button.on{color:var(--bone);box-shadow:inset 0 2px 0 var(--red)}
+.msg{padding:10px 12px;border-radius:10px;margin:0 0 12px;background:#26231f}.msg.bad{background:#3a1715;color:#F2B8B3}.msg.ok{background:#1f2b1a;color:#CFE3C2}
+a{color:var(--brass)}.src{font-size:13px;margin:6px 0;padding-left:10px;border-left:2px solid #3a3732}
+</style>
+</head>
+<body>
+<header><h1>THE CONTROL <b>MACHINE</b></h1><div class="sub">STUDIO · APPROVALS · EVIDENCE VAULT</div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+"use strict";
+// Separate session key on purpose: sharing HQ's "hq_sess" would rotate its refresh token and sign the main dashboard out.
+const U="https://whvgwshdppluudzkhcqp.supabase.co",K="sb_publishable_NBCZbtnprQY7ffHOeTe4kQ_PCBF9skl";
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cls=s=>esc(String(s||"").split(" ")[0]);
+let S=null;try{S=JSON.parse(LS.get("hq_tcm_sess"))}catch(e){}
+let tab=LS.get("hq_tcm_tab")||"scripts",msg="",msgCls="",busy=false,open=null;
+let D={scripts:[],claims:[],cards:[],jobs:[],ok:false};
+const when=d=>{try{return new Date(d).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}catch(e){return ""}};
+
+async function refresh(){
+ if(!S||!S.rt)return false;
+ const r=await fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:S.rt})});
+ if(!r.ok){S=null;LS.del("hq_tcm_sess");return false}
+ const j=await r.json();S={at:j.access_token,rt:j.refresh_token,em:S.em};LS.set("hq_tcm_sess",JSON.stringify(S));return true;
+}
+async function api(path,o={},retry=true){
+ const h={apikey:K,"Content-Type":"application/json",...(o.headers||{})};if(S)h.Authorization="Bearer "+S.at;
+ const r=await fetch(U+path,{method:o.method||"GET",headers:h,body:o.body?JSON.stringify(o.body):undefined});
+ if(r.status===401&&retry&&await refresh())return api(path,o,false);
+ let j=null;try{j=await r.clone().json()}catch(e){}
+ return {ok:r.ok,status:r.status,j};
+}
+const errText=r=>(r.j&&(r.j.message||r.j.msg||r.j.error_description))||("Error "+r.status);
+function say(t,c){msg=t;msgCls=c||"";render()}
+
+async function signIn(){
+ const em=$("#em").value.trim(),pw=$("#pw").value;if(!em||!pw)return say("Enter your email and password.","bad");
+ busy=true;render();
+ const r=await api("/auth/v1/token?grant_type=password",{method:"POST",body:{email:em,password:pw}},false);busy=false;
+ if(!r.ok)return say("Sign-in failed. Check the email and password.","bad");
+ S={at:r.j.access_token,rt:r.j.refresh_token,em};LS.set("hq_tcm_sess",JSON.stringify(S));msg="";await load();
+}
+function signOut(){if(S)fetch(U+"/auth/v1/logout",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+S.at}}).catch(()=>{});S=null;LS.del("hq_tcm_sess");D={scripts:[],claims:[],cards:[],jobs:[],ok:false};say("Signed out.")}
+
+async function load(){
+ if(!S)return render();
+ const [sc,cl,ca,jb]=await Promise.all([
+  api("/rest/v1/tcm_scripts?select=*&order=created_at.desc"),
+  api("/rest/v1/tcm_claims?select=*,tcm_claim_sources(role,quote,page,tcm_sources(title,creator,created_date,archive_ref,url,accessed_note)),tcm_verifications(checker,method,result,notes,checked_at)&order=code"),
+  api("/rest/v1/tcm_source_cards?select=*&order=code"),
+  api("/rest/v1/tcm_render_jobs?select=*&order=created_at.desc&limit=20")]);
+ if(!sc.ok&&sc.status===401){S=null;LS.del("hq_tcm_sess");return say("Session expired. Sign in again.","bad")}
+ D={scripts:sc.ok?sc.j:[],claims:cl.ok?cl.j:[],cards:ca.ok?ca.j:[],jobs:jb.ok?jb.j:[],ok:sc.ok};
+ if(sc.ok&&!sc.j.length&&!cl.j.length)msg="Signed in, but no Control Machine records are visible to this account (owner only).";
+ render();
+}
+
+async function decide(id,status){
+ const note=($("#note-"+id)||{}).value||null;
+ if(status==="changes_requested"&&!note)return say("Write what needs to change first.","bad");
+ const r=await api("/rest/v1/tcm_scripts?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:{status,owner_note:note}});
+ if(!r.ok)return say(errText(r),"bad");say(status==="approved"?"Script approved.":"Changes requested.","ok");await load();
+}
+async function queueRender(id){
+ const r=await api("/rest/v1/tcm_render_jobs",{method:"POST",headers:{Prefer:"return=minimal"},body:{script_id:id,runner:"github_actions_free",est_cost_cents:0}});
+ if(!r.ok)return say("Render not queued: "+errText(r),"bad");say("Render queued at $0. It runs on the free GitHub runner once the Studio repo is connected.","ok");await load();
+}
+async function addCheck(cid){
+ const checker=$("#ck-"+cid).value,method=$("#cm-"+cid).value.trim(),result=$("#cr-"+cid).value,notes=$("#cn-"+cid).value.trim()||null;
+ if(!method)return say("Say how it was checked (e.g. 'read CIA PDF, para 5').","bad");
+ const r=await api("/rest/v1/tcm_verifications",{method:"POST",headers:{Prefer:"return=minimal"},body:{claim_id:cid,checker,method,result,notes}});
+ if(!r.ok)return say(errText(r),"bad");say("Check recorded.","ok");await load();
+}
+async function setStatus(cid,status){
+ const r=await api("/rest/v1/tcm_claims?id=eq."+cid,{method:"PATCH",headers:{Prefer:"return=minimal"},body:{status}});
+ if(!r.ok)return say(errText(r),"bad");say("Claim marked "+status+".","ok");await load();
+}
+async function addCorrection(cid){
+ const was=$("#cw-"+cid).value.trim(),now_reads=$("#cnw-"+cid).value.trim(),reason=$("#cre-"+cid).value.trim();
+ if(!was||!now_reads||!reason)return say("Fill in what it said, what it should say, and why.","bad");
+ const c=D.claims.find(x=>x.id===cid);
+ const r=await api("/rest/v1/tcm_corrections",{method:"POST",headers:{Prefer:"return=minimal"},body:{claim_id:cid,case_id:c&&c.case_id,was,now_reads,reason,reported_by:"owner"}});
+ if(!r.ok)return say(errText(r),"bad");say("Correction logged.","ok");await load();
+}
+
+function vLogin(){return `<div class="card"><p>Owner sign-in. Use your Business HQ email and password.</p>
+<label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password">
+<button class="go" data-a="login" ${busy?"disabled":""}>Sign in</button></div>`}
+function vScripts(){
+ if(!D.scripts.length)return `<div class="card muted">No scripts yet.</div>`;
+ return D.scripts.map(s=>{const isOpen=open==="s"+s.id;const scenes=Array.isArray(s.scenes)?s.scenes:[];
+  return `<div class="card"><div class="row"><div><b>${esc(s.title)}</b><div class="muted">${esc(s.case_id)} · ${esc(s.kind)} · v${s.version} · ${scenes.length} scenes</div></div><span class="tag ${cls(s.status)}">${esc(s.status.replace("_"," ").toUpperCase())}</span></div>
+  ${s.owner_note?`<p class="muted">Note: ${esc(s.owner_note)}</p>`:""}
+  <button data-a="open" data-k="s${s.id}" style="margin-top:10px">${isOpen?"Hide script":"Read script"}</button>
+  ${isOpen?scenes.map((x,i)=>`<div class="scene"><div class="n">SCENE ${i+1} · ${esc(x.visual||"")}${x.duration?" · ~"+esc(x.duration)+"s":""}</div>${esc(x.narration||"")}${x.claims&&x.claims.length?`<div class="muted">Claims: ${x.claims.map(esc).join(", ")}</div>`:""}</div>`).join("")+
+   `<label>Note to the team (required to request changes)</label><textarea id="note-${s.id}">${esc(s.owner_note||"")}</textarea>
+   <div class="row"><button class="go" data-a="approve" data-id="${s.id}">Approve</button><button class="stop" data-a="changes" data-id="${s.id}">Request changes</button></div>
+   ${s.status==="approved"?`<button data-a="render" data-id="${s.id}" style="margin-top:8px;width:100%">Queue $0 render</button>`:""}`:""}
+  </div>`}).join("")}
+function vVault(){
+ if(!D.claims.length)return `<div class="card muted">No claims yet.</div>`;
+ const counts={};D.claims.forEach(c=>counts[c.status]=(counts[c.status]||0)+1);
+ return `<div class="card muted">${D.claims.length} claims · ${Object.entries(counts).map(([k,v])=>v+" "+k).join(" · ")}. A claim becomes verified only with linked evidence plus a confirmed check by someone other than its author (the database enforces this).</div>`+
+ D.claims.map(c=>{const isOpen=open==="c"+c.id;const srcs=c.tcm_claim_sources||[],ver=c.tcm_verifications||[];
+  return `<div class="card"><div class="muted">${esc(c.code)}</div><b>${esc(c.claim)}</b>
+  <div style="margin-top:8px"><span class="tag ${cls(c.classification)}">${esc(c.classification)}</span> <span class="tag ${cls(c.status)}">${esc(c.status.toUpperCase())}</span></div>
+  <button data-a="open" data-k="c${c.id}" style="margin-top:10px">${isOpen?"Hide":"Evidence and checks"} (${srcs.length} sources · ${ver.length} checks)</button>
+  ${isOpen?srcs.map(x=>{const s=x.tcm_sources||{};return `<div class="src"><b>${esc(x.role.toUpperCase())}</b> · ${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`:esc(s.title)}<div class="muted">${esc([s.creator,s.created_date,s.archive_ref].filter(Boolean).join(" · "))}${x.page?" · "+esc(x.page):""}</div>${x.quote?`<div>“${esc(x.quote)}”</div>`:""}${s.accessed_note?`<div class="muted">Access: ${esc(s.accessed_note)}</div>`:""}</div>`}).join("")+
+   (ver.length?`<p><b>Checks</b></p>`+ver.map(v=>`<div class="src"><span class="tag ${v.result==="confirmed"?"verified":"failed"}">${esc(v.result.toUpperCase())}</span> ${esc(v.checker)} · ${esc(v.method)} · ${when(v.checked_at)}${v.notes?`<div class="muted">${esc(v.notes)}</div>`:""}</div>`).join(""):`<p class="muted">No independent checks yet.</p>`)+
+   `<p><b>Record an independent check</b></p><label>Checker</label><select id="ck-${c.id}"><option>owner</option><option>chatgpt</option><option>grok</option><option>outside reviewer</option></select>
+   <label>How it was checked</label><input id="cm-${c.id}" placeholder="e.g. read the original PDF, page 2"><label>Result</label><select id="cr-${c.id}"><option value="confirmed">Confirmed</option><option value="needs_change">Needs change</option><option value="rejected">Rejected</option></select>
+   <label>Notes</label><input id="cn-${c.id}"><button data-a="check" data-id="${c.id}" style="width:100%">Save check</button>
+   <div class="row" style="margin-top:8px"><button class="go" data-a="verify" data-id="${c.id}">Mark verified</button><button class="stop" data-a="dispute" data-id="${c.id}">Mark disputed</button></div>
+   <p><b>Log a correction</b></p><label>It said</label><input id="cw-${c.id}"><label>It should say</label><input id="cnw-${c.id}"><label>Why</label><input id="cre-${c.id}"><button data-a="correct" data-id="${c.id}" style="width:100%">Log correction</button>`:""}
+  </div>`}).join("")}
+function vCards(){
+ if(!D.cards.length)return `<div class="card muted">No source cards yet.</div>`;
+ return `<div class="card muted">On-screen source cards are generated from these vault records. Cards marked DRAFT cannot appear in a public film until the claim is verified.</div>`+
+ D.cards.map(c=>`<div class="card"><div class="row"><span class="tag ${c.card_state==="VERIFIED"?"verified":"draft"}">${esc(c.card_state)}</span><span class="tag ${cls(c.classification)}">${esc(c.classification)}</span></div>
+ <div class="doc" style="margin-top:10px"><div style="font:600 15px Georgia,serif">${esc(c.on_screen||c.claim)}</div><div style="margin-top:6px">${c.evidence_role==="contradicts"?"CONTRADICTED BY: ":"SOURCE: "}${esc(c.source_title)}</div><div>${esc(c.card_line)}</div>${c.quote?`<div>“${esc(c.quote)}”</div>`:""}</div></div>`).join("")}
+function vRenders(){
+ return `<div class="card muted">Renders run on the free GitHub Actions runner. A render can only be queued for an approved script, and the database refuses any job with a cost above $0.</div>`+
+ (D.jobs.length?D.jobs.map(j=>`<div class="card"><div class="row"><b>Job ${j.id} · script ${j.script_id}</b><span class="tag ${cls(j.status)}">${esc(j.status.toUpperCase())}</span></div><div class="muted">${esc(j.runner)} · cap ${j.minutes_cap} min · $${(j.est_cost_cents/100).toFixed(2)} · ${when(j.created_at)}</div>${j.output_note?`<p>${esc(j.output_note)}</p>`:""}</div>`).join(""):`<div class="card muted">No renders queued.</div>`)}
+
+function render(){
+ const app=$("#app"),nav=$("#nav");
+ let h=msg?`<div class="msg ${msgCls}">${esc(msg)}</div>`:"";
+ if(!S){h+=vLogin();nav.innerHTML="";app.innerHTML=h;return}
+ h+=({scripts:vScripts,vault:vVault,cards:vCards,renders:vRenders}[tab]||vScripts)();
+ h+=`<div class="card"><div class="row"><span class="muted">${esc(S.em||"")}</span><button data-a="refresh">Refresh</button><button data-a="logout">Sign out</button></div></div>`;
+ app.innerHTML=h;
+ nav.innerHTML=[["scripts","Scripts"],["vault","Vault"],["cards","Source cards"],["renders","Renders"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-a="tab" data-k="${k}">${l}</button>`).join("");
+}
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id?Number(b.dataset.id):null;
+ if(a==="login")return signIn();if(a==="logout")return signOut();if(a==="refresh"){msg="";return load()}
+ if(a==="tab"){tab=b.dataset.k;LS.set("hq_tcm_tab",tab);msg="";open=null;window.scrollTo(0,0);return render()}
+ if(a==="open"){open=open===b.dataset.k?null:b.dataset.k;return render()}
+ if(a==="approve")return decide(id,"approved");if(a==="changes")return decide(id,"changes_requested");if(a==="render")return queueRender(id);
+ if(a==="check")return addCheck(id);if(a==="verify")return setStatus(id,"verified");if(a==="dispute")return setStatus(id,"disputed");if(a==="correct")return addCorrection(id);
+});
+load();
+</script>
+</body>
+</html>
