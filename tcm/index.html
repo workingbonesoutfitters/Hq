@@ -40,11 +40,16 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cls=s=>esc(String(s||"").split(" ")[0]);
 let S=null;try{S=JSON.parse(LS.get("hq_tcm_sess"))}catch(e){}
+// Business HQ's own sign-in (same site). Used READ-ONLY: never refreshed or signed out here, so HQ stays signed in.
+const hqSess=()=>{try{const x=JSON.parse(LS.get("hq_sess"));return x&&x.at?x:null}catch(e){return null}};
+const jwtExp=t=>{try{return JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp*1000}catch(e){return 0}};
+if(!S&&hqSess()){const h=hqSess();S={at:h.at,em:h.em,hq:true}}
 let tab=LS.get("hq_tcm_tab")||"scripts",msg="",msgCls="",busy=false,open=null;
 let D={scripts:[],claims:[],cards:[],jobs:[],ok:false};
 const when=d=>{try{return new Date(d).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}catch(e){return ""}};
 
 async function refresh(){
+ if(S&&S.hq){const h=hqSess();if(h&&h.at!==S.at&&jwtExp(h.at)>Date.now()){S.at=h.at;return true}return false}
  if(!S||!S.rt)return false;
  const r=await fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:S.rt})});
  if(!r.ok){S=null;LS.del("hq_tcm_sess");return false}
@@ -67,16 +72,18 @@ async function signIn(){
  if(!r.ok)return say("Sign-in failed. Check the email and password.","bad");
  S={at:r.j.access_token,rt:r.j.refresh_token,em};LS.set("hq_tcm_sess",JSON.stringify(S));msg="";await load();
 }
-function signOut(){if(S)fetch(U+"/auth/v1/logout",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+S.at}}).catch(()=>{});S=null;LS.del("hq_tcm_sess");D={scripts:[],claims:[],cards:[],jobs:[],ok:false};say("Signed out.")}
+function signOut(){if(S&&!S.hq)fetch(U+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+S.at}}).catch(()=>{});S=null;LS.del("hq_tcm_sess");D={scripts:[],claims:[],cards:[],jobs:[],ok:false};say("Signed out.")}
 
+function useHQ(){const h=hqSess();if(!h)return say("No Business HQ sign-in found on this phone. Open Business HQ, sign in there, then come back.","bad");S={at:h.at,em:h.em,hq:true};msg="";load()}
 async function load(){
  if(!S)return render();
+ if(S.hq){const h=hqSess();if(h)S.at=h.at;if(!h||jwtExp(S.at)<Date.now()+30000){S=null;return say("Your Business HQ sign-in needs refreshing. Open Business HQ once (it refreshes itself), then come back and tap Use my Business HQ sign-in.","bad")}}
  const [sc,cl,ca,jb]=await Promise.all([
   api("/rest/v1/tcm_scripts?select=*&order=created_at.desc"),
   api("/rest/v1/tcm_claims?select=*,tcm_claim_sources(role,quote,page,tcm_sources(title,creator,created_date,archive_ref,url,accessed_note)),tcm_verifications(checker,method,result,notes,checked_at)&order=code"),
   api("/rest/v1/tcm_source_cards?select=*&order=code"),
   api("/rest/v1/tcm_render_jobs?select=*&order=created_at.desc&limit=20")]);
- if(!sc.ok&&sc.status===401){S=null;LS.del("hq_tcm_sess");return say("Session expired. Sign in again.","bad")}
+ if(!sc.ok&&sc.status===401){const wasHQ=S&&S.hq;S=null;LS.del("hq_tcm_sess");return say(wasHQ?"Your Business HQ sign-in timed out. Open Business HQ once, then come back.":"Session expired. Sign in again.","bad")}
  D={scripts:sc.ok?sc.j:[],claims:cl.ok?cl.j:[],cards:ca.ok?ca.j:[],jobs:jb.ok?jb.j:[],ok:sc.ok};
  if(sc.ok&&!sc.j.length&&!cl.j.length)msg="Signed in, but no Control Machine records are visible to this account (owner only).";
  render();
@@ -110,7 +117,10 @@ async function addCorrection(cid){
  if(!r.ok)return say(errText(r),"bad");say("Correction logged.","ok");await load();
 }
 
-function vLogin(){return `<div class="card"><p>Owner sign-in. Use your Business HQ email and password.</p>
+function vLogin(){return `<div class="card"><p><b>Easiest:</b> use the sign-in Business HQ already has on this phone.</p>
+<button class="go" data-a="usehq" style="width:100%">Use my Business HQ sign-in</button>
+<p class="muted">If that says no sign-in was found, open <a href="../">Business HQ</a> first, then come back.</p></div>
+<div class="card"><p>Or sign in with your Business HQ email and password.</p>
 <label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password">
 <button class="go" data-a="login" ${busy?"disabled":""}>Sign in</button></div>`}
 function vScripts(){
@@ -154,13 +164,13 @@ function render(){
  let h=msg?`<div class="msg ${msgCls}">${esc(msg)}</div>`:"";
  if(!S){h+=vLogin();nav.innerHTML="";app.innerHTML=h;return}
  h+=({scripts:vScripts,vault:vVault,cards:vCards,renders:vRenders}[tab]||vScripts)();
- h+=`<div class="card"><div class="row"><span class="muted">${esc(S.em||"")}</span><button data-a="refresh">Refresh</button><button data-a="logout">Sign out</button></div></div>`;
+ h+=`<div class="card"><div class="row"><span class="muted">${esc(S.em||"")}${S.hq?" · via Business HQ":""}</span><button data-a="refresh">Refresh</button><button data-a="logout">Sign out</button></div></div>`;
  app.innerHTML=h;
  nav.innerHTML=[["scripts","Scripts"],["vault","Vault"],["cards","Source cards"],["renders","Renders"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-a="tab" data-k="${k}">${l}</button>`).join("");
 }
 document.addEventListener("click",async e=>{
  const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id?Number(b.dataset.id):null;
- if(a==="login")return signIn();if(a==="logout")return signOut();if(a==="refresh"){msg="";return load()}
+ if(a==="login")return signIn();if(a==="usehq")return useHQ();if(a==="logout")return signOut();if(a==="refresh"){msg="";return load()}
  if(a==="tab"){tab=b.dataset.k;LS.set("hq_tcm_tab",tab);msg="";open=null;window.scrollTo(0,0);return render()}
  if(a==="open"){open=open===b.dataset.k?null:b.dataset.k;return render()}
  if(a==="approve")return decide(id,"approved");if(a==="changes")return decide(id,"changes_requested");if(a==="render")return queueRender(id);
