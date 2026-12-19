@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Project Apex</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://whvgwshdppluudzkhcqp.supabase.co https://vbgnunizyzqtfqqbxjgb.supabase.co; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#3a0a12">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Apex"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#19060a;--pan:#2a0a10;--deep:#3d0d15;--line:#74222c;--red:#ff5a55;--gold:#f5b942;--pale:#ffe3a6;--ink:#fff1e2;--mut:#dcb3a6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100dvh;background:linear-gradient(#3a0a12,#19060a 620px) no-repeat;background-color:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:#2a0a10;border-top:1px solid #74222c;padding-bottom:env(safe-area-inset-bottom);z-index:5}nav button{background:none;color:var(--mut);clip-path:none;min-height:56px;padding:6px;border-top:3px solid transparent}nav [aria-current=page]{color:var(--gold);border-color:var(--gold)}
+main:not([data-v=deck]) .v-deck,main:not([data-v=trades]) .v-trades,main:not([data-v=signals]) .v-signals,main:not([data-v=report]) .v-report{display:none}
+#login{max-width:430px;margin:10vh auto 0}#login img{width:96px;height:96px;border-radius:22px;display:block;margin:0 auto 18px}#login label{margin-bottom:12px}#login h1,#login>p{text-align:center}
+.one{margin-top:16px}
+h1,h2,b.n,button,.hd{font-family:"Chakra Petch",Barlow,sans-serif}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0}h2{font-size:21px;line-height:1.2;margin:0 0 12px;color:var(--pale)}
+p{margin:0 0 10px}small,.mut{color:var(--mut);font-size:14px}
+.pan{background:var(--pan);padding:20px;clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px))}
+button{font-weight:600;font-size:16px;min-height:44px;padding:8px 18px;border:0;background:var(--gold);color:#2a0a10;cursor:pointer;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+button.q{background:var(--line);color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{background:#fff;color:#2a0a10}input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--pale);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mut)}input,select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font:16px Barlow,sans-serif;color:var(--ink);background:#19060a;border:1px solid var(--line);border-radius:0}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<section id="login" style="padding:calc(18px + env(safe-area-inset-top)) 16px 40px" hidden><img src="./apple-touch-icon.png" alt=""><h1>Project Apex</h1><p class="mut" style="margin:8px 0 20px">Use your Business HQ email and password.</p>
+<form class="pan" id="lf"><label>Email<input id="em" type="email" autocomplete="username" autocapitalize="none" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><button id="lb" style="width:100%">Sign in</button><p id="lm" role="alert" class="dn" style="margin:12px 0 0"></p></form></section>
+<main data-v="deck" hidden>
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px}
+#msg{background:var(--gold);color:#2a0a10;padding:10px 16px;font-weight:600;margin-bottom:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
+#ring{display:block;width:100%;max-width:520px;margin:auto}#ring text{font-family:"Chakra Petch",sans-serif;text-anchor:middle;fill:var(--ink)}
+.spin{transform-origin:260px 260px;animation:s 90s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-bottom:18px}.st b{display:block;font-size:27px;line-height:1.15}
+.feed div{display:grid;grid-template-columns:1fr auto auto;gap:14px;padding:8px 0;border-top:1px solid var(--line)}
+.up{color:var(--gold)}.dn{color:var(--red)}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+#bot{display:flex;flex-wrap:wrap;gap:8px 28px;background:var(--deep);padding:12px 16px;margin-bottom:14px}#bot b{display:block}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.tabs button{background:var(--deep);color:var(--ink);padding:8px;line-height:1.2;min-height:64px}.tabs small{display:block}.tabs [aria-pressed=true]{background:var(--gold);color:#2a0a10}.tabs [aria-pressed=true] small{color:#2a0a10}
+</style>
+<header><div><h1>Project Apex</h1><span class="mut">Fake money only. The bot cannot place real orders.</span></div><button class="q v-deck" id="demo">Play demo</button></header>
+<div id="msg" role="status" hidden></div>
+<div id="bot" class="v-deck"><div><small>Bot</small><b id="b-s">Connecting</b></div><div><small>Last price check</small><b id="b-t">None yet</b></div><div><small>Stocks watched</small><b id="b-w">None yet</b></div><div><small>Next market open</small><b id="b-o">Not known yet</b></div></div>
+<div class="tabs" id="tabs"></div>
+<section class="hero v-deck"><div class="pan"><svg id="ring" viewBox="0 0 520 520" role="img" aria-label="Ring with one mark for each of 200 trades"></svg>
+<p class="mut" style="text-align:center;margin:6px 0 0">One mark per finished trade: long gold for a win, short red for a loss. Tickers outside are open trades.</p></div>
+<div class="pan"><div class="st" id="stats"></div><h2>Latest finished trades</h2><div class="feed" id="feed"></div></div></section>
+<style>.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:16px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+#eq{display:block;width:100%;height:230px}#eq text{font:13px Barlow,sans-serif;fill:var(--mut)}
+.ck{padding:9px 0;border-top:1px solid var(--line)}.ck>div{display:flex;justify-content:space-between;gap:12px}.bar{height:6px;background:#19060a;margin-top:6px}.bar i{display:block;height:100%;background:var(--gold)}
+.op{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.op b{font:600 19px "Chakra Petch",sans-serif;min-width:64px}.op span{flex:1 1 190px}</style>
+<section class="two v-deck"><div class="pan"><h2>Fake account balance</h2><svg id="eq" role="img" aria-label="Account balance after each finished trade"></svg></div>
+<div class="pan"><h2>Does it pass?</h2><div id="checks"></div></div></section>
+<section class="pan one v-trades"><h2>Open trades</h2><div id="open"></div></section>
+<section class="pan one v-signals"><h2>What the bot looked at</h2><div id="cands"></div></section>
+<section class="two v-report"><div class="pan"><h2>Latest daily report</h2><div id="rep"></div></div><div class="pan"><h2>Where it wins and loses</h2><div id="split"></div></div></section>
+<style>table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 8px 9px 0;border-top:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:500;font-size:14px}.scroll{overflow-x:auto}td button{padding:4px 12px}.sec{margin-top:16px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:600 21px "Chakra Petch",sans-serif;color:var(--pale)}li{margin-bottom:6px}
+dialog{background:var(--deep);color:var(--ink);border:1px solid var(--gold);width:min(460px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:#0a0204cc}.row{display:flex;flex-wrap:wrap;gap:10px}</style>
+<section class="pan sec v-trades"><h2>Finished trades</h2><div class="scroll"><table><thead><tr><th>Ticker</th><th>Profit</th><th>Buy</th><th>Sell</th><th>Sold</th><th>Why</th><th>Score</th></tr></thead><tbody id="log"></tbody></table></div></section>
+<section class="pan sec v-report"><details><summary>The rules</summary><ol>
+<li><b>Scanner:</b> NYSE and Nasdaq common stocks only. Liquid stocks cost over $5 and trade at least $50 million a day. Penny stocks cost $1 to $5 and trade at least $5 million a day.</li>
+<li><b>Same-day entries:</b> a new high for the day, on at least twice the day's average volume, with a price less than 30 seconds old. Liquid stocks must be up 2% to 10%, penny stocks 3% to 20%.</li>
+<li><b>5-day entries:</b> yesterday closed above its highest close of the past 20 days on at least twice normal volume.</li>
+<li><b>Research check:</b> no trade if the last day's headlines suggest new shares, a reverse split or financial trouble, or if the news check fails. Headlines are matched by keyword, so they are clues, not proof.</li>
+<li><b>Technical check:</b> price must be at or above the day's average price (VWAP), with a score of 60 or more out of 100. The score is a guess being tested, not a chance of winning.</li>
+<li><b>Risk manager:</b> $10 per trade, 5 trades at most, no borrowing, no adding to losers. No new buys after 3 losses or a 4% loss in one day. The strategy stops for good if it falls 20% from its peak.</li>
+<li><b>Exits:</b> the stop, the target or the time limit, whichever comes first. A stop fills at the live price, even if that is worse. Money from a sale can be used again the next day.</li></ol>
+<p class="mut" id="ver"></p></details></section>
+<p class="v-report" style="margin-top:16px"><button class="q" id="out">Sign out</button></p>
+</main><nav id="nav" hidden><button data-v="deck" aria-current="page">Deck</button><button data-v="trades">Trades</button><button data-v="signals">Signals</button><button data-v="report">Report</button></nav><script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),MAX=200,
+ S={liquid:{n:'Liquid, same day',d:'Over $5',start_money:50,stop:.02,target:.04,cost:.001},fast:{n:'Penny, same day',d:'$1 to $5',start_money:50,stop:.03,target:.06,cost:.01},swing:{n:'Penny, 5 days',d:'$1 to $5',start_money:50,stop:.08,target:.16,cost:.01}},
+ m=(v,c=2)=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:c,maximumFractionDigits:c}),sg=v=>(v>0?'+':'')+m(v),pc=v=>(v*100).toFixed(1)+'%',
+ tz={timeZone:'America/New_York'},tm=s=>s?new Date(s).toLocaleString('en-US',{...tz,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'',dt=s=>s?new Date(s.length<11?s+'T17:00Z':s).toLocaleDateString('en-US',{...tz,month:'short',day:'numeric'}):'';
+let data=null,demo=null,lane='liquid',timer;
+const go=v=>{document.querySelector('main').dataset.v=v;for(const b of $('nav').children)b.toggleAttribute('aria-current',b.dataset.v===v),b.dataset.v===v&&b.setAttribute('aria-current','page');scrollTo(0,0);if(v==='deck')chart(calc(lane))};
+const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
+function calc(k){const c={...S[k],...(data?.settings?.find(x=>x.strategy===k)||{})};for(const f of['start_money','stop','target','cost'])c[f]=+c[f];
+ const all=(demo?(k===lane?demo:[]):(data?.trades||[]).filter(t=>t.s===k)).map(t=>({...t,p:t.p==null?null:+t.p})),done=all.filter(t=>t.status==='closed').sort((a,b)=>new Date(a.soldAt)-new Date(b.soldAt)||a.id-b.id);
+ let bal=c.start_money,peak=bal,dd=0,run=0,worst=0;const curve=[bal];for(const t of done){bal+=t.p;peak=Math.max(peak,bal);dd=Math.min(dd,bal/peak-1);curve.push(bal);run=t.p>0?0:run+1;worst=Math.max(worst,run)}
+ const w=done.filter(t=>t.p>0),l=done.filter(t=>t.p<=0),sum=a=>a.reduce((s,t)=>s+t.p,0),aw=w.length?sum(w)/w.length:null,al=l.length?sum(l)/l.length:null,
+ L=1+c.cost-(1-c.stop)*(1-c.cost),W=(1+c.target)*(1-c.cost)-(1+c.cost),q=data?.state,spy=demo?.03:q?.spy_start&&q?.spy_last?q.spy_last/q.spy_start-1:null;
+ return{c,done,open:all.filter(t=>t.status!=='closed'),curve,dd,worst,w,l,aw,al,be:aw!=null&&al!=null?-al/(aw-al):L/(L+W),pf:l.length&&sum(l)<0?sum(w)/-sum(l):null,gain:bal-c.start_money,n:done.length,spy,cost:done.reduce((s,t)=>s+t.shares*(+t.buy+ +t.sell)*t.cost,0)}}
+function draw(){const x=calc(lane),P=(a,r)=>[260+r*Math.cos(a),260+r*Math.sin(a)].map(v=>v.toFixed(1));
+ $('tabs').innerHTML=Object.keys(S).map(k=>{const y=calc(k);return`<button data-k="${k}" aria-pressed="${k===lane}">${S[k].n}<small>${y.n?sg(y.gain)+' in '+y.n+' trades':S[k].d}</small></button>`}).join('');
+ let s='<circle cx="260" cy="260" r="206" fill="#3d0d15"/><g class="spin"><circle cx="260" cy="260" r="214" fill="none" stroke="#b5303a" stroke-width="3" stroke-dasharray="90 22 14 22"/></g><circle cx="260" cy="260" r="124" fill="#19060a" stroke="#74222c" stroke-width="2"/>';
+ for(let i=0;i<MAX;i++){const a=(i/MAX)*2*Math.PI-Math.PI/2,t=x.done[i],win=t&&t.p>0,[a1,b1]=P(a,140),[a2,b2]=P(a,t?(win?194:166):147);s+=`<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="${t?(win?'#f5b942':'#ff5a55'):'#8a3a42'}" stroke-width="${t?3.4:1.8}"/>`}
+ x.open.slice(0,5).forEach((t,i)=>{const a=(-126+i*63)*Math.PI/180,[c1,d1]=P(a,200),[c2,d2]=P(a,232),[e,f]=P(a,244);s+=`<path d="M${c1} ${d1}L${c2} ${d2}" stroke="#ffe3a6" stroke-width="2"/><circle cx="${c2}" cy="${d2}" r="5" fill="#ffe3a6"/><text x="${Math.min(478,Math.max(42,+e))}" y="${+f+(Math.abs(f-260)<30?-14:f<260?-4:14)}" font-size="17" font-weight="700">${esc(t.ticker)}</text>`});
+ $('ring').innerHTML=s+`<text x="260" y="222" font-size="17" style="fill:var(--mut)">${demo?'Demo profit':'Profit after costs'}</text><text x="260" y="268" font-size="37" font-weight="700" style="fill:${x.gain<0?'var(--red)':'var(--gold)'}">${sg(x.gain)}</text><text x="260" y="302" font-size="19">${x.n} of ${MAX} trades</text>`;
+ const no='None yet';$('stats').innerHTML=[['Win rate',x.n?pc(x.w.length/x.n):no],['Needed to break even',pc(x.be)],['Average win',x.aw==null?no:m(x.aw)],['Average loss',x.al==null?no:m(x.al)],['Won per $1 lost',x.pf==null?no:m(x.pf)],['Profit per trade',x.n?sg(x.gain/x.n):no],['Most losses in a row',x.n?x.worst:no],['Trading costs taken out',x.n?m(x.cost):no]].map(([a,b])=>`<div><small>${a}</small><b class="n">${b}</b></div>`).join('');
+ $('feed').innerHTML=x.done.slice(-5).reverse().map(t=>`<div><b>${esc(t.ticker)}</b><span class="mut">${esc(t.why)}</span><b class="${t.p>0?'up':'dn'}">${sg(t.p)}</b></div>`).join('')||'<p class="mut">Nothing finished yet. Play the demo to see the deck running.</p>';
+ const C=[[MAX+' finished trades',x.n+' done',x.n>=MAX,x.n/MAX],['Profit after costs',sg(x.gain),x.n>0&&x.gain>0],['Ahead of the S&P 500',x.spy==null?'No data yet':((x.gain/x.c.start_money-x.spy)*100).toFixed(1)+' points',x.n>0&&x.spy!=null&&x.gain/x.c.start_money>x.spy],['Never down 20% from peak',pc(x.dd)+' worst',x.n>0&&x.dd>-.2]];
+ $('checks').innerHTML=`<p><b>${x.c.paused&&!demo?esc(x.c.pause_reason):x.n<MAX?'Too early to say.':C.every(c=>c[2])?'Passed this first check. More testing comes before any real money.':'Did not pass.'}</b></p>`+C.map(c=>`<div class="ck"><div><span>${esc(c[0])}</span><b class="${c[2]?'up':''}">${esc(c[1])}${c[2]?' ✓':''}</b></div>${c[3]!=null?`<div class="bar"><i style="width:${Math.min(100,c[3]*100)}%"></i></div>`:''}</div>`).join('');
+ chart(x);
+ $('open').innerHTML=x.open.map(t=>`<div class="op"><b>${esc(t.ticker)}</b><span>Bought at ${m(+t.buy)}, now ${m(+(t.last??t.buy))}<br><small>${t.status==='review'?'Needs a look: '+esc(t.why):`Stop ${m(+t.stopAt)}, target ${m(+t.targetAt)}, sell by ${esc(dt(t.by))}`}</small></span></div>`).join('')||'<p class="mut">No open trades. The bot can hold up to 5 at once.</p>';
+ const cs=demo?[]:(data?.cands||[]).filter(c=>c.strategy===lane).slice(0,8);
+ $('cands').innerHTML=cs.map(c=>`<div class="ck"><div><b>${esc(c.symbol)} at ${m(+c.price)}</b><b>${c.score==null?'No score':'Score '+esc(c.score)}</b></div><small>${esc(c.status[0]+c.status.slice(1).toLowerCase())}. ${esc(c.reason)}. ${esc(tm(c.seen_at))}</small>${c.headline?`<br>${/^https:\/\//.test(c.url||'')?`<a href="${esc(c.url)}" style="color:var(--pale)">${esc(c.headline)}</a>`:esc(c.headline)}`:''}</div>`).join('')||`<p class="mut">${demo?'The demo skips this part.':'Nothing yet. Every stock that triggers a signal shows up here, including the ones the risk manager turns down.'}</p>`;
+ const G=[['Time of day',t=>{const h=+new Date(t.boughtAt).toLocaleString('en-US',{...tz,hour:'numeric',hourCycle:'h23'});return h<11?'Before 11 AM':h<13?'11 AM to 1 PM':'After 1 PM'}],['News',t=>t.catalyst||'No news'],['S&P 500 that day',t=>t.mkt?'Up':'Down or flat']];
+ $('split').innerHTML=x.n&&!demo?G.map(([n,f])=>{const g={};for(const t of x.done)(g[f(t)]??=[]).push(t);return`<p style="margin:10px 0 0"><b>${esc(n)}</b></p>`+Object.entries(g).map(([a,b])=>`<div class="ck"><div><span>${esc(a)}</span><span>${b.filter(t=>t.p>0).length} of ${b.length} won, ${sg(b.reduce((s,t)=>s+t.p,0))}</span></div></div>`).join('')}).join(''):`<p class="mut">${demo?'The demo skips this part.':'Results by time of day, type of news and market direction show here after the first trades.'}</p>`;
+ const r=data?.report;$('rep').innerHTML=r&&!demo?`<p><b>${esc(dt(r.day))}</b>, all three strategies</p>`+[['Finished trades',r.report.closed],['Wins',r.report.wins],['Profit after costs',sg(+r.report.net)],['New trades opened',r.report.opened],['Signals turned down',r.report.rejected]].map(([a,b])=>`<div class="ck"><div><span>${a}</span><b>${esc(b)}</b></div></div>`).join(''):'<p class="mut">The bot writes one after each trading day closes.</p>';
+ $('log').innerHTML=x.done.slice().reverse().map(t=>`<tr><td><b>${esc(t.ticker)}</b></td><td class="${t.p>0?'up':'dn'}">${sg(t.p)}</td><td>${m(+t.buy)}</td><td>${m(+t.sell)}</td><td>${esc(dt(t.soldAt))}</td><td>${esc(t.why)}</td><td>${esc(t.score??'')}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">No finished trades yet.</td></tr>';
+ $('ver').textContent=data?.version?`Version ${data.version.version}: ${data.version.notes}`:'';$('demo').textContent=demo?'Stop demo':'Play demo'}
+function chart(x){const e=$('eq'),w=e.clientWidth||300,h=230,v=x.curve,st=x.c.start_money,lo=Math.min(st*.88,...v),hi=Math.max(st*1.08,...v),X=i=>58+(w-70)*i/Math.max(10,v.length-1),Y=b=>h-18-(h-36)*(b-lo)/(hi-lo),pts=v.map((b,i)=>X(i).toFixed(1)+' '+Y(b).toFixed(1));
+ const g=[lo,(lo+hi)/2,hi].filter(b=>Math.abs(Y(b)-Y(st))>30);
+ e.innerHTML=g.map(b=>`<text x="0" y="${Y(b)+4}">${m(b,0)}</text>`).join('')+`<text x="0" y="${Y(st)+4}">${m(st,0)}</text><line x1="58" x2="${w}" y1="${Y(st)}" y2="${Y(st)}" stroke="#a9505a" stroke-dasharray="4 5"/><text x="${w-4}" y="${h-2}" text-anchor="end">Dashed line is the starting money</text>`+(v.length>1?`<path d="M${X(0)} ${Y(st)}L${pts.join('L')}L${X(v.length-1)} ${Y(st)}Z" fill="#f5b942" opacity=".16"/><path d="M${pts.join('L')}" fill="none" stroke="#f5b942" stroke-width="2.5" stroke-linejoin="round"/>`:'')+`<circle cx="${X(v.length-1)}" cy="${Y(v.at(-1))}" r="5" fill="#ffe3a6"/>`}
+
+function status(){const s=data.state,late=s.last_tick&&new Date(data.now)-new Date(s.last_tick)>180000;
+ $('b-s').textContent=!s.keys_ok_at?'Waiting for Alpaca keys':s.last_error?'Needs attention':data.market_open?(late||!s.last_tick?'Not checking prices':'Running'):'Ready, market closed';
+ $('b-t').textContent=tm(s.last_tick)||'None yet';$('b-w').textContent=data.watching||'None yet';$('b-o').textContent=tm(data.next_open)||'Not known yet';
+ if(!demo)say(!s.keys_ok_at?'The bot is built and waiting. It starts on its own once your Alpaca practice keys are entered in Supabase.':s.last_error?'The bot reported a problem: '+s.last_error:'')}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(demo)stop();lane=b.dataset.k;draw()};
+function stop(){clearInterval(timer);demo=null;say('');if(data)status()}
+$('demo').onclick=()=>{if(demo){stop();draw();return}
+ go('deck');
+ let sd=7,i=4;const c=S[lane],r=()=>(sd=sd*16807%2147483647)/2147483647,T='ZORP QUBB VEXA LUMO KRIL NEBO TAVI WYXX'.split(' '),mk=i=>{const b=lane==='liquid'?20+r()*80:1+r()*4;return{id:i,ticker:T[i%8],buy:b,shares:lane==='liquid'?10/b:Math.floor(10/b),cost:c.cost,stopAt:b*(1-c.stop),targetAt:b*(1+c.target),by:'2026-12-21',status:'open'}};
+ demo=[0,1,2,3].map(mk);say('Demo: every ticker, price and result here is made up.');
+ const step=()=>{const t=demo.find(t=>t.status==='open'),q=r();t.why=q<.4?'Hit target':q<.9?'Hit stop':'Time ran out';t.sell=t.buy*(q<.4?1+c.target:q<.9?1-c.stop:1.005);t.p=t.shares*(t.sell*(1-c.cost)-t.buy*(1+c.cost));t.status='closed';t.soldAt=new Date(1766100000000+i*1000).toISOString();if(i<MAX+4)demo.push(mk(i));i++;draw();if(demo.filter(t=>t.status==='closed').length>=MAX)clearInterval(timer)};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){for(let k=0;k<MAX;k++)step()}else{draw();timer=setInterval(step,150)}scrollTo({top:0})};
+const ro=new ResizeObserver(()=>chart(calc(lane)));ro.observe($('eq'));draw();
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+// This app keeps its own sign-in, so it never disturbs the one in Business HQ.
+const HQ='https://whvgwshdppluudzkhcqp.supabase.co',KEY='sb_publishable_NBCZbtnprQY7ffHOeTe4kQ_PCBF9skl',DECK='https://vbgnunizyzqtfqqbxjgb.supabase.co/functions/v1/deck',LS='apex_sess';
+let ses=null;try{ses=JSON.parse(localStorage.getItem(LS))}catch{}
+const keep=s=>{ses=s;try{s?localStorage.setItem(LS,JSON.stringify(s)):localStorage.removeItem(LS)}catch{}},
+ show=on=>{$('login').hidden=on;document.querySelector('main').hidden=$('nav').hidden=!on},
+ leave=t=>{keep(null);data=null;if(demo)stop();$('lm').textContent=t||'';show(false)},
+ auth=(p,b,t)=>fetch(HQ+'/auth/v1/'+p,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:JSON.stringify(b||{})}),
+ took=j=>keep({at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000});
+let renewing=null,busy=false;
+const renew=()=>renewing??=(async()=>{try{const r=await auth('token?grant_type=refresh_token',{refresh_token:ses.rt});if([400,401,403].includes(r.status)){leave('Please sign in again.');return false}if(!r.ok)throw 0;took(await r.json());return true}finally{renewing=null}})();
+async function load(){if(!ses||busy)return;busy=true;try{
+ if(Date.now()>ses.exp-60000&&!await renew())return;
+ let r=await fetch(DECK,{headers:{Authorization:'Bearer '+ses.at}});
+ if(r.status===401){if(!await renew())return;r=await fetch(DECK,{headers:{Authorization:'Bearer '+ses.at}})}
+ if(r.status===403){leave('That login works, but only the owner account can open Apex.');return}
+ if(!r.ok)throw 0;data=await r.json();status();if(!demo)draw()
+ }catch{if(ses){$('b-s').textContent='Cannot reach it';if(!demo)say('No connection to the bot right now. It keeps running, and this page will keep trying.')}}finally{busy=false}}
+$('lf').onsubmit=async e=>{e.preventDefault();$('lb').disabled=true;$('lm').textContent='';try{const r=await auth('token?grant_type=password',{email:$('em').value.trim(),password:$('pw').value});
+ if(r.status===400||r.status===401)$('lm').textContent='That email and password did not match.';else if(!r.ok)$('lm').textContent='Sign-in is not answering. Try again in a minute.';else{took(await r.json());$('pw').value='';show(true);draw();await load()}}catch{$('lm').textContent='No connection. Try again.'}$('lb').disabled=false};
+$('out').onclick=()=>{const t=ses?.at;leave('Signed out.');if(t)auth('logout?scope=local',null,t).catch(()=>{})};
+show(!!ses);if(ses){draw();load()}
+setInterval(()=>{if(!document.hidden)load()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}</script></body></html>
