@@ -29,32 +29,37 @@ label{display:block;font-size:14px;color:var(--mut)}input,select{display:block;w
 </style></head><body>
 <section id="login" style="padding:calc(18px + env(safe-area-inset-top)) 16px 40px" hidden><img src="./apple-touch-icon.png" alt=""><h1>Project Apex</h1><p class="mut" style="margin:8px 0 20px">Use your Business HQ email and password.</p>
 <form class="pan" id="lf"><label>Email<input id="em" type="email" autocomplete="username" autocapitalize="none" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><button id="lb" style="width:100%">Sign in</button><p id="lm" role="alert" class="dn" style="margin:12px 0 0"></p></form></section>
+<svg id="board" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M14 0V180L44 210V420L14 450V860M30 0V120L70 160V300M386 0V90L350 126V330L386 366V860M370 860V560L330 520V400M60 860V640L110 590V500M200 860V760L240 720V640M120 0V60L150 90V150M290 0V40L260 70V130"/><g fill="#7a2029" stroke="none"><circle cx="70" cy="304" r="4"/><circle cx="330" cy="396" r="4"/><circle cx="110" cy="496" r="4"/><circle cx="240" cy="636" r="4"/><circle cx="150" cy="154" r="4"/><circle cx="260" cy="134" r="4"/></g></svg>
 <main data-v="deck" hidden>
 <style>
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px}
+header{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:12px}header button{flex:none}
 #msg{background:var(--gold);color:#2a0a10;padding:10px 16px;font-weight:600;margin-bottom:14px}
 .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
-#ring{display:block;width:100%;max-width:520px;margin:auto}#ring text{font-family:"Chakra Petch",sans-serif;text-anchor:middle;fill:var(--ink)}
-.spin{transform-origin:260px 260px;animation:s 90s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.core{padding:10px 6px;background:radial-gradient(circle at 50% 49%,#6b1620,#2a0a10 62%)}#ring{display:block;width:100%;max-width:540px;margin:auto}#ring text{font-family:"Chakra Petch",sans-serif;text-anchor:middle;fill:var(--ink)}
+.w{fill:none;stroke:#5e1a23;stroke-width:5;stroke-linejoin:round}.w2{fill:none;stroke:#a5323d;stroke-width:1.2;stroke-linejoin:round}.on{stroke:#b9822b}
+.flow,.fx{fill:none;stroke-linecap:round;stroke-linejoin:round}.flow{stroke:#f5b942;stroke-width:2.6;stroke-dasharray:7 26;animation:fl 1.9s linear infinite}@keyframes fl{to{stroke-dashoffset:-33}}
+.idle{stroke:#d24a52;stroke-width:2;stroke-dasharray:5 95;animation:il 5s linear infinite}@keyframes il{to{stroke-dashoffset:-100}}
+.fx{stroke-dasharray:22 200;stroke-dashoffset:22;animation:fx .85s cubic-bezier(.4,0,.5,1) both}@keyframes fx{to{stroke-dashoffset:-100}}
+.fac{animation:fa 2.4s ease-in-out infinite}@keyframes fa{50%{opacity:.5}}#hit{opacity:0}.hit{animation:hi .7s ease-out}@keyframes hi{0%{opacity:.55}100%{opacity:0}}
+#board{position:fixed;inset:0;width:100%;height:100%;z-index:-1;stroke:#7a2029;fill:none;stroke-width:1.5;opacity:.55}
 .st{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-bottom:18px}.st b{display:block;font-size:27px;line-height:1.15}
 .feed div{display:grid;grid-template-columns:1fr auto auto;gap:14px;padding:8px 0;border-top:1px solid var(--line)}
 .up{color:var(--gold)}.dn{color:var(--red)}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
 
 #bot{display:flex;flex-wrap:wrap;gap:8px 28px;background:var(--deep);padding:12px 16px;margin-bottom:14px}#bot b{display:block}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.tabs button{background:var(--deep);color:var(--ink);padding:8px;line-height:1.2;min-height:64px}.tabs small{display:block}.tabs [aria-pressed=true]{background:var(--gold);color:#2a0a10}.tabs [aria-pressed=true] small{color:#2a0a10}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.tabs button{background:var(--deep);color:var(--ink);padding:8px;line-height:1.2;min-height:52px;font-size:14.5px}.tabs small{display:block}.tabs [aria-pressed=true]{background:var(--gold);color:#2a0a10}.tabs [aria-pressed=true] small{color:#2a0a10}
 </style>
-<header><div><h1>Project Apex</h1><span class="mut">Fake money only. The bot cannot place real orders.</span></div><button class="q v-deck" id="demo">Play demo</button></header>
+<header><div><h1>Project Apex</h1><span class="mut">Fake money only</span></div><button class="q v-deck" id="demo">Play demo</button></header>
 <div id="msg" role="status" hidden></div>
-<div id="bot" class="v-deck"><div><small>Bot</small><b id="b-s">Connecting</b></div><div><small>Last price check</small><b id="b-t">None yet</b></div><div><small>Stocks watched</small><b id="b-w">None yet</b></div><div><small>Next market open</small><b id="b-o">Not known yet</b></div></div>
 <div class="tabs" id="tabs"></div>
-<section class="hero v-deck"><div class="pan"><svg id="ring" viewBox="0 0 520 520" role="img" aria-label="Ring with one mark for each of 200 trades"></svg>
-<p class="mut" style="text-align:center;margin:6px 0 0">One mark per finished trade: long gold for a win, short red for a loss. Tickers outside are open trades.</p></div>
+<section class="hero v-deck"><div class="pan core"><svg id="ring" viewBox="0 0 400 610" role="img" aria-label="Power core. Open trades feed in from the top and finished trades flow out of the bottom."><g id="stage"></g><g id="fx"></g></svg></div>
 <div class="pan"><div class="st" id="stats"></div><h2>Latest finished trades</h2><div class="feed" id="feed"></div></div></section>
 <style>.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:16px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 #eq{display:block;width:100%;height:230px}#eq text{font:13px Barlow,sans-serif;fill:var(--mut)}
 .ck{padding:9px 0;border-top:1px solid var(--line)}.ck>div{display:flex;justify-content:space-between;gap:12px}.bar{height:6px;background:#19060a;margin-top:6px}.bar i{display:block;height:100%;background:var(--gold)}
 .op{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.op b{font:600 19px "Chakra Petch",sans-serif;min-width:64px}.op span{flex:1 1 190px}</style>
+<div id="bot" style="margin:16px 0 0" class="v-deck"><div><small>Bot</small><b id="b-s">Connecting</b></div><div><small>Last price check</small><b id="b-t">None yet</b></div><div><small>Stocks watched</small><b id="b-w">None yet</b></div><div><small>Next market open</small><b id="b-o">Not known yet</b></div></div>
 <section class="two v-deck"><div class="pan"><h2>Fake account balance</h2><svg id="eq" role="img" aria-label="Account balance after each finished trade"></svg></div>
 <div class="pan"><h2>Does it pass?</h2><div id="checks"></div></div></section>
 <section class="pan one v-trades"><h2>Open trades</h2><div id="open"></div></section>
@@ -65,6 +70,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 dialog{background:var(--deep);color:var(--ink);border:1px solid var(--gold);width:min(460px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:#0a0204cc}.row{display:flex;flex-wrap:wrap;gap:10px}</style>
 <section class="pan sec v-trades"><h2>Finished trades</h2><div class="scroll"><table><thead><tr><th>Ticker</th><th>Profit</th><th>Buy</th><th>Sell</th><th>Sold</th><th>Why</th><th>Score</th></tr></thead><tbody id="log"></tbody></table></div></section>
 <section class="pan sec v-report"><details><summary>The rules</summary><ol>
+<li><b>Safety:</b> the money is fake, and the bot has no way to place a real order.</li>
 <li><b>Scanner:</b> NYSE and Nasdaq common stocks only. Liquid stocks cost over $5 and trade at least $50 million a day. Penny stocks cost $1 to $5 and trade at least $5 million a day.</li>
 <li><b>Same-day entries:</b> a new high for the day, on at least twice the day's average volume, with a price less than 30 seconds old. Liquid stocks must be up 2% to 10%, penny stocks 3% to 20%.</li>
 <li><b>5-day entries:</b> yesterday closed above its highest close of the past 20 days on at least twice normal volume.</li>
@@ -76,7 +82,7 @@ dialog{background:var(--deep);color:var(--ink);border:1px solid var(--gold);widt
 <p class="v-report" style="margin-top:16px"><button class="q" id="out">Sign out</button></p>
 </main><nav id="nav" hidden><button data-v="deck" aria-current="page">Deck</button><button data-v="trades">Trades</button><button data-v="signals">Signals</button><button data-v="report">Report</button></nav><script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),MAX=200,
- S={liquid:{n:'Liquid, same day',d:'Over $5',start_money:50,stop:.02,target:.04,cost:.001},fast:{n:'Penny, same day',d:'$1 to $5',start_money:50,stop:.03,target:.06,cost:.01},swing:{n:'Penny, 5 days',d:'$1 to $5',start_money:50,stop:.08,target:.16,cost:.01}},
+ S={liquid:{n:'Liquid today',d:'Over $5',start_money:50,stop:.02,target:.04,cost:.001},fast:{n:'Penny today',d:'$1 to $5',start_money:50,stop:.03,target:.06,cost:.01},swing:{n:'Penny, 5 days',d:'$1 to $5',start_money:50,stop:.08,target:.16,cost:.01}},
  m=(v,c=2)=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:c,maximumFractionDigits:c}),sg=v=>(v>0?'+':'')+m(v),pc=v=>(v*100).toFixed(1)+'%',
  tz={timeZone:'America/New_York'},tm=s=>s?new Date(s).toLocaleString('en-US',{...tz,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'',dt=s=>s?new Date(s.length<11?s+'T17:00Z':s).toLocaleDateString('en-US',{...tz,month:'short',day:'numeric'}):'';
 let data=null,demo=null,lane='liquid',timer;
@@ -88,12 +94,9 @@ function calc(k){const c={...S[k],...(data?.settings?.find(x=>x.strategy===k)||{
  const w=done.filter(t=>t.p>0),l=done.filter(t=>t.p<=0),sum=a=>a.reduce((s,t)=>s+t.p,0),aw=w.length?sum(w)/w.length:null,al=l.length?sum(l)/l.length:null,
  L=1+c.cost-(1-c.stop)*(1-c.cost),W=(1+c.target)*(1-c.cost)-(1+c.cost),q=data?.state,spy=demo?.03:q?.spy_start&&q?.spy_last?q.spy_last/q.spy_start-1:null;
  return{c,done,open:all.filter(t=>t.status!=='closed'),curve,dd,worst,w,l,aw,al,be:aw!=null&&al!=null?-al/(aw-al):L/(L+W),pf:l.length&&sum(l)<0?sum(w)/-sum(l):null,gain:bal-c.start_money,n:done.length,spy,cost:done.reduce((s,t)=>s+t.shares*(+t.buy+ +t.sell)*t.cost,0)}}
-function draw(){const x=calc(lane),P=(a,r)=>[260+r*Math.cos(a),260+r*Math.sin(a)].map(v=>v.toFixed(1));
- $('tabs').innerHTML=Object.keys(S).map(k=>{const y=calc(k);return`<button data-k="${k}" aria-pressed="${k===lane}">${S[k].n}<small>${y.n?sg(y.gain)+' in '+y.n+' trades':S[k].d}</small></button>`}).join('');
- let s='<circle cx="260" cy="260" r="206" fill="#3d0d15"/><g class="spin"><circle cx="260" cy="260" r="214" fill="none" stroke="#b5303a" stroke-width="3" stroke-dasharray="90 22 14 22"/></g><circle cx="260" cy="260" r="124" fill="#19060a" stroke="#74222c" stroke-width="2"/>';
- for(let i=0;i<MAX;i++){const a=(i/MAX)*2*Math.PI-Math.PI/2,t=x.done[i],win=t&&t.p>0,[a1,b1]=P(a,140),[a2,b2]=P(a,t?(win?194:166):147);s+=`<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="${t?(win?'#f5b942':'#ff5a55'):'#8a3a42'}" stroke-width="${t?3.4:1.8}"/>`}
- x.open.slice(0,5).forEach((t,i)=>{const a=(-126+i*63)*Math.PI/180,[c1,d1]=P(a,200),[c2,d2]=P(a,232),[e,f]=P(a,244);s+=`<path d="M${c1} ${d1}L${c2} ${d2}" stroke="#ffe3a6" stroke-width="2"/><circle cx="${c2}" cy="${d2}" r="5" fill="#ffe3a6"/><text x="${Math.min(478,Math.max(42,+e))}" y="${+f+(Math.abs(f-260)<30?-14:f<260?-4:14)}" font-size="17" font-weight="700">${esc(t.ticker)}</text>`});
- $('ring').innerHTML=s+`<text x="260" y="222" font-size="17" style="fill:var(--mut)">${demo?'Demo profit':'Profit after costs'}</text><text x="260" y="268" font-size="37" font-weight="700" style="fill:${x.gain<0?'var(--red)':'var(--gold)'}">${sg(x.gain)}</text><text x="260" y="302" font-size="19">${x.n} of ${MAX} trades</text>`;
+function draw(){const x=calc(lane);
+ $('tabs').innerHTML=Object.keys(S).map(k=>{const y=calc(k);return`<button data-k="${k}" aria-pressed="${k===lane}">${S[k].n}<small>${y.n?sg(y.gain):S[k].d}</small></button>`}).join('');
+ scene(x);
  const no='None yet';$('stats').innerHTML=[['Win rate',x.n?pc(x.w.length/x.n):no],['Needed to break even',pc(x.be)],['Average win',x.aw==null?no:m(x.aw)],['Average loss',x.al==null?no:m(x.al)],['Won per $1 lost',x.pf==null?no:m(x.pf)],['Profit per trade',x.n?sg(x.gain/x.n):no],['Most losses in a row',x.n?x.worst:no],['Trading costs taken out',x.n?m(x.cost):no]].map(([a,b])=>`<div><small>${a}</small><b class="n">${b}</b></div>`).join('');
  $('feed').innerHTML=x.done.slice(-5).reverse().map(t=>`<div><b>${esc(t.ticker)}</b><span class="mut">${esc(t.why)}</span><b class="${t.p>0?'up':'dn'}">${sg(t.p)}</b></div>`).join('')||'<p class="mut">Nothing finished yet. Play the demo to see the deck running.</p>';
  const C=[[MAX+' finished trades',x.n+' done',x.n>=MAX,x.n/MAX],['Profit after costs',sg(x.gain),x.n>0&&x.gain>0],['Ahead of the S&P 500',x.spy==null?'No data yet':((x.gain/x.c.start_money-x.spy)*100).toFixed(1)+' points',x.n>0&&x.spy!=null&&x.gain/x.c.start_money>x.spy],['Never down 20% from peak',pc(x.dd)+' worst',x.n>0&&x.dd>-.2]];
@@ -107,6 +110,33 @@ function draw(){const x=calc(lane),P=(a,r)=>[260+r*Math.cos(a),260+r*Math.sin(a)
  const r=data?.report;$('rep').innerHTML=r&&!demo?`<p><b>${esc(dt(r.day))}</b>, all three strategies</p>`+[['Finished trades',r.report.closed],['Wins',r.report.wins],['Profit after costs',sg(+r.report.net)],['New trades opened',r.report.opened],['Signals turned down',r.report.rejected]].map(([a,b])=>`<div class="ck"><div><span>${a}</span><b>${esc(b)}</b></div></div>`).join(''):'<p class="mut">The bot writes one after each trading day closes.</p>';
  $('log').innerHTML=x.done.slice().reverse().map(t=>`<tr><td><b>${esc(t.ticker)}</b></td><td class="${t.p>0?'up':'dn'}">${sg(t.p)}</td><td>${m(+t.buy)}</td><td>${m(+t.sell)}</td><td>${esc(dt(t.soldAt))}</td><td>${esc(t.why)}</td><td>${esc(t.score??'')}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">No finished trades yet.</td></tr>';
  $('ver').textContent=data?.version?`Version ${data.version.version}: ${data.version.notes}`:'';$('demo').textContent=demo?'Stop demo':'Play demo'}
+// The power core. Wires are laid once; light runs along them when a trade opens or closes.
+const IN=[],OUT=[],CX=200,CY=305;
+for(let i=0;i<5;i++){const x0=40+i*80,px=200+(i-2)*22,dx=Math.abs(px-x0),y0=[96,136,96][Math.abs(i-2)===2?0:Math.abs(i-2)===1?1:2],e=CY-(100-Math.abs(px-200)),d=(a,b,c,f)=>`M${x0} ${a}V${b}L${px} ${c}V${f}`;
+ IN.push(d(70,y0,y0+dx,e));OUT.push(`M${px} ${2*CY-e}V${2*CY-y0-dx}L${x0} ${2*CY-y0}V${2*CY-70}`)}
+let slots=[null,null,null,null,null],was=null;
+const gem=k=>`${CX} ${CY-k} ${CX+k} ${CY} ${CX} ${CY+k} ${CX-k} ${CY}`,
+ chip=(x,y,h,a,b,c,hot)=>`<path d="M${x-36} ${y+8}L${x-28} ${y}H${x+36}V${y+h-8}L${x+28} ${y+h}H${x-36}Z" fill="${hot?'#4a1119':'#22080d'}" stroke="${c}" stroke-width="1.5"/><text x="${x}" y="${y+(b?19:24)}" font-size="15" font-weight="700"${hot?'':' style="fill:#a8757a"'}>${a}</text>${b?`<text x="${x}" y="${y+36}" font-size="14" font-weight="600" style="fill:${c}">${b}</text>`:''}`;
+function shoot(d,color,wait){const f=$('fx');if(!f||f.childElementCount>24||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ for(const[w,o]of[[9,.3],[3.4,1]]){const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('pathLength','100');p.setAttribute('class','fx');p.style.cssText=`stroke:${color};stroke-width:${w};stroke-opacity:${o};animation-delay:${wait}ms`;p.onanimationend=()=>p.remove();f.append(p)}}
+function scene(x){const key=lane+(demo?'d':''),fresh=!was||was.key!==key,open=x.open.slice(0,5),ids=open.map(t=>t.id),before=fresh?new Set(ids):was.open,sold=fresh?x.n:was.n,from=slots.slice();
+ if(fresh)slots=[null,null,null,null,null];slots=slots.map(id=>ids.includes(id)?id:null);for(const id of ids)if(!slots.includes(id))slots[slots.indexOf(null)]=id;
+ const last=[];x.done.forEach((t,i)=>{last[i%5]=t});
+ const sig=JSON.stringify([key,slots,x.n,x.gain.toFixed(2),open.map(t=>t.last)]);if(was?.sig===sig)return;
+ let s='<defs><linearGradient id="ga" x2="0" y2="1"><stop stop-color="#ffe9b8"/><stop offset="1" stop-color="#f0a52a"/></linearGradient><linearGradient id="gb" x2="1" y2="1"><stop stop-color="#e8434c"/><stop offset="1" stop-color="#8f1a27"/></linearGradient><radialGradient id="gc"><stop stop-color="#ffcf6b" stop-opacity=".75"/><stop offset=".55" stop-color="#e8434c" stop-opacity=".28"/><stop offset="1" stop-color="#e8434c" stop-opacity="0"/></radialGradient></defs>';
+ s+='<text x="6" y="17" font-size="15" style="text-anchor:start;fill:var(--mut)">Bought and holding</text><text x="6" y="605" font-size="15" style="text-anchor:start;fill:var(--mut)">Latest sales</text>';
+ for(let i=0;i<5;i++){const t=open.find(t=>t.id===slots[i]),u=last[i];s+=`<path class="w" d="${IN[i]}"/><path class="w2${t?' on':''}" d="${IN[i]}"/>${t?`<path class="flow" d="${IN[i]}"/>`:`<path class="flow idle" pathLength="100" d="${IN[i]}" style="animation-delay:-${i*1.1}s"/>`}<path class="w" d="${OUT[i]}"/><path class="w2${u?' on':''}" d="${OUT[i]}"/>`;
+  s+=t?chip(40+i*80,27,43,esc(t.ticker),m(+(t.last??t.buy)),'#f5b942',1):chip(40+i*80,27,43,'Empty','','#5e1a23',0);
+  s+=u?chip(40+i*80,540,43,esc(u.ticker),sg(u.p),u.p>0?'#f5b942':'#ff6a64',1):chip(40+i*80,540,43,'Empty','','#5e1a23',0)}
+ s+=`<circle cx="${CX}" cy="${CY}" r="185" fill="url(#gc)"/><path d="M62 ${CY}H4M338 ${CY}H396M84 ${CY-34}L50 ${CY-68}H4M316 ${CY+34}L350 ${CY+68}H396M84 ${CY+34}L50 ${CY+68}H4M316 ${CY-34}L350 ${CY-68}H396" class="w2" style="stroke-width:2.5"/><polygon points="${gem(128)}" fill="none" stroke="#74222c" stroke-width="9" stroke-dasharray="64 54" stroke-dashoffset="32"/><polygon points="${gem(112)}" fill="#19060a" stroke="#c9363f" stroke-width="2"/>`;
+ const E=[[0,-1],[1,0],[0,1],[-1,0]],at=(k,e,f)=>{const[a,b]=E[e],[c,d]=E[(e+1)%4];return`${CX+k*(a+(c-a)*f)} ${CY+k*(b+(d-b)*f)}`};
+ for(let e=0;e<4;e++)for(let q=0;q<3;q++)s+=`<polygon class="fac" style="animation-delay:-${(e*3+q)*.2}s" points="${at(105,e,q/3+.012)} ${at(105,e,(q+1)/3-.012)} ${at(84,e,(q+1)/3-.012)} ${at(84,e,q/3+.012)}" fill="url(#${(e+q)%2?'gb':'ga'})"/>`;
+ s+=`<polygon points="${gem(78)}" fill="#14040a" stroke="#f5b942" stroke-width="1.5"/><text x="${CX}" y="${CY-21}" font-size="14" style="fill:var(--mut)">${demo?'Demo':'Profit'}</text><text x="${CX}" y="${CY+9}" font-size="${Math.abs(x.gain)>=100?23:28}" font-weight="700" style="fill:${x.gain<0?'#ff6a64':'#ffd27a'}">${sg(x.gain)}</text><text x="${CX}" y="${CY+31}" font-size="14">${x.n} of ${MAX}</text><polygon id="hit" points="${gem(95)}" fill="none" stroke="#ffe3a6" stroke-width="20"/>`;
+ $('stage').innerHTML=s;if(fresh)$('fx').replaceChildren();
+ if(!fresh){let hit=0;for(const id of ids)if(!before.has(id)){shoot(IN[slots.indexOf(id)],'#ffd27a',0);hit=1}
+  x.done.slice(sold).slice(-5).forEach((t,k)=>{const w=from.indexOf(t.id),c=t.p>0?'#ffe08a':'#ff5a55';if(w>=0)shoot(IN[w],c,k*120);shoot(OUT[(x.done.indexOf(t))%5],c,600+k*120);hit=1});
+  if(hit){const h=$('hit');h.style.animationDelay='.55s';h.classList.add('hit')}}
+ was={key,open:new Set(ids),n:x.n,sig}}
 function chart(x){const e=$('eq'),w=e.clientWidth||300,h=230,v=x.curve,st=x.c.start_money,lo=Math.min(st*.88,...v),hi=Math.max(st*1.08,...v),X=i=>58+(w-70)*i/Math.max(10,v.length-1),Y=b=>h-18-(h-36)*(b-lo)/(hi-lo),pts=v.map((b,i)=>X(i).toFixed(1)+' '+Y(b).toFixed(1));
  const g=[lo,(lo+hi)/2,hi].filter(b=>Math.abs(Y(b)-Y(st))>30);
  e.innerHTML=g.map(b=>`<text x="0" y="${Y(b)+4}">${m(b,0)}</text>`).join('')+`<text x="0" y="${Y(st)+4}">${m(st,0)}</text><line x1="58" x2="${w}" y1="${Y(st)}" y2="${Y(st)}" stroke="#a9505a" stroke-dasharray="4 5"/><text x="${w-4}" y="${h-2}" text-anchor="end">Dashed line is the starting money</text>`+(v.length>1?`<path d="M${X(0)} ${Y(st)}L${pts.join('L')}L${X(v.length-1)} ${Y(st)}Z" fill="#f5b942" opacity=".16"/><path d="M${pts.join('L')}" fill="none" stroke="#f5b942" stroke-width="2.5" stroke-linejoin="round"/>`:'')+`<circle cx="${X(v.length-1)}" cy="${Y(v.at(-1))}" r="5" fill="#ffe3a6"/>`}
@@ -122,7 +152,7 @@ $('demo').onclick=()=>{if(demo){stop();draw();return}
  let sd=7,i=4;const c=S[lane],r=()=>(sd=sd*16807%2147483647)/2147483647,T='ZORP QUBB VEXA LUMO KRIL NEBO TAVI WYXX'.split(' '),mk=i=>{const b=lane==='liquid'?20+r()*80:1+r()*4;return{id:i,ticker:T[i%8],buy:b,shares:lane==='liquid'?10/b:Math.floor(10/b),cost:c.cost,stopAt:b*(1-c.stop),targetAt:b*(1+c.target),by:'2026-12-21',status:'open'}};
  demo=[0,1,2,3].map(mk);say('Demo: every ticker, price and result here is made up.');
  const step=()=>{const t=demo.find(t=>t.status==='open'),q=r();t.why=q<.4?'Hit target':q<.9?'Hit stop':'Time ran out';t.sell=t.buy*(q<.4?1+c.target:q<.9?1-c.stop:1.005);t.p=t.shares*(t.sell*(1-c.cost)-t.buy*(1+c.cost));t.status='closed';t.soldAt=new Date(1766100000000+i*1000).toISOString();if(i<MAX+4)demo.push(mk(i));i++;draw();if(demo.filter(t=>t.status==='closed').length>=MAX)clearInterval(timer)};
- if(matchMedia('(prefers-reduced-motion:reduce)').matches){for(let k=0;k<MAX;k++)step()}else{draw();timer=setInterval(step,150)}scrollTo({top:0})};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){for(let k=0;k<MAX;k++)step()}else{draw();timer=setInterval(step,700)}scrollTo({top:0})};
 const ro=new ResizeObserver(()=>chart(calc(lane)));ro.observe($('eq'));draw();
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
 // This app keeps its own sign-in, so it never disturbs the one in Business HQ.
