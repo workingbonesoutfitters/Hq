@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
-<title>Pair headset · Business HQ</title>
+<title>Approve a device · Business HQ</title>
 <style>
 :root{--gold:#c9a24a;--gold2:#e6c878;--text:#f3ede0;--muted:#a59f92;--bad:#ef8f7a}
 *{box-sizing:border-box}
@@ -29,10 +29,10 @@ small{display:block;margin-top:18px;color:var(--muted);font-size:13px}
 <body>
 <main>
   <a href="../">← Business HQ</a>
-  <h1>Pair a headset</h1>
-  <p>Enter the code showing in your Quest. Your phone stays signed in; the headset gets its own sign-in.</p>
+  <h1>Approve a device</h1>
+  <p>Enter the code showing in Apex or your Quest. Business HQ stays signed in, and the other device gets its own sign-in.</p>
   <div class="card" id="card"></div>
-  <small>Codes last 3 minutes and work once. Only approve a code you can see in your own headset right now.</small>
+  <small>Codes last 3 minutes and work once. Only approve a code you can see on your own device right now.</small>
 </main>
 <script>
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -63,13 +63,13 @@ function render(state={}){
     return;
   }
   if(state.done){
-    card.innerHTML=`<div class="ok" style="font:600 20px Georgia,serif">✓ Headset approved</div><p style="margin:8px 0 0">${esc(state.label||"Your headset")} will sign itself in within a few seconds.</p><button class="sec" id="again">Pair another device</button>`;
+    card.innerHTML=`<div class="ok" style="font:600 20px Georgia,serif">✓ Approved</div><p style="margin:8px 0 0">${esc(state.label||"Your device")} can sign in now. Go back to it to finish.</p><button class="sec" id="again">Pair another device</button>`;
     document.getElementById("again").onclick=()=>{pending=null;render()};
     return;
   }
-  card.innerHTML=`<label for="code" style="display:block;margin-bottom:8px;color:var(--muted);font-size:14px">Headset code</label>
+  card.innerHTML=`<label for="code" style="display:block;margin-bottom:8px;color:var(--muted);font-size:14px">Code</label>
   <input id="code" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="GOLD-4821" maxlength="12" value="${esc(state.code||"")}">
-  ${pending?`<div class="confirm"><b>Approve this device?</b><div style="color:var(--muted);font-size:14px;margin-top:4px">${esc(pending.label||"Unknown device")} · code made ${pending.age}s ago</div><button id="approve">Approve headset</button><button class="sec" id="cancel">Not mine — cancel</button></div>`:`<button id="look">Find headset</button>`}
+  ${pending?`<div class="confirm"><b>Approve this device?</b><div style="color:var(--muted);font-size:14px;margin-top:4px">${esc(pending.label||"Unknown device")} · code made ${pending.age}s ago</div><button id="approve">Approve</button><button class="sec" id="cancel">Not mine — cancel</button></div>`:`<button id="look">Find device</button>`}
   <div class="msg ${state.cls||""}" role="status">${esc(state.msg||"")}</div>`;
   const inp=document.getElementById("code");
   if(!pending){inp.focus();inp.addEventListener("keydown",e=>{if(e.key==="Enter")look()});document.getElementById("look").onclick=look}
@@ -82,7 +82,7 @@ async function look(){
   try{
     const r=await call("peek",code);
     if(!r.ok)return render({code,msg:r.j.error||"Something went wrong.",cls:"bad"});
-    if(!r.j.found)return render({code,msg:"No headset is waiting with that code. It may have expired — get a new one in the headset.",cls:"bad"});
+    if(!r.j.found)return render({code,msg:"Nothing is waiting with that code. It may have expired. Get a new one on the device.",cls:"bad"});
     pending={code,label:r.j.label,age:r.j.age_seconds};render({code});
   }catch(e){render({code,msg:"Couldn't reach Business HQ. Check your connection.",cls:"bad"})}
 }
@@ -92,7 +92,7 @@ async function approve(){
   try{
     const r=await call("approve",code);
     if(r.ok&&r.j.approved){pending=null;return render({done:true,label:r.j.label})}
-    pending=null;render({code,msg:(r.j&&r.j.error)||"That code expired. Get a new one in the headset.",cls:"bad"});
+    pending=null;render({code,msg:(r.j&&r.j.error)||"That code expired. Get a new one on the device.",cls:"bad"});
   }catch(e){pending=null;render({code,msg:"Couldn't reach Business HQ. Check your connection.",cls:"bad"})}
 }
 const pre=normalize(new URLSearchParams(location.search).get("code")||"");
