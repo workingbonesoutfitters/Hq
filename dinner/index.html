@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dinner Roulette</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Everyone adds dinner ideas from their own phone, then one spin decides.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dinner"><meta name="theme-color" content="#e4442f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src https://vbgnunizyzqtfqqbxjgb.supabase.co;base-uri 'none';form-action 'none'">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e4442f,#7d1d14);--ink:light-dark(#fff8ea,#ffeeda);--card:light-dark(#fff8ea,#2b1512);--cink:light-dark(#3a130d,#ffeeda);--soft:light-dark(#8a5547,#d3a597);--gold:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font:400 30px/1.1 Chango,"Arial Black",sans-serif;margin:0;text-wrap:balance}h2{font-size:20px}
+button,input{font:800 17px Nunito,system-ui,sans-serif;border-radius:16px;min-height:50px}
+button{border:0;padding:0 18px;cursor:pointer;background:var(--gold);color:#3a130d}button:disabled{opacity:.45}
+button.q{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}button.s{min-height:44px;font-size:15px;padding:0 14px}
+input{border:0;width:100%;padding:0 14px;background:var(--card);color:var(--cink);box-shadow:inset 0 0 0 2px rgb(0 0 0/.12)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+main{max-width:480px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:16px}
+section{display:none;gap:16px}section.on{display:grid}p{margin:0}label{font-weight:800;display:grid;gap:4px}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>.f{flex:none}.row .t{flex:1}
+.panel{background:var(--card);color:var(--cink);border-radius:24px;padding:18px;display:grid;gap:12px;box-shadow:0 7px 0 rgb(0 0 0/.16)}.panel p{color:var(--soft)}
+#err:empty{display:none}#err{background:#3a130d;color:#fff8ea;border-radius:14px;padding:10px 14px}
+#wh{position:relative;width:100%;max-width:420px;margin:auto}#wh svg{display:block;width:100%}#disc{transform-origin:200px 200px}
+#say{text-align:center;min-height:74px;display:grid;align-content:center;gap:2px}#say h1{overflow-wrap:anywhere}
+ul{list-style:none;margin:0;padding:0}li{padding:9px 0;border-top:2px solid rgb(128 60 40/.18);display:flex;gap:10px;align-items:center}li:first-child{border:0}li i{width:16px;height:16px;border-radius:50%;flex:none}li span{flex:1;overflow-wrap:anywhere}li small{display:block;color:var(--soft);font-size:15px}
+.code{font:400 24px Chango,"Arial Black",sans-serif;letter-spacing:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<p id="err" role="alert"></p>
+<section id="home">
+<h1>Dinner Roulette</h1>
+<p>Everybody adds a couple of ideas. One spin decides dinner.</p>
+<svg viewBox="0 0 400 400" role="img" aria-label="Dinner wheel" id="pic"></svg>
+<label>Your name<input id="nm" maxlength="14" autocomplete="given-name" placeholder="Nickname is fine"></label>
+<button id="mk">Start our family table</button>
+<form id="jn" class="row"><input id="cd" maxlength="6" placeholder="Family code" aria-label="Family code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="f">Join</button></form>
+</section>
+
+<section id="table">
+<div class="row"><div class="t"><h2>Family code</h2><span class="code" id="cv"></span></div><button class="f s" id="inv">Invite</button></div>
+<div id="wh"><svg viewBox="0 0 400 412" role="img" aria-label="Dinner wheel"><ellipse cx="200" cy="396" rx="130" ry="12" opacity=".2"/><g id="disc"></g><circle cx="200" cy="200" r="30" fill="#fff8ea"/><circle cx="200" cy="200" r="14" fill="#ffc83d"/><path d="M178 2h44l-22 44z" fill="#fff8ea" stroke="#3a130d" stroke-width="5" stroke-linejoin="round"/></svg></div>
+<div id="say" aria-live="polite"></div>
+<button id="sp">Spin for dinner</button>
+<form class="panel" id="mine"><h2 id="mh">Your ideas</h2><p id="mp">Add up to 3. Change them any time before the next spin.</p>
+<input id="i0" maxlength="28" aria-label="First idea" placeholder="Tacos" autocomplete="off"><input id="i1" maxlength="28" aria-label="Second idea" placeholder="Leftover surprise" autocomplete="off"><input id="i2" maxlength="28" aria-label="Third idea" placeholder="One more (optional)" autocomplete="off"><button id="put">Put them on the wheel</button></form>
+<div class="panel"><h2>At the table</h2><ul id="pl"></ul><form id="kid" class="row"><input id="kn" maxlength="14" placeholder="Someone without a phone" aria-label="Name of someone without a phone" autocomplete="off"><button class="f">Add</button></form></div>
+<div class="row"><button class="q" id="clr">Start a new night</button><button class="q" id="lv">Leave table</button></div>
+</section>
+</main>
+<script>
+{
+const URL_='https://vbgnunizyzqtfqqbxjgb.supabase.co/rest/v1/rpc/dinner_do',KEY='sb_publishable_SmasG492Uor4YVMluCaaJA_Atxg-55b';
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const COL=['#ffc83d','#2b7f93','#fff1d6','#1f7a43','#f08a2c','#7a2f5c','#8fd0c4','#b52c1a'],DARK=['#2b7f93','#1f7a43','#7a2f5c','#b52c1a'];
+let L={code:null,name:'',pid:null,kids:[]},R=null,seen=null,spinning=false,rot=0,cur=null,busy=false;
+try{L={...L,...JSON.parse(localStorage.getItem('dinner-roulette')||'{}')}}catch{}
+const keep=()=>{try{localStorage.setItem('dinner-roulette',JSON.stringify(L))}catch{}},newId=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>(b%36).toString(36)).join('');
+const err=t=>{$('err').textContent=t||''};
+async function ask(op,b={}){
+ const r=await fetch(URL_,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({op,room:L.code,...b}),signal:AbortSignal.timeout(12000)});
+ if(!r.ok)throw new Error('The kitchen is not answering. Try again in a minute.');const j=await r.json();if(j.error){const e=new Error(j.error);e.known=1;throw e}return j}
+async function act(f){if(busy)return;busy=true;err('');try{await f()}catch(e){err(e.known?e.message:'No connection right now. Check your signal and try again.')}busy=false}
+const people=()=>Object.entries(R?.people||{}).map(([id,p])=>({id,...p})).sort((a,b)=>a.t-b.t);
+const items=()=>{const o=[],P=people();for(let i=0;i<3;i++)for(const p of P)if(p.p[i])o.push({d:p.p[i],n:p.n});return o};
+function wheel(it){const n=it.length;if(!n)return'<circle cx="200" cy="200" r="184" fill="#fff1d6" stroke="#3a130d" stroke-width="8"/><g fill="none" stroke="#e9cfa5" stroke-width="4"><circle cx="200" cy="200" r="140"/><circle cx="200" cy="200" r="90"/></g>';
+ let s='';const a=360/n,pt=d=>{const r=(d-90)*Math.PI/180;return`${200+184*Math.cos(r)} ${200+184*Math.sin(r)}`};
+ it.forEach((x,i)=>{let c=COL[i%COL.length];if(i===n-1&&n>1&&c===COL[0])c=COL[4];const t=x.d.length>17?x.d.slice(0,16)+'…':x.d,f=Math.min(23,Math.max(12,Math.min(215/t.length,a*1.5+6))),m=i*a+a/2;
+  s+=(n===1?`<circle cx="200" cy="200" r="184" fill="${c}"/>`:`<path d="M200 200L${pt(i*a)}A184 184 0 ${a>180?1:0} 1 ${pt((i+1)*a)}z" fill="${c}"/>`)+`<text transform="rotate(${m-90} 200 200)" x="350" y="${200+f*.35}" text-anchor="end" font-family="Nunito,sans-serif" font-weight="800" font-size="${f}" fill="${DARK.includes(c)?'#fff8ea':'#3a130d'}">${esc(t)}</text>`});
+ return s+'<circle cx="200" cy="200" r="184" fill="none" stroke="#3a130d" stroke-width="8"/>'}
+const setRot=d=>$('disc').setAttribute('style',`transform:rotate(${d}deg)`);
+const target=s=>360-(s.win+.5)*360/s.items.length;
+function result(s){const w=s.items[s.win];$('say').innerHTML=`<h1>${esc(w.d)}!</h1><p>${esc(w.n)} called it.</p>`}
+function play(s,live){seen=s.id;$('disc').innerHTML=wheel(s.items);const end=target(s);
+ if(!live||still){rot=end;setRot(rot);result(s);return}
+ spinning=true;draw();$('say').innerHTML=`<p>${s.by?esc(s.by)+' spun it…':'Here we go…'}</p>`;const from=((rot%360)+360)%360,to=360*6+end,t0=performance.now(),T=5200;
+ const step=t=>{const k=Math.min(1,(t-t0)/T),e=1-Math.pow(1-k,3.6);rot=from+(to-from)*e;setRot(rot);if(k<1)requestAnimationFrame(step);else{spinning=false;navigator.vibrate?.(120);result(s);draw()}};requestAnimationFrame(step)}
+function draw(){
+ $('home').classList.toggle('on',!L.code);$('table').classList.toggle('on',!!L.code);if(!L.code||!R)return;
+ $('cv').textContent=R.code;const it=items();$('sp').disabled=spinning||it.length<2;$('sp').textContent=R.spin&&!spinning?'Spin again':'Spin for dinner';
+ if(!spinning){if(!R.spin){rot=0;setRot(0);$('disc').innerHTML=wheel(it);$('say').innerHTML=it.length<2?'<p>The wheel needs at least 2 ideas.</p>':`<p>${it.length} ideas on the wheel. Ready when you are.</p>`}}
+ const who=cur||L.pid,mine=who===L.pid;$('mh').textContent=mine?'Your ideas':`Ideas for ${L.kids.find(k=>k.id===who)?.n||'them'}`;
+ $('pl').innerHTML=people().map((p,i)=>{const own=p.id===L.pid||L.kids.some(k=>k.id===p.id);return`<li><i style="background:${COL[i%COL.length]}"></i><span>${esc(p.n)}${p.id===L.pid?' (you)':''}<small>${p.p.length?p.p.map(esc).join(', '):'Still thinking'}</small></span>${own?`<button class="q s" data-e="${esc(p.id)}">Edit</button>`:''}</li>`}).join('')}
+function fill(){const p=R?.people[cur||L.pid]?.p||[];[0,1,2].forEach(i=>$('i'+i).value=p[i]||'')}
+let had=0;
+function take(j){const before=R;R=j;if(j.spin&&j.spin.id!==seen)play(j.spin,!!before&&!document.hidden);else if(!j.spin)seen=null;
+ const m=j.people[cur||L.pid]?.p.length||0;if(had&&!m&&!['i0','i1','i2'].includes(document.activeElement?.id))fill();had=m;draw()}
+async function enter(code){L.code=code;const j=await ask('get');const me=j.people[L.pid];R=null;take(await ask('me',{who:L.pid,nick:L.name,ideas:me?.p||[]}));keep();history.replaceState(null,'','#'+code);fill();scrollTo(0,0)}
+const nameOk=()=>{L.name=$('nm').value.trim();L.pid||=newId();if(!L.name){err('Add your name first.');$('nm').focus();return false}return true};
+$('mk').onclick=()=>nameOk()&&act(async()=>{const old=L.code;try{await enter((await ask('new')).code)}catch(e){L.code=old;throw e}});
+$('jn').onsubmit=e=>{e.preventDefault();const c=$('cd').value.trim().toUpperCase();if(!nameOk())return;if(!/^[A-Z0-9]{6}$/.test(c)){err('The family code is 6 letters and numbers.');return}act(async()=>{try{await enter(c)}catch(x){L.code=null;draw();throw x}})};
+$('mine').onsubmit=e=>{e.preventDefault();document.activeElement?.blur();const who=cur||L.pid,n=who===L.pid?L.name:L.kids.find(k=>k.id===who).n,v=[0,1,2].map(i=>$('i'+i).value.trim()).filter(Boolean);if(!v.length){err('Type at least one idea.');return}act(async()=>{take(await ask('me',{who,nick:n,ideas:v}));cur=null;fill();draw();$('wh').scrollIntoView({block:'start',behavior:still?'auto':'smooth'})})};
+$('sp').onclick=()=>act(async()=>{const j=await ask('spin',{nick:L.name});$('wh').scrollIntoView({block:'start',behavior:still?'auto':'smooth'});take(j)});
+let sure=0;$('clr').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('clr').textContent='Clear everyone?';setTimeout(()=>$('clr').textContent='Start a new night',4000);return}sure=0;$('clr').textContent='Start a new night';act(async()=>{cur=null;take(await ask('clear'));fill()})};
+$('kid').onsubmit=e=>{e.preventDefault();const n=$('kn').value.trim();if(!n)return;const k={id:newId(),n};act(async()=>{take(await ask('me',{who:k.id,nick:n,ideas:[]}));L.kids.push(k);keep();$('kn').value='';cur=k.id;fill();draw();$('mine').scrollIntoView({block:'center'})})};
+$('pl').onclick=e=>{const id=e.target.dataset.e;if(id){cur=id===L.pid?null:id;fill();draw();$('mine').scrollIntoView({block:'center'})}};
+$('lv').onclick=()=>act(async()=>{for(const id of[L.pid,...L.kids.map(k=>k.id)])await ask('out',{who:id});L.code=null;L.kids=[];R=null;cur=null;seen=null;keep();history.replaceState(null,'',location.pathname);draw()});
+$('inv').onclick=async()=>{const url=location.origin+location.pathname+'#'+R.code,text=`Help pick dinner. Our family code is ${R.code}`;try{if(navigator.share)await navigator.share({title:'Dinner Roulette',text,url});else{await navigator.clipboard.writeText(text+'\n'+url);$('inv').textContent='Copied';setTimeout(()=>$('inv').textContent='Invite',1800)}}catch(e){if(e.name!=='AbortError')err('Share this link: '+url)}};
+let last=Date.now();for(const x of['pointerdown','keydown'])addEventListener(x,()=>last=Date.now(),true);
+let polling=false;async function poll(){if(!L.code||document.hidden||spinning||busy||polling||Date.now()-last>9e5)return;polling=true;const c=L.code;try{const j=await ask('get');if(c===L.code&&!busy&&!spinning){take(j);if($('err').dataset.net){err('');delete $('err').dataset.net}}}catch(e){if(!e.known){err('Lost the connection. Trying again…');$('err').dataset.net=1}}polling=false}
+setInterval(poll,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=Date.now();poll()}});
+$('pic').innerHTML=wheel(['Tacos','Pizza','Breakfast','Chili','Burgers','Stir fry'].map(d=>({d,n:''})))+'<circle cx="200" cy="200" r="30" fill="#fff8ea"/><circle cx="200" cy="200" r="14" fill="#ffc83d"/>';
+$('nm').value=L.name;const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{6}$/.test(h)&&h!==L.code){$('cd').value=h;L.code=null;L.kids=[]}
+draw();if(L.code&&L.pid)act(async()=>{try{await enter(L.code)}catch(e){if(e.known){L.code=null;keep();draw()}throw e}});
+}
+</script>
+</body>
+</html>
