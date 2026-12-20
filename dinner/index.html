@@ -5,129 +5,157 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dinner Roulette</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="Everyone adds dinner ideas from their own phone, then one spin decides.">
+<meta name="description" content="Everyone adds food from their own phone, then one spin decides dinner.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dinner"><meta name="theme-color" content="#e4442f">
+<meta name="apple-mobile-web-app-title" content="Dinner"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#3b0d18">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src https://vbgnunizyzqtfqqbxjgb.supabase.co;base-uri 'none';form-action 'none'">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e4442f,#7d1d14);--ink:light-dark(#fff8ea,#ffeeda);--card:light-dark(#fff8ea,#2b1512);--cink:light-dark(#3a130d,#ffeeda);--soft:light-dark(#8a5547,#d3a597);--gold:#ffc83d}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;min-height:100dvh;background:repeating-conic-gradient(from 0deg at 50% 235px,rgb(255 200 61/.13) 0 9deg,transparent 9deg 18deg) no-repeat,radial-gradient(circle at 50% 235px,light-dark(#ff6a45,#a52c1d),var(--bg) 620px) no-repeat,var(--bg);color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2{font:400 30px/1.1 Chango,"Arial Black",sans-serif;margin:0;text-wrap:balance}h2{font-size:20px}
-button,input{font:800 17px Nunito,system-ui,sans-serif;border-radius:16px;min-height:50px}
-button{border:0;padding:0 18px;cursor:pointer;background:var(--gold);color:#3a130d}button:not(.q){box-shadow:0 5px 0 #c98a12,inset 0 2px 0 rgb(255 255 255/.5)}button:not(.q):active{transform:translateY(4px);box-shadow:0 1px 0 #c98a12}button:disabled{opacity:.5}
-#sp{font:400 22px Chango,'Arial Black',sans-serif;min-height:66px}
-button.q{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}button.s{min-height:44px;font-size:15px;padding:0 14px}
-input{border:0;width:100%;padding:0 14px;background:var(--card);color:var(--cink);box-shadow:inset 0 0 0 2px rgb(0 0 0/.12)}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-main{max-width:480px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));display:grid;gap:16px}
-section{display:none;gap:16px}section.on{display:grid}p{margin:0}label{font-weight:800;display:grid;gap:4px}
-.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>.f{flex:none}.row .t{flex:1}
-.panel{background:var(--card);color:var(--cink);border-radius:24px;padding:18px;display:grid;gap:12px;box-shadow:0 7px 0 rgb(0 0 0/.16)}.panel p{color:var(--soft)}
-#err:empty{display:none}#err{background:#3a130d;color:#fff8ea;border-radius:14px;padding:10px 14px}
-#wh{position:relative;width:100%;max-width:420px;margin:auto}#wh svg{display:block;width:100%}#disc{transform-origin:200px 200px}#ptr{transform-origin:200px 14px}.bl circle{fill:#fff3c4}.bl circle:nth-child(odd){animation:bk 1s steps(2,jump-none) infinite}.bl circle:nth-child(even){animation:bk 1s steps(2,jump-none) -.5s infinite}.go .bl circle{animation-duration:.24s}@keyframes bk{from{fill:#fffbe6}to{fill:#e08a12}}
-#win{position:fixed;inset:0;z-index:5;display:none;overflow:hidden;background:radial-gradient(circle at 50% 42%,#ffd95e,#f08a2c 45%,#b5281a 100%);color:#3a130d;text-align:center}#win.on{display:grid;place-items:center}#win .ray{position:absolute;left:50%;top:42%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(rgb(255 248 220/.38) 0 10deg,transparent 10deg 20deg);animation:sp 40s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-#win canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}#win .box{position:relative;z-index:1;width:min(90vw,430px);display:grid;gap:14px;justify-items:center;animation:pop .6s cubic-bezier(.2,1.7,.4,1)}@keyframes pop{from{transform:scale(.3)}}
-#win .sign{width:100%;background:#8f1d12;color:#fff8ea;border:8px solid #ffc83d;border-radius:30px;padding:26px 16px 24px;box-shadow:0 0 0 4px #3a130d,0 14px 0 rgb(58 19 13/.4)}#win b{display:block;font:400 20px Chango,'Arial Black',sans-serif;color:#ffc83d}#win h1{font-size:clamp(34px,12vw,58px);line-height:1.05;margin:10px 0;overflow-wrap:anywhere}#win .row{position:relative;z-index:3;width:100%}#win .q{background:#fff8ea;box-shadow:0 5px 0 rgb(58 19 13/.35)}
-#say{text-align:center;min-height:74px;display:grid;align-content:center;gap:2px}#say h1{overflow-wrap:anywhere}
-ul{list-style:none;margin:0;padding:0}li{padding:9px 0;border-top:2px solid rgb(128 60 40/.18);display:flex;gap:10px;align-items:center}li:first-child{border:0}li i{width:16px;height:16px;border-radius:50%;flex:none}li span{flex:1;overflow-wrap:anywhere}li small{display:block;color:var(--soft);font-size:15px}
-.code{font:400 24px Chango,"Arial Black",sans-serif;letter-spacing:2px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{color-scheme:dark;--bg:#2a0911;--ink:#fbf3e4;--mut:#d3afa9;--gold:#e9b949;--line:rgb(255 235 210/.14);--pane:rgb(255 235 210/.07);--dark:#2a0911}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(90% 520px at 50% 250px,#8c1f33,#4d101d 60%,transparent) no-repeat,var(--bg);color:var(--ink);font:400 17px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+h1,h2,p,ul{margin:0;padding:0}h1{font-size:34px;font-weight:800;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}h2{font-size:18px;font-weight:700}
+button,input{font:600 17px Outfit,system-ui,sans-serif;border-radius:14px;min-height:52px;color:inherit}
+button{border:0;padding:0 18px;cursor:pointer;background:rgb(255 235 210/.1);box-shadow:inset 0 0 0 1px var(--line);display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .12s}button:active{transform:scale(.97)}button:disabled{opacity:.45}
+button.go{background:linear-gradient(#f5d078,#dfa52f);color:var(--dark);box-shadow:0 8px 22px rgb(0 0 0/.35),inset 0 1px 0 rgb(255 255 255/.55);font-weight:700}
+button.sm{min-height:44px;font-size:15px;padding:0 14px;border-radius:12px}button.tx{background:none;box-shadow:none;color:var(--mut);font-weight:400;font-size:16px}
+input{width:100%;border:0;padding:0 16px;background:rgb(0 0 0/.28);box-shadow:inset 0 0 0 1px var(--line)}input::placeholder{color:#b78f8a}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{max-width:470px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));display:grid;gap:18px}
+section{display:none;gap:18px}section.on{display:grid}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>.f{flex:none}
+.mut{color:var(--mut)}label{display:grid;gap:7px;font-size:15px;color:var(--mut)}label input{color:var(--ink)}
+#err:empty{display:none}#err{background:#f7ecd6;color:#5a0f1c;border-radius:12px;padding:11px 15px;font-weight:600}
+#home{text-align:center}#home form,#home label{text-align:left}#pic{width:min(74vw,290px);margin:4px auto;filter:drop-shadow(0 18px 26px rgb(0 0 0/.45))}.or{display:flex;gap:12px;align-items:center;color:var(--mut);font-size:15px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+#wh{width:100%;max-width:400px;margin:auto}#wh svg{display:block;width:100%;overflow:visible}#disc{transform-origin:200px 200px}#ptr{transform-origin:200px 12px}
+.bl circle{fill:#ffe9ad}.bl circle:nth-child(odd){animation:bk 1.4s steps(2,jump-none) infinite}.bl circle:nth-child(even){animation:bk 1.4s steps(2,jump-none) -.7s infinite}.spin .bl circle{animation-duration:.26s}@keyframes bk{from{fill:#fff6d8}to{fill:#8a5a1c}}
+#say{text-align:center;min-height:58px;display:grid;align-content:center}#say h1{font-size:30px;overflow-wrap:anywhere}
+#act button{min-height:60px;font-size:18px}
+.pane{background:var(--pane);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line);padding:16px 18px}
+li{list-style:none;display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}#food{margin-top:8px}li:first-child{border:0}li i{width:12px;height:12px;border-radius:50%;flex:none}li span{flex:1;font-weight:600;overflow-wrap:anywhere}li small{display:block;font-size:15px;font-weight:400;color:var(--mut)}li button{min-width:44px;padding:0;background:none;box-shadow:none;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;font-size:16px;padding:0 15px;border-radius:99px;font-weight:400}.chips button[aria-pressed=true]{background:var(--gold);color:var(--dark);font-weight:600}
+.ppl b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--dark);font-size:15px;margin-left:-6px}.ppl .chips>div{display:flex;align-items:center;gap:8px;margin-right:10px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:500px;max-height:88vh;max-height:88dvh;background:#4a111d;color:var(--ink);border-radius:26px 26px 0 0;box-shadow:0 -1px 0 var(--line),0 -20px 60px rgb(0 0 0/.5);overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:rgb(20 3 8/.65)}dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}@keyframes up{from{transform:translateY(60%)}}
+.sheet{display:grid;gap:16px;padding:18px 18px calc(22px + env(safe-area-inset-bottom))}.sheet .hd{position:sticky;top:0;z-index:1;background:#4a111d;margin:-18px -18px 0;padding:18px 18px 10px}.sheet h3{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--mut)}#sm:empty{display:none}
+#win{position:fixed;inset:0;z-index:5;display:none;overflow:hidden;background:radial-gradient(circle at 50% 42%,#c2334b,#6d1526 50%,#22060d);text-align:center}#win.on{display:grid;place-items:center}#win .ray{position:absolute;left:50%;top:42%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(rgb(255 214 130/.13) 0 9deg,transparent 9deg 18deg);animation:sp 50s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#win canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#win .box{position:relative;width:min(88vw,410px);display:grid;gap:18px;animation:pop .55s cubic-bezier(.2,1.5,.4,1)}@keyframes pop{from{transform:scale(.5);opacity:0}}
+.sign{background:#fbf3e4;color:#3b0d18;border-radius:28px;padding:34px 20px 30px;box-shadow:0 0 0 5px var(--gold),0 0 0 6px #8a5a1c,0 26px 60px rgb(0 0 0/.5)}.sign b{color:#a81f36;font-size:19px;font-weight:700}.sign h1{font-size:clamp(36px,12vw,58px);margin:8px 0 12px;line-height:1.02;overflow-wrap:anywhere}.sign p{color:#7a4a4a}#win .box button{min-height:58px}#re{background:#5d1423}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <p id="err" role="alert"></p>
 <section id="home">
-<h1>Dinner Roulette</h1>
-<p>Everybody adds a couple of ideas. One spin decides dinner.</p>
-<svg viewBox="20 20 360 360" role="img" aria-label="Dinner wheel" id="pic"></svg>
+<div><h1>Dinner Roulette</h1><p class="mut" style="margin-top:8px">Everybody adds food. One spin decides.</p></div>
+<svg viewBox="26 26 348 348" role="img" aria-label="Dinner wheel" id="pic"></svg>
 <label>Your name<input id="nm" maxlength="14" autocomplete="given-name" placeholder="Nickname is fine"></label>
-<button id="mk">Start our family table</button>
+<button id="mk" class="go">Start a family table</button>
+<div class="or">or join one</div>
 <form id="jn" class="row"><input id="cd" maxlength="6" placeholder="Family code" aria-label="Family code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="f">Join</button></form>
 </section>
 
 <section id="table">
-<div class="row"><div class="t"><h2>Family code</h2><span class="code" id="cv"></span></div><button class="q f s" id="snd" aria-pressed="true">Sound on</button><button class="f s" id="inv">Invite</button></div>
-<div id="wh"><svg viewBox="0 0 400 424" role="img" aria-label="Dinner wheel"><defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe79a"/><stop offset=".5" stop-color="#f2ab1f"/><stop offset="1" stop-color="#b86a0c"/></linearGradient><radialGradient id="sh" cx=".35" cy=".28" r=".8"><stop stop-color="#fff" stop-opacity=".34"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a0d06" stop-opacity=".3"/></radialGradient><radialGradient id="hb" cx=".35" cy=".3" r=".8"><stop stop-color="#fff6d0"/><stop offset=".5" stop-color="#f7b92f"/><stop offset="1" stop-color="#a95c08"/></radialGradient></defs><ellipse cx="200" cy="408" rx="140" ry="13" opacity=".25"/><circle cx="200" cy="200" r="199" fill="#3a130d"/><circle cx="200" cy="200" r="194" fill="#8f1d12"/><circle cx="200" cy="200" r="194" fill="none" stroke="url(#gd)" stroke-width="5"/><g class="bl"><circle cx="381.4" cy="223.9" r="6.5"/><circle cx="369.1" cy="270.0" r="6.5"/><circle cx="345.2" cy="311.4" r="6.5"/><circle cx="311.4" cy="345.2" r="6.5"/><circle cx="270.0" cy="369.1" r="6.5"/><circle cx="223.9" cy="381.4" r="6.5"/><circle cx="176.1" cy="381.4" r="6.5"/><circle cx="130.0" cy="369.1" r="6.5"/><circle cx="88.6" cy="345.2" r="6.5"/><circle cx="54.8" cy="311.4" r="6.5"/><circle cx="30.9" cy="270.0" r="6.5"/><circle cx="18.6" cy="223.9" r="6.5"/><circle cx="18.6" cy="176.1" r="6.5"/><circle cx="30.9" cy="130.0" r="6.5"/><circle cx="54.8" cy="88.6" r="6.5"/><circle cx="88.6" cy="54.8" r="6.5"/><circle cx="130.0" cy="30.9" r="6.5"/><circle cx="176.1" cy="18.6" r="6.5"/><circle cx="223.9" cy="18.6" r="6.5"/><circle cx="270.0" cy="30.9" r="6.5"/><circle cx="311.4" cy="54.8" r="6.5"/><circle cx="345.2" cy="88.6" r="6.5"/><circle cx="369.1" cy="130.0" r="6.5"/><circle cx="381.4" cy="176.1" r="6.5"/></g><g id="disc"></g><circle cx="200" cy="200" r="169" fill="url(#sh)" pointer-events="none"/><circle cx="200" cy="200" r="171" fill="none" stroke="url(#gd)" stroke-width="8"/><circle cx="200" cy="200" r="33" fill="#3a130d"/><circle cx="200" cy="200" r="29" fill="url(#hb)"/><g id="ptr"><path d="M174 4q26-10 52 0l-22 56q-4 6-8 0z" fill="url(#gd)" stroke="#3a130d" stroke-width="5" stroke-linejoin="round"/><circle cx="200" cy="18" r="7" fill="#b5281a" stroke="#3a130d" stroke-width="3"/></g></svg></div>
+<div class="row"><div><h2>Dinner Roulette</h2><p class="mut" style="font-size:15px">Family code <b id="cv" style="color:var(--ink);letter-spacing:.06em"></b></p></div><button class="f sm" id="snd" aria-label="Sound"></button><button class="f sm" id="inv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/></svg><span>Invite</span></button></div>
+<div id="wh"><svg viewBox="0 0 400 412" role="img" aria-label="Dinner wheel"><defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fbe3a0"/><stop offset=".5" stop-color="#d79f30"/><stop offset="1" stop-color="#8a5a1c"/></linearGradient><linearGradient id="rm" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7d1b2d"/><stop offset="1" stop-color="#34080f"/></linearGradient><radialGradient id="sh" cx=".34" cy=".24" r=".85"><stop stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#1c0308" stop-opacity=".38"/></radialGradient><radialGradient id="hb" cx=".36" cy=".3" r=".8"><stop stop-color="#fff1c4"/><stop offset=".5" stop-color="#e0aa3a"/><stop offset="1" stop-color="#83551a"/></radialGradient><radialGradient id="fl"><stop stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="200" cy="396" rx="180" ry="22" fill="url(#fl)"/><circle cx="200" cy="200" r="197" fill="url(#gd)"/><circle cx="200" cy="200" r="193" fill="url(#rm)"/><g class="bl"><circle cx="382.4" cy="224.0" r="4.6"/><circle cx="370.0" cy="270.4" r="4.6"/><circle cx="346.0" cy="312.0" r="4.6"/><circle cx="312.0" cy="346.0" r="4.6"/><circle cx="270.4" cy="370.0" r="4.6"/><circle cx="224.0" cy="382.4" r="4.6"/><circle cx="176.0" cy="382.4" r="4.6"/><circle cx="129.6" cy="370.0" r="4.6"/><circle cx="88.0" cy="346.0" r="4.6"/><circle cx="54.0" cy="312.0" r="4.6"/><circle cx="30.0" cy="270.4" r="4.6"/><circle cx="17.6" cy="224.0" r="4.6"/><circle cx="17.6" cy="176.0" r="4.6"/><circle cx="30.0" cy="129.6" r="4.6"/><circle cx="54.0" cy="88.0" r="4.6"/><circle cx="88.0" cy="54.0" r="4.6"/><circle cx="129.6" cy="30.0" r="4.6"/><circle cx="176.0" cy="17.6" r="4.6"/><circle cx="224.0" cy="17.6" r="4.6"/><circle cx="270.4" cy="30.0" r="4.6"/><circle cx="312.0" cy="54.0" r="4.6"/><circle cx="346.0" cy="88.0" r="4.6"/><circle cx="370.0" cy="129.6" r="4.6"/><circle cx="382.4" cy="176.0" r="4.6"/></g><circle cx="200" cy="200" r="175" fill="url(#gd)"/><g id="disc"></g><circle cx="200" cy="200" r="170" fill="url(#sh)" pointer-events="none"/><circle cx="200" cy="200" r="34" fill="#1c0308" opacity=".3"/><circle cx="200" cy="200" r="30" fill="url(#hb)"/><circle cx="200" cy="200" r="30" fill="none" stroke="#fbe3a0" stroke-width="1.5"/><g id="ptr"><path d="M181 4h38q5 0 3 6l-18 46q-4 7-8 0L178 10q-2-6 3-6z" fill="#1c0308" opacity=".35" transform="translate(2 5)"/><path d="M181 2h38q5 0 3 6l-18 46q-4 7-8 0L178 8q-2-6 3-6z" fill="url(#gd)"/><circle cx="200" cy="15" r="5.5" fill="#5d1423"/></g></svg></div>
 <div id="say" aria-live="polite"></div>
-<button id="sp">Spin for dinner</button>
-<form class="panel" id="mine"><h2 id="mh">Your ideas</h2><p id="mp">Add up to 3. Change them any time before the next spin.</p>
-<input id="i0" maxlength="28" aria-label="First idea" placeholder="Tacos" autocomplete="off"><input id="i1" maxlength="28" aria-label="Second idea" placeholder="Leftover surprise" autocomplete="off"><input id="i2" maxlength="28" aria-label="Third idea" placeholder="One more (optional)" autocomplete="off"><button id="put">Put them on the wheel</button></form>
-<div class="panel"><h2>At the table</h2><ul id="pl"></ul><form id="kid" class="row"><input id="kn" maxlength="14" placeholder="Someone without a phone" aria-label="Name of someone without a phone" autocomplete="off"><button class="f">Add</button></form></div>
-<div class="row"><button class="q" id="clr">Start a new night</button><button class="q" id="lv">Leave table</button></div>
+<div class="row" id="act"><button id="add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add food</button><button id="sp" class="go">Spin</button></div>
+<div class="pane"><h2 id="fh">On the wheel</h2><ul id="food"></ul></div>
+<div class="pane ppl"><h2 style="margin-bottom:12px">At the table</h2><div class="chips" id="pl"></div></div>
+<div class="row"><button class="tx" id="clr">Start a new night</button><button class="tx" id="lv">Leave table</button></div>
 </section>
 </main>
-<div id="win" role="dialog" aria-modal="true" aria-labelledby="wd"><div class="ray"></div><canvas id="fx"></canvas><div class="box"><div class="sign"><b>We have a winner!</b><h1 id="wd"></h1><p id="wn"></p></div><div class="row"><button id="eat">Let's eat!</button><button class="q" id="re">Spin again</button></div></div></div>
+<dialog id="dlg" aria-labelledby="dh"><div class="sheet">
+<div class="row hd"><h2 id="dh" style="font-size:22px">Add food</h2><button class="f sm go" id="ok">Done</button></div>
+<div><h3>Adding for</h3><div class="chips" id="who"></div></div>
+<form id="kid" class="row" hidden><input id="kn" maxlength="14" placeholder="Their name" aria-label="Name of someone without a phone" autocomplete="off"><button class="f">Add</button></form>
+<form id="typ" class="row"><input id="fd" maxlength="28" placeholder="Type any food" aria-label="Type any food" autocomplete="off" enterkeyhint="done"><button class="f go">Add</button></form>
+<p id="sm" role="status" class="mut"></p>
+<div><h3 id="mh"></h3><div class="chips" id="my"></div></div>
+<div id="qk"></div>
+</div></dialog>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wd"><div class="ray"></div><canvas id="fx"></canvas><div class="box"><div class="sign"><b>We have a winner!</b><h1 id="wd"></h1><p id="wn"></p></div><div class="row"><button id="re">Spin again</button><button id="eat" class="go">Let's eat!</button></div></div></div>
 <script>
 {
 const URL_='https://vbgnunizyzqtfqqbxjgb.supabase.co/rest/v1/rpc/dinner_do',KEY='sb_publishable_SmasG492Uor4YVMluCaaJA_Atxg-55b';
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const COL=['#ffc83d','#2b7f93','#fff1d6','#1f7a43','#f08a2c','#7a2f5c','#8fd0c4','#b52c1a'],DARK=['#2b7f93','#1f7a43','#7a2f5c','#b52c1a'];
-let L={code:null,name:'',pid:null,kids:[]},R=null,seen=null,spinning=false,rot=0,cur=null,busy=false;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,MAX=5;
+const COL=['#c9283f','#f7ecd6','#1f6f6b','#e9b949','#7a2848','#e27a3f','#2f5d8a','#f0d9b5'],LIGHT=['#f7ecd6','#e9b949','#f0d9b5'];
+const QUICK={'Cook at home':['Tacos','Spaghetti','Burgers','Chili','Steak','Pork chops','Meatloaf','Stir fry','Baked ziti','Pot roast','Grilled cheese','Breakfast for dinner'],'Get takeout':['Pizza','Chinese','Mexican','Sushi','Wings','Subs','Cheesesteaks','Barbecue','Fried chicken','Italian','Thai','Seafood']};
+let L={code:null,name:'',pid:null,kids:[],fav:[],mute:false},R=null,seen=null,spinning=false,rot=0,cur=null,busy=false,shown='';
 try{L={...L,...JSON.parse(localStorage.getItem('dinner-roulette')||'{}')}}catch{}
 const keep=()=>{try{localStorage.setItem('dinner-roulette',JSON.stringify(L))}catch{}},newId=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(b=>(b%36).toString(36)).join('');
-const err=t=>{$('err').textContent=t||''};
+const err=t=>{$('err').textContent=t||'';if(t&&$('dlg').open)$('sm').textContent=t};
 async function ask(op,b={}){
  const r=await fetch(URL_,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({op,room:L.code,...b}),signal:AbortSignal.timeout(12000)});
- if(!r.ok)throw new Error('The kitchen is not answering. Try again in a minute.');const j=await r.json();if(j.error){const e=new Error(j.error);e.known=1;throw e}return j}
+ if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(j.error){const e=new Error(j.error);e.known=1;throw e}return j}
 async function act(f){if(busy)return;busy=true;err('');try{await f()}catch(e){err(e.known?e.message:'No connection right now. Check your signal and try again.')}busy=false}
-const people=()=>Object.entries(R?.people||{}).map(([id,p])=>({id,...p})).sort((a,b)=>a.t-b.t);
-const items=()=>{const o=[],P=people();for(let i=0;i<3;i++)for(const p of P)if(p.p[i])o.push({d:p.p[i],n:p.n});return o};
-function wheel(it){const n=it.length;if(!n)return'<circle cx="200" cy="200" r="168" fill="#fff1d6"/><g fill="none" stroke="#e9cfa5" stroke-width="4"><circle cx="200" cy="200" r="140"/><circle cx="200" cy="200" r="90"/></g>';
- let s='';const a=360/n,pt=d=>{const r=(d-90)*Math.PI/180;return`${200+168*Math.cos(r)} ${200+168*Math.sin(r)}`};
- it.forEach((x,i)=>{let c=COL[i%COL.length];if(i===n-1&&n>1&&c===COL[0])c=COL[4];const t=x.d.length>15?x.d.slice(0,14)+'…':x.d,f=Math.min(23,Math.max(12,Math.min(166/t.length,a*1.5+6))),m=i*a+a/2;
-  s+=(n===1?`<circle cx="200" cy="200" r="168" fill="${c}"/>`:`<path d="M200 200L${pt(i*a)}A168 168 0 ${a>180?1:0} 1 ${pt((i+1)*a)}z" fill="${c}" stroke="#fff8ea" stroke-width="3"/>`)+`<text transform="rotate(${m-90} 200 200)" x="331" y="${200+f*.35}" text-anchor="end" font-family="Nunito,sans-serif" font-weight="800" font-size="${f}" fill="${DARK.includes(c)?'#fff8ea':'#3a130d'}">${esc(t)}</text>`});
- return s}
-const setRot=d=>$('disc').setAttribute('style',`transform:rotate(${d}deg)`);
-const target=s=>360-(s.win+.5)*360/s.items.length;
+const people=()=>Object.entries(R?.people||{}).map(([id,p])=>({id,...p})).sort((a,b)=>a.t-b.t),mineId=id=>id===L.pid||L.kids.some(k=>k.id===id);
+const items=()=>{const o=[],P=people();for(let i=0;i<MAX;i++)for(const p of P)if(p.p[i])o.push({d:p.p[i],n:p.n,id:p.id,i});return o},key=a=>JSON.stringify(a.map(x=>[x.d,x.n]));
+const tint=(i,n)=>{let k=i%COL.length;if(i===n-1&&n>1&&k===0)k=4;return COL[k]};
+function wheel(it){const n=it.length;if(!n)return'<circle cx="200" cy="200" r="170" fill="#5d1423"/><g fill="none" stroke="#fbe3a0" stroke-opacity=".25" stroke-width="2"><circle cx="200" cy="200" r="130"/><circle cx="200" cy="200" r="84"/></g>';
+ let s='';const a=360/n,pt=d=>{const r=(d-90)*Math.PI/180;return`${200+170*Math.cos(r)} ${200+170*Math.sin(r)}`};
+ it.forEach((x,i)=>{const c=tint(i,n),t=x.d.length>16?x.d.slice(0,15)+'…':x.d,f=Math.min(24,Math.max(11,Math.min(178/t.length,a*1.4+5))),m=i*a+a/2;
+  s+=(n===1?`<circle cx="200" cy="200" r="170" fill="${c}"/>`:`<path d="M200 200L${pt(i*a)}A170 170 0 ${a>180?1:0} 1 ${pt((i+1)*a)}z" fill="${c}" stroke="#fbe3a0" stroke-opacity=".7" stroke-width="1.5"/>`)+`<text transform="rotate(${m-90} 200 200)" x="338" y="${200+f*.35}" text-anchor="end" font-family="Outfit,sans-serif" font-weight="700" font-size="${f}" fill="${LIGHT.includes(c)?'#3b0d18':'#fff8ea'}">${esc(t)}</text>`});return s}
+const setRot=d=>$('disc').style.transform=`rotate(${d}deg)`,target=s=>360-(s.win+.5)*360/s.items.length;
 // Sounds are made on the spot, no files. Phones only allow them after that person has tapped the page once.
 let ac=null;const wake=()=>{try{ac||=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch{}};addEventListener('pointerup',wake,true);
 const note=(f,at,len,v=.12,type='triangle')=>{if(!ac||ac.state!=='running'||L.mute)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)};
 const fanfare=()=>{[[523,0,.16],[523,.17,.16],[523,.34,.16],[659,.51,.34],[523,.87,.16],[659,1.04,.2],[784,1.26,.95]].forEach(([f,t,l])=>{note(f,t,l,.13,'square');note(f*1.5,t,l,.05)});for(let i=0;i<14;i++)note(1300+Math.random()*1500,1.4+i*.11,.25,.05)};
 let fxOn=0;
-function party(){const c=$('fx'),x=c.getContext('2d'),W=innerWidth,H=innerHeight,q=Math.min(2,devicePixelRatio||1);c.width=W*q;c.height=H*q;x.scale(q,q);const me=++fxOn,C=['#ffc83d','#fff8ea','#2b9fb8','#37b264','#e4442f','#b14b8f'],R=Math.random,pick=()=>C[R()*C.length|0];
+function party(){const c=$('fx'),x=c.getContext('2d'),W=innerWidth,H=innerHeight,q=Math.min(2,devicePixelRatio||1);c.width=W*q;c.height=H*q;x.scale(q,q);const me=++fxOn,C=['#e9b949','#f7ecd6','#2d8f8a','#d9364a','#f08a4b','#8fb8de'],R=Math.random,pick=()=>C[R()*C.length|0];
  const rib=[...Array(40)].map((_,i)=>({x:R()*W,y:-10-R()*H*.7,v:150+R()*130,w:7+R()*6,l:130+R()*170,a:12+R()*16,f:R()*7,c:pick()}));
  const con=[...Array(150)].map((_,i)=>i<70?{x:i%2?0:W,y:H*.62,vx:(i%2?1:-1)*(120+R()*430),vy:-420-R()*520,s:7+R()*7,r:R()*6,vr:R()*12-6,c:pick(),o:R()>.6}:{x:R()*W,y:-20-R()*H*1.6,vx:R()*50-25,vy:120+R()*110,s:7+R()*7,r:R()*6,vr:R()*12-6,c:pick(),o:R()>.6});
  let p0=performance.now(),st=p0;const step=t=>{if(me!==fxOn||!$('win').classList.contains('on'))return;const d=Math.min(.04,(t-p0)/1000),more=t-st<9000;p0=t;x.clearRect(0,0,W,H);let live=0;
   for(const b of rib){b.y+=b.v*d;b.f+=d*3.4;if(b.y-b.l>H){if(more){b.y=-20;b.x=R()*W}else continue}live++;x.strokeStyle=b.c;x.lineWidth=b.w;x.lineCap='round';x.lineJoin='round';x.beginPath();for(let k=0;k<=b.l;k+=9){const X=b.x+Math.sin(b.f+k*.055)*b.a*(.35+k/b.l),Y=b.y-k;k?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
   for(const b of con){b.vy=Math.min(b.vy+520*d,190+b.s*9);b.vx*=1-d*.9;b.x+=(b.vx+Math.sin(t/300+b.s)*26)*d;b.y+=b.vy*d;b.r+=b.vr*d;if(b.y>H+20){if(more){b.y=-20;b.x=R()*W;b.vy=120}else continue}live++;x.save();x.translate(b.x,b.y);x.rotate(b.r);x.scale(1,Math.cos(b.r*1.7));x.fillStyle=b.c;if(b.o){x.beginPath();x.arc(0,0,b.s/2,0,7);x.fill()}else x.fillRect(-b.s/2,-b.s/3,b.s,b.s*.66);x.restore()}
   if(live)requestAnimationFrame(step);else x.clearRect(0,0,W,H)};requestAnimationFrame(step)}
-function cheer(s){const w=s.items[s.win];$('wd').textContent=w.d;$('wn').textContent=w.n+' called it!';$('win').classList.add('on');document.body.style.overflow='hidden';$('eat').focus({preventScroll:true});navigator.vibrate?.([90,60,90,60,260]);fanfare();if(!still)party()}
+
+function cheer(s){const w=s.items[s.win];if($('dlg').open)$('dlg').close();$('wd').textContent=w.d;$('wn').textContent='Picked by '+w.n;$('win').classList.add('on');document.body.style.overflow='hidden';$('eat').focus({preventScroll:true});navigator.vibrate?.([90,60,90,60,260]);fanfare();if(!still)party()}
 const shut=()=>{$('win').classList.remove('on');document.body.style.overflow='';fxOn++};
-function result(s){const w=s.items[s.win];$('say').innerHTML=`<h1>${esc(w.d)}!</h1><p>${esc(w.n)} called it.</p>`}
-function play(s,live){seen=s.id;$('disc').innerHTML=wheel(s.items);const end=target(s);
- if(!live||still){rot=end;setRot(rot);result(s);if(live)cheer(s);return}shut();
- spinning=true;draw();$('say').innerHTML=`<p>${s.by?esc(s.by)+' spun it…':'Here we go…'}</p>`;const from=((rot%360)+360)%360,to=360*6+end,t0=performance.now(),T=6200,seg=360/s.items.length;let hit=Math.floor(from/seg),flap=0,lastT=t0;$('wh').classList.add('go');
- const step=t=>{const k=Math.min(1,(t-t0)/T),e=1-Math.pow(1-k,3.6);rot=from+(to-from)*e;setRot(rot);const h=Math.floor(rot/seg);if(h!==hit){hit=h;flap=-22;note(900,0,.04,.07,'square')}flap*=Math.exp(-(t-lastT)/70);lastT=t;$('ptr').style.transform=`rotate(${flap}deg)`;if(k<1)requestAnimationFrame(step);else{$('ptr').style.transform='';$('wh').classList.remove('go');spinning=false;result(s);draw();setTimeout(()=>{if(seen===s.id&&!spinning&&L.code)cheer(s)},450)}};requestAnimationFrame(step)}
+function play(s,live){seen=s.id;shut();if(!live)return;if(still){draw();cheer(s);return}
+ spinning=true;shown='';if($('dlg').open)$('dlg').close();$('disc').innerHTML=wheel(s.items);$('say').innerHTML=`<p class="mut">${s.by?esc(s.by)+' is spinning…':'Here we go…'}</p>`;scrollTo({top:0,behavior:'smooth'});
+ const end=target(s),from=((rot%360)+360)%360,to=360*6+end,t0=performance.now(),T=6200,seg=360/s.items.length;let hit=Math.floor(from/seg),flap=0,lastT=t0;$('wh').classList.add('spin');
+ const step=t=>{const k=Math.min(1,(t-t0)/T),e=1-Math.pow(1-k,3.6);rot=from+(to-from)*e;setRot(rot);const h=Math.floor(rot/seg);if(h!==hit){hit=h;flap=-20;note(900,0,.04,.06,'square')}flap*=Math.exp(-(t-lastT)/70);lastT=t;$('ptr').style.transform=`rotate(${flap}deg)`;
+  if(k<1)requestAnimationFrame(step);else{$('ptr').style.transform='';$('wh').classList.remove('spin');spinning=false;draw();setTimeout(()=>{if(seen===s.id&&!spinning&&L.code)cheer(s)},450)}};requestAnimationFrame(step)}
+const X='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function draw(){
  $('home').classList.toggle('on',!L.code);$('table').classList.toggle('on',!!L.code);if(!L.code||!R)return;
- $('cv').textContent=R.code;const it=items();$('sp').disabled=spinning||it.length<2;$('sp').textContent=R.spin&&!spinning?'Spin again':'Spin for dinner';
- if(!spinning){if(!R.spin){rot=0;setRot(0);$('disc').innerHTML=wheel(it);$('say').innerHTML=it.length<2?'<p>The wheel needs at least 2 ideas.</p>':`<p>${it.length} ideas on the wheel. Ready when you are.</p>`}}
- const who=cur||L.pid,mine=who===L.pid;$('mh').textContent=mine?'Your ideas':`Ideas for ${L.kids.find(k=>k.id===who)?.n||'them'}`;
- $('pl').innerHTML=people().map((p,i)=>{const own=p.id===L.pid||L.kids.some(k=>k.id===p.id);return`<li><i style="background:${COL[i%COL.length]}"></i><span>${esc(p.n)}${p.id===L.pid?' (you)':''}<small>${p.p.length?p.p.map(esc).join(', '):'Still thinking'}</small></span>${own?`<button class="q s" data-e="${esc(p.id)}">Edit</button>`:''}</li>`}).join('')}
-function fill(){const p=R?.people[cur||L.pid]?.p||[];[0,1,2].forEach(i=>$('i'+i).value=p[i]||'')}
-let had=0;
-function take(j){const before=R;R=j;if(j.spin&&j.spin.id!==seen)play(j.spin,!!before&&!document.hidden);else if(!j.spin){seen=null;shut()}
- const m=j.people[cur||L.pid]?.p.length||0;if(had&&!m&&!['i0','i1','i2'].includes(document.activeElement?.id))fill();had=m;draw()}
-async function enter(code){L.code=code;const j=await ask('get');const me=j.people[L.pid];R=null;take(await ask('me',{who:L.pid,nick:L.name,ideas:me?.p||[]}));keep();history.replaceState(null,'','#'+code);fill();scrollTo(0,0)}
+ $('cv').textContent=R.code;const it=items(),s=R.spin;$('sp').disabled=spinning||it.length<2;$('sp').textContent=s&&!spinning?'Spin again':'Spin';
+ if(!spinning){const same=s&&key(s.items)===key(it),k=(same?s.id:'now')+key(it);
+  if(k!==shown){shown=k;rot=same?target(s):0;$('disc').innerHTML=wheel(it);setRot(rot)}
+  const w=s?.items[s.win];$('say').innerHTML=same?`<h1>${esc(w.d)}</h1><p class="mut">Tonight's dinner, picked by ${esc(w.n)}</p>`:it.length<2?`<h2>${it.length?'One more and you can spin':'What sounds good?'}</h2><p class="mut">The wheel needs at least 2 foods.</p>`:`<h2>${it.length} foods on the wheel</h2><p class="mut">${s?'Last spin: '+esc(w.d):'Ready when you are.'}</p>`}
+ const n=it.length;$('fh').textContent=n?`On the wheel (${n})`:'On the wheel';$('food').innerHTML=it.map((x,i)=>`<li><i style="background:${tint(i,n)}"></i><span>${esc(x.d)}<small>${esc(x.n)}</small></span>${mineId(x.id)?`<button data-p="${esc(x.id)}" data-i="${x.i}" aria-label="Remove ${esc(x.d)}">${X}</button>`:''}</li>`).join('')||'<li class="mut">Nothing yet. Tap Add food to get started.</li>';
+ $('pl').innerHTML=people().map(p=>`<div><b>${esc([...p.n][0].toUpperCase())}</b><span>${esc(p.n)}${p.id===L.pid?' (you)':''}</span></div>`).join('');if($('dlg').open)sheet()}
+const me=()=>cur||L.pid,nameOf=id=>id===L.pid?L.name:L.kids.find(k=>k.id===id)?.n,list=id=>[...(R?.people[id]?.p||[])],low=x=>x.toLowerCase();
+function sheet(){const w=me(),m=list(w),has=m.map(low);
+ $('who').innerHTML=[{id:L.pid,n:L.name+' (you)'},...L.kids].map(p=>`<button type="button" data-w="${esc(p.id)}" aria-pressed="${p.id===w}">${esc(p.n)}</button>`).join('')+'<button type="button" data-w="+">Someone without a phone</button>';
+ $('mh').textContent=`${w===L.pid?'Your':nameOf(w)+"'s"} picks: ${m.length} of ${MAX}`;$('my').innerHTML=m.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="true" aria-label="Remove ${esc(x)}">${esc(x)} ${X}</button>`).join('')||'<p class="mut">Tap a food below or type your own.</p>';
+ const fav=L.fav.filter(x=>!Object.values(QUICK).flat().some(q=>low(q)===low(x))),g=(t,a)=>a.length?`<h3 style="margin-top:16px">${t}</h3><div class="chips">${a.map(x=>`<button type="button" data-f="${esc(x)}" aria-pressed="${has.includes(low(x))}">${esc(x)}</button>`).join('')}</div>`:'';$('qk').innerHTML=g('Your usuals',fav)+Object.entries(QUICK).map(([t,a])=>g(t,a)).join('')}
+const put=(id,v)=>act(async()=>{take(await ask('me',{who:id,nick:nameOf(id),ideas:v}))});
+async function addFood(x){x=x.trim().replace(/\s+/g,' ').slice(0,28);if(!x||busy)return false;const v=list(me());if(v.some(y=>low(y)===low(x))){$('sm').textContent=x+' is already in there.';return false}if(v.length>=MAX){$('sm').textContent=`That's ${MAX}. Remove one to add another.`;return false}
+ $('sm').textContent='';await put(me(),[...v,x]);if(!list(me()).includes(x))return false;L.fav=[x,...L.fav.filter(y=>low(y)!==low(x))].slice(0,12);keep();sheet();return true}
+function take(j){const before=R;R=j;if(j.spin&&j.spin.id!==seen)play(j.spin,!!before&&!document.hidden);else if(!j.spin&&seen){seen=null;shut()}draw()}
+async function enter(code){L.code=code;const j=await ask('get');const m=j.people[L.pid];R=null;take(await ask('me',{who:L.pid,nick:L.name,ideas:m?.p||[]}));keep();history.replaceState(null,'','#'+code);scrollTo(0,0)}
 const nameOk=()=>{L.name=$('nm').value.trim();L.pid||=newId();if(!L.name){err('Add your name first.');$('nm').focus();return false}return true};
-$('mk').onclick=()=>nameOk()&&act(async()=>{const old=L.code;try{await enter((await ask('new')).code)}catch(e){L.code=old;throw e}});
+$('mk').onclick=()=>nameOk()&&act(async()=>{const o=L.code;try{await enter((await ask('new')).code)}catch(e){L.code=o;throw e}});
 $('jn').onsubmit=e=>{e.preventDefault();const c=$('cd').value.trim().toUpperCase();if(!nameOk())return;if(!/^[A-Z0-9]{6}$/.test(c)){err('The family code is 6 letters and numbers.');return}act(async()=>{try{await enter(c)}catch(x){L.code=null;draw();throw x}})};
-$('mine').onsubmit=e=>{e.preventDefault();document.activeElement?.blur();const who=cur||L.pid,n=who===L.pid?L.name:L.kids.find(k=>k.id===who).n,v=[0,1,2].map(i=>$('i'+i).value.trim()).filter(Boolean);if(!v.length){err('Type at least one idea.');return}act(async()=>{take(await ask('me',{who,nick:n,ideas:v}));cur=null;fill();draw();$('wh').scrollIntoView({block:'start',behavior:still?'auto':'smooth'})})};
-$('sp').onclick=()=>act(async()=>{const j=await ask('spin',{nick:L.name});$('wh').scrollIntoView({block:'start',behavior:still?'auto':'smooth'});take(j)});
-$('eat').onclick=shut;$('re').onclick=()=>{shut();$('sp').click()};const snd=()=>{$('snd').textContent=L.mute?'Sound off':'Sound on';$('snd').setAttribute('aria-pressed',!L.mute)};$('snd').onclick=()=>{L.mute=!L.mute;keep();snd()};snd();addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
-let sure=0;$('clr').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('clr').textContent='Clear everyone?';setTimeout(()=>$('clr').textContent='Start a new night',4000);return}sure=0;$('clr').textContent='Start a new night';act(async()=>{cur=null;take(await ask('clear'));fill()})};
-$('kid').onsubmit=e=>{e.preventDefault();const n=$('kn').value.trim();if(!n)return;const k={id:newId(),n};act(async()=>{take(await ask('me',{who:k.id,nick:n,ideas:[]}));L.kids.push(k);keep();$('kn').value='';cur=k.id;fill();draw();$('mine').scrollIntoView({block:'center'})})};
-$('pl').onclick=e=>{const id=e.target.dataset.e;if(id){cur=id===L.pid?null:id;fill();draw();$('mine').scrollIntoView({block:'center'})}};
-$('lv').onclick=()=>act(async()=>{for(const id of[L.pid,...L.kids.map(k=>k.id)])await ask('out',{who:id});L.code=null;L.kids=[];R=null;cur=null;seen=null;keep();history.replaceState(null,'',location.pathname);draw()});
-$('inv').onclick=async()=>{const url=location.origin+location.pathname+'#'+R.code,text=`Help pick dinner. Our family code is ${R.code}`;try{if(navigator.share)await navigator.share({title:'Dinner Roulette',text,url});else{await navigator.clipboard.writeText(text+'\n'+url);$('inv').textContent='Copied';setTimeout(()=>$('inv').textContent='Invite',1800)}}catch(e){if(e.name!=='AbortError')err('Share this link: '+url)}};
+$('add').onclick=()=>{$('sm').textContent='';$('kid').hidden=true;sheet();$('dlg').showModal();$('dlg').scrollTop=0;$('ok').focus()};$('ok').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('typ').onsubmit=async e=>{e.preventDefault();if(await addFood($('fd').value))$('fd').value=''};
+$('qk').onclick=e=>{const x=e.target.closest('[data-f]')?.dataset.f;if(!x)return;const v=list(me());v.some(y=>low(y)===low(x))?put(me(),v.filter(y=>low(y)!==low(x))):addFood(x)};
+$('my').onclick=e=>{const i=e.target.closest('[data-i]')?.dataset.i;if(i!=null)put(me(),list(me()).filter((_,k)=>k!=i))};
+$('food').onclick=e=>{const b=e.target.closest('[data-p]');if(b)put(b.dataset.p,list(b.dataset.p).filter((_,k)=>k!=b.dataset.i))};
+$('who').onclick=e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(!w)return;if(w==='+'){$('kid').hidden=false;$('kn').focus();return}cur=w===L.pid?null:w;$('kid').hidden=true;$('sm').textContent='';sheet()};
+$('kid').onsubmit=e=>{e.preventDefault();const n=$('kn').value.trim();if(!n)return;const k={id:newId(),n};act(async()=>{const j=await ask('me',{who:k.id,nick:n,ideas:[]});L.kids.push(k);keep();cur=k.id;$('kn').value='';$('kid').hidden=true;take(j)})};
+$('sp').onclick=()=>act(async()=>take(await ask('spin',{nick:L.name})));
+$('eat').onclick=shut;$('re').onclick=()=>{shut();$('sp').click()};addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+const snd=()=>{$('snd').innerHTML=`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${L.mute?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 9q3 3 0 6M20 6q5 6 0 12"/>'}</svg>`;$('snd').setAttribute('aria-label',L.mute?'Turn sound on':'Turn sound off')};$('snd').onclick=()=>{L.mute=!L.mute;keep();snd()};snd();
+let sure=0;$('clr').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('clr').textContent='Tap again to clear all food';setTimeout(()=>$('clr').textContent='Start a new night',4000);return}sure=0;$('clr').textContent='Start a new night';act(async()=>{cur=null;take(await ask('clear'))})};
+$('lv').onclick=()=>act(async()=>{for(const id of[L.pid,...L.kids.map(k=>k.id)])await ask('out',{who:id});L.code=null;L.kids=[];R=null;cur=null;seen=null;shown='';keep();history.replaceState(null,'',location.pathname);draw()});
+$('inv').onclick=async()=>{const t=$('inv').lastElementChild,url=location.origin+location.pathname+'#'+R.code,text=`Help pick dinner. Our family code is ${R.code}`;try{if(navigator.share)await navigator.share({title:'Dinner Roulette',text,url});else{await navigator.clipboard.writeText(text+'\n'+url);t.textContent='Copied';setTimeout(()=>t.textContent='Invite',1800)}}catch(e){if(e.name!=='AbortError')err('Share this link: '+url)}};
 let last=Date.now();for(const x of['pointerdown','keydown'])addEventListener(x,()=>last=Date.now(),true);
-let polling=false;async function poll(){if(!L.code||document.hidden||spinning||busy||polling||Date.now()-last>9e5)return;polling=true;const c=L.code;try{const j=await ask('get');if(c===L.code&&!busy&&!spinning){take(j);if($('err').dataset.net){err('');delete $('err').dataset.net}}}catch(e){if(!e.known){err('Lost the connection. Trying again…');$('err').dataset.net=1}}polling=false}
+let polling=false,net=false;async function poll(){if(!L.code||document.hidden||spinning||busy||polling||Date.now()-last>9e5)return;polling=true;const c=L.code;try{const j=await ask('get');if(c===L.code&&!busy&&!spinning){if(JSON.stringify(j)!==JSON.stringify(R))take(j);if(net){net=false;err('')}}}catch(e){if(!e.known){net=true;err('Lost the connection. Trying again…')}}polling=false}
 setInterval(poll,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=Date.now();poll()}});
-$('pic').innerHTML=wheel(['Tacos','Pizza','Breakfast','Chili','Burgers','Stir fry'].map(d=>({d,n:''})))+'<circle cx="200" cy="200" r="172" fill="none" stroke="#f2ab1f" stroke-width="9"/><circle cx="200" cy="200" r="28" fill="#f7b92f" stroke="#3a130d" stroke-width="5"/>';
+$('pic').innerHTML='<circle cx="200" cy="200" r="173" fill="#d79f30"/>'+wheel(['Tacos','Pizza','Chili','Burgers','Stir fry','Sushi','Pot roast','Wings'].map(d=>({d})))+'<circle cx="200" cy="200" r="28" fill="#e0aa3a" stroke="#fbe3a0" stroke-width="2"/>';
 $('nm').value=L.name;const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{6}$/.test(h)&&h!==L.code){$('cd').value=h;L.code=null;L.kids=[]}
 draw();if(L.code&&L.pid)act(async()=>{try{await enter(L.code)}catch(e){if(e.known){L.code=null;keep();draw()}throw e}});
 }
