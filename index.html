@@ -187,7 +187,7 @@ body{min-height:100vh;min-height:100dvh}
 #hq_voice_rate{accent-color:#efc77f;display:block;width:100%}
 @media(max-width:380px){.br-voice-samples{grid-template-columns:1fr}}
 .hometabs{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 0 14px;padding:4px;border:1px solid rgba(241,202,123,.24);border-radius:16px;background:rgba(255,255,255,.035)}.hometabs::-webkit-scrollbar{display:none}.hometabs button{flex:1 0 auto;min-height:40px;padding:0 8px;border-radius:12px;font-size:12.5px;white-space:nowrap;background:transparent;border-color:transparent;color:#e9dcc0}.hometabs button.pri{background:linear-gradient(110deg,#d5a955,#fff0b4,#c28d39);border-color:#f3d28b;color:#15120e;font-weight:700}
-.ov-card{display:block;width:100%;text-align:left;margin-bottom:12px}.ov-card .ov-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ov-card .ov-go{color:#f3cf88;font-size:13px;white-space:nowrap}.ov-lines{margin:8px 0 0;padding:0;list-style:none}.ov-lines li{font-size:14px;line-height:1.55}.ov-lines b{color:#f8e4b8}
+.ov-card{display:block;width:100%;text-align:left;margin-bottom:12px}a.ov-card{color:inherit;text-decoration:none}.ov-card .ov-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ov-card .ov-go{color:#f3cf88;font-size:13px;white-space:nowrap}.ov-lines{margin:8px 0 0;padding:0;list-style:none}.ov-lines li{font-size:14px;line-height:1.55}.ov-lines b{color:#f8e4b8}
 .empire-grid>.empire-card:last-child:nth-child(odd){grid-column:1/-1}
 </style></head><body>
 <header><h1>Business HQ <small>GOLD EDITION · V3.8</small></h1></header>
@@ -378,6 +378,7 @@ function home(){
  if(homeView==="etsy")return homeTabs()+etsyHome();
  return homeTabs()+bizHome();
 }
+const FREELANCE_URL="https://claude.ai/artifact/1MkeRGA47VMdZs17p7N8KA";
 function overviewHome(){
  const cnt=b=>{const L=D.tasks.filter(t=>t.business===b);return{tasks:L.length,appr:D.apprs.filter(a=>a.business===b).length,active:L.filter(t=>["queued","claimed","running","approved"].includes(t.status)).length}};
  const has=b=>D.mem.some(m=>m.business===b);
@@ -392,6 +393,8 @@ function overviewHome(){
  if(has("wb"))parts.push(card("wbc","01 · APPAREL · FOURTHWALL","Working Bones Clothes",[`Store: ${fw}`,`Working Bones tasks: <b>${wb.active}</b> in progress · <b>${wb.appr}</b> need approval`]));
  if(has("wb"))parts.push(card("etsy","02 · LASER FILES · ETSY",esc(e?.shop_name||"Working Bones Etsy"),[`Shop: ${et}`,designs.loaded&&!designs.error?`Designs: <b>${designs.rows.filter(d=>d.status==="pending").length}</b> waiting for approval`:"",e?.checked_at?`<span class="hint">Last checked ${esc(hqWhen(e.checked_at))} Eastern</span>`:""].filter(Boolean)));
  if(has("fb"))parts.push(card("fb","03 · PUBLISHING","Funny Bones Kids",[`Tasks: <b>${fb.active}</b> in progress · <b>${fb.appr}</b> need approval · <b>${fb.tasks}</b> tracked`]));
+ // Freelance HQ (v4.6) runs as a private Claude page, because its built-in Claude only works there. HQ links to it and shows no numbers for it.
+ if(has("wb"))parts.push(`<a class="card ov-card" href="${FREELANCE_URL}" target="_blank" rel="noopener noreferrer"><div class="ov-top"><div><div class="eyebrow">04 · FREELANCE JOBS</div><b style="font-size:17px">Freelance HQ</b></div><span class="ov-go">Open ›</span></div><ul class="ov-lines"><li>Leads, file work, checks, approvals and money for freelance jobs</li><li><span class="hint">Opens in Claude, where its records stay private. Its numbers are not counted above.</span></li></ul></a>`);
  const allAppr=(has("wb")?wb.appr:0)+(has("fb")?fb.appr:0),allActive=(has("wb")?wb.active:0)+(has("fb")?fb.active:0);
  return `<div class="hero"><div class="eyebrow">THE EXECUTIVE SUITE · OVERVIEW</div><h2>Everything at a glance</h2><p>Quick numbers from every business. Tap one to open it.</p></div><div class="statgrid">${stat("Needs approval",allAppr,"All businesses")}${stat("In progress",allActive,"Queued or active")}${stat("Orders this week",weekKnown?week:"—","Fourthwall + Etsy")}${stat("Stores live",[o,e].filter(fresh).length+"/2","Read-only checks")}</div>${parts.join("")}<p class="hint">Store numbers are read directly from Fourthwall and Etsy three times a day. Counts only, read-only. Task numbers come from Business HQ.</p>${empireOverview()}`;
 }
