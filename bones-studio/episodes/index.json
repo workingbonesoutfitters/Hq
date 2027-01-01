@@ -9,7 +9,7 @@
    "01-mini-ex-on-slope.jpg",
    "02-mini-ex-in-pond.jpg"
   ],
-  "note": "Scene pictures are in your Canva uploads: tap 🖼 My photo on each one. The shirts for the end card are at the top of this Pictures tab.",
+  "note": "Script, pictures and the end card shirts are all loaded. Next: Make Bones read it.",
   "endcard": {
    "seconds": 4,
    "title": "Get the shirt",
@@ -29,7 +29,7 @@
      "short": "She'll Hold Operator Hoodie",
      "slug": "shell-hold-operator-hoodie-working-bones-outfitters-2",
      "price": "$59.99",
-     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/f0dcbb3f-0665-44da-aa92-90a41924ae2f.webp"
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4e528771-eed0-444d-85de-8527cfdb80f9.webp"
     }
    ],
    "more": [
@@ -49,7 +49,7 @@
      "name": "Hunt More. Scroll Less. Hoodie",
      "short": "Hunt More. Scroll Less.",
      "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2",
-     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/385c0109-3585-4116-baf6-6af33fb21505.webp"
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4ec1dbc7-3b3d-4598-ab64-d072d7af3d30.webp"
     }
    ]
   }
@@ -61,7 +61,7 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": [],
-  "note": "Scene pictures are in your Canva uploads: tap 🖼 My photo on each one. The shirts for the end card are at the top of this Pictures tab.",
+  "note": "End card shirts are loaded. Scene pictures: tap 🖼 My photo on each one (or send them to Claude to add).",
   "endcard": {
    "seconds": 4,
    "title": "Get the shirt",
@@ -81,7 +81,7 @@
      "short": "Shop Foreman Hoodie",
      "slug": "shop-foreman-hoodie-working-bones-outfitters-2",
      "price": "$59.99",
-     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/662c5b88-1aaf-4c54-b787-234a88ab6245.webp"
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/695b76d2-055a-4113-b98d-c370952ed7da.webp"
     }
    ],
    "more": [
@@ -101,7 +101,7 @@
      "name": "Hunt More. Scroll Less. Hoodie",
      "short": "Hunt More. Scroll Less.",
      "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2",
-     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/385c0109-3585-4116-baf6-6af33fb21505.webp"
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4ec1dbc7-3b3d-4598-ab64-d072d7af3d30.webp"
     }
    ]
   }
@@ -113,7 +113,7 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": [],
-  "note": "Scene pictures are in your Canva uploads: tap 🖼 My photo on each one. The shirts for the end card are at the top of this Pictures tab.",
+  "note": "End card shirts are loaded. Scene pictures: tap 🖼 My photo on each one (or send them to Claude to add).",
   "endcard": {
    "seconds": 4,
    "title": "Get the shirt",
@@ -133,7 +133,7 @@
      "short": "Shop Foreman Hoodie",
      "slug": "shop-foreman-hoodie-working-bones-outfitters-2",
      "price": "$59.99",
-     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/662c5b88-1aaf-4c54-b787-234a88ab6245.webp"
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/695b76d2-055a-4113-b98d-c370952ed7da.webp"
     }
    ],
    "more": [
@@ -153,7 +153,7 @@
      "name": "Hunt More. Scroll Less. Hoodie",
      "short": "Hunt More. Scroll Less.",
      "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2",
-     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/385c0109-3585-4116-baf6-6af33fb21505.webp"
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4ec1dbc7-3b3d-4598-ab64-d072d7af3d30.webp"
     }
    ]
   }
