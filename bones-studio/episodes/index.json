@@ -6,7 +6,45 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": [],
-  "note": "Pictures are in Canva (Bones Studio Ad Kit). On the Pictures tab, tap \ud83d\uddbc My photo on each picture and pick the saved Canva picture."
+  "note": "Scene pictures are in your Canva uploads: on the Pictures tab, tap 🖼 My photo on each one. Product photos for the end card: Look & sound, Product end card.",
+  "endcard": {
+   "seconds": 4,
+   "title": "Get the shirt",
+   "sizes": "Tees & hoodies up to 5XL",
+   "cta": "Link in profile",
+   "moreTitle": "More from the crew",
+   "main": [
+    {
+     "name": "She'll Hold Operator Tee",
+     "short": "She'll Hold Operator Tee",
+     "slug": "shell-hold-operator-tee-working-bones-outfitters",
+     "price": "$29.99"
+    },
+    {
+     "name": "She'll Hold Operator Hoodie",
+     "short": "She'll Hold Operator Hoodie",
+     "slug": "shell-hold-operator-hoodie-working-bones-outfitters-2",
+     "price": "$59.99"
+    }
+   ],
+   "more": [
+    {
+     "name": "Shop Foreman Tee",
+     "short": "Shop Foreman Tee",
+     "slug": "shop-foreman-tee-working-bones-outfitters"
+    },
+    {
+     "name": "Bones Brigade Firefighter Tee",
+     "short": "Firefighter Tee",
+     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters"
+    },
+    {
+     "name": "Hunt More. Scroll Less. Hoodie",
+     "short": "Hunt More. Scroll Less.",
+     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2"
+    }
+   ]
+  }
  },
  {
   "id": "ad-tailgate",
@@ -15,7 +53,45 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": [],
-  "note": "Pictures are in Canva (Bones Studio Ad Kit). On the Pictures tab, tap \ud83d\uddbc My photo on each picture and pick the saved Canva picture."
+  "note": "Scene pictures are in your Canva uploads: on the Pictures tab, tap 🖼 My photo on each one. Product photos for the end card: Look & sound, Product end card.",
+  "endcard": {
+   "seconds": 4,
+   "title": "Get the shirt",
+   "sizes": "Tees & hoodies up to 5XL",
+   "cta": "Link in profile",
+   "moreTitle": "More from the crew",
+   "main": [
+    {
+     "name": "Shop Foreman Tee",
+     "short": "Shop Foreman Tee",
+     "slug": "shop-foreman-tee-working-bones-outfitters",
+     "price": "$29.99"
+    },
+    {
+     "name": "Shop Foreman Hoodie",
+     "short": "Shop Foreman Hoodie",
+     "slug": "shop-foreman-hoodie-working-bones-outfitters-2",
+     "price": "$59.99"
+    }
+   ],
+   "more": [
+    {
+     "name": "She'll Hold Operator Tee",
+     "short": "She'll Hold Operator Tee",
+     "slug": "shell-hold-operator-tee-working-bones-outfitters"
+    },
+    {
+     "name": "Bones Brigade Firefighter Tee",
+     "short": "Firefighter Tee",
+     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters"
+    },
+    {
+     "name": "Hunt More. Scroll Less. Hoodie",
+     "short": "Hunt More. Scroll Less.",
+     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2"
+    }
+   ]
+  }
  },
  {
   "id": "ad-good-eye",
@@ -24,7 +100,45 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": [],
-  "note": "Pictures are in Canva (Bones Studio Ad Kit). On the Pictures tab, tap \ud83d\uddbc My photo on each picture and pick the saved Canva picture."
+  "note": "Scene pictures are in your Canva uploads: on the Pictures tab, tap 🖼 My photo on each one. Product photos for the end card: Look & sound, Product end card.",
+  "endcard": {
+   "seconds": 4,
+   "title": "Get the shirt",
+   "sizes": "Tees & hoodies up to 5XL",
+   "cta": "Link in profile",
+   "moreTitle": "More from the crew",
+   "main": [
+    {
+     "name": "Shop Foreman Tee",
+     "short": "Shop Foreman Tee",
+     "slug": "shop-foreman-tee-working-bones-outfitters",
+     "price": "$29.99"
+    },
+    {
+     "name": "Shop Foreman Hoodie",
+     "short": "Shop Foreman Hoodie",
+     "slug": "shop-foreman-hoodie-working-bones-outfitters-2",
+     "price": "$59.99"
+    }
+   ],
+   "more": [
+    {
+     "name": "She'll Hold Operator Tee",
+     "short": "She'll Hold Operator Tee",
+     "slug": "shell-hold-operator-tee-working-bones-outfitters"
+    },
+    {
+     "name": "Bones Brigade Firefighter Tee",
+     "short": "Firefighter Tee",
+     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters"
+    },
+    {
+     "name": "Hunt More. Scroll Less. Hoodie",
+     "short": "Hunt More. Scroll Less.",
+     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2"
+    }
+   ]
+  }
  },
  {
   "id": "rockefeller-tree",

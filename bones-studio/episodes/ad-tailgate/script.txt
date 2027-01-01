@@ -1,7 +1,6 @@
 [shot: wide][pic: ladder two feet short of the gutter][big: 2 FT SHORT] Ladder's two foot short.
-[shot: waist][bg: office][mood: skeptical][react: shake] New guy looks at me, looks at the truck, and I already know. That dog won't hunt.
+[shot: waist][bg: office][mood: skeptical][react: shake] Kid looks at me, looks at the truck, and I already know. That dog won't hunt.
 [shot: wide][pic: ladder on the truck tailgate] He sets it on the tailgate and climbs up there proud as a peacock.
 [sfx: creak] Then somebody hops in the cab to grab his smokes and bumps it into drive.
-[shot: wide][pic: hanging off the gutter][mood: shocked] Now the new guy's hanging off the gutter like one of them cat posters.
+[shot: wide][pic: hanging off the gutter][mood: shocked] Now the kid's hanging off the gutter like one of them cat posters.
 [shot: waist][bg: office][mood: happy][gesture: point] Hang in there, buddy.
-[shot: wide][pic: construction general trades shirt][big: LINK IN PROFILE][gesture: you] Shirt's in my profile.
