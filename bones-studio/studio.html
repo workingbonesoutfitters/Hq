@@ -233,6 +233,11 @@ details .in{padding:0 16px 16px;display:grid;gap:12px}
         <div class="row"><button id="findAll" class="go grow">Find pictures for me</button><label class="file">Load my set<input id="picSet" type="file" accept="image/*" multiple></label></div>
         <div class="status" id="pStat">Pictures come from Wikimedia Commons: public domain, CC0 or CC BY only (all OK for monetized videos with credit).</div>
       </div>
+      <div class="card" id="prodBox" hidden>
+        <h3 style="margin-bottom:2px">End card shirts</h3>
+        <small style="display:block;color:var(--dim);margin-bottom:10px">This ad ends on its shirt and hoodie. Tap 📷 Photo next to each one and pick its picture (save it from your store page first: press and hold the product picture, then Save to Photos). Each photo is kept on this phone for every ad.</small>
+        <div id="prodList" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
       <div id="scenes" style="display:grid;gap:10px"></div>
       <p class="note">Each [pic: …] cue gets a slot. Tap one to see it on the stage, ↻ to swap it, or use your own photo.</p>
       <button class="go big" data-goto="export">Next: export</button>
@@ -258,7 +263,6 @@ details .in{padding:0 16px 16px;display:grid;gap:12px}
         <div class="set"><div><b>Music</b><small>Job-site groove, ducks under Bones</small></div><button class="sw on" id="musicT" data-sw="1" role="switch" aria-checked="true" aria-label="Music"></button></div>
         <div class="set"><div><b>End card</b><small>Subscribe card with a hat tip</small></div><button class="sw on" id="outroT" data-sw="1" role="switch" aria-checked="true" aria-label="End card"></button></div>
         <input type="text" id="endLine" value="WORKING BONES MERCH ↓ LINK BELOW" maxlength="60" aria-label="End card small line" style="margin-top:8px">
-        <div id="prodBox" hidden style="margin-top:12px"><b>Product end card</b><small style="display:block;color:var(--dim);margin:2px 0 8px">This ad ends on its shirt and hoodie (no voice). Add each product photo once; the studio keeps them on this phone for every ad.</small><div id="prodList" style="display:flex;flex-direction:column;gap:8px"></div></div>
       </div>
       <div class="card">
         <h3>Cover frame</h3>
@@ -419,17 +423,21 @@ async function setEndcard(ec) {
   st.endcard = ec || null; $('prodBox').hidden = !st.endcard;
   for (const p of ecProducts(st.endcard)) if (!st.prodImg[p.slug]) { const b = await prodGet(p.slug); if (b) st.prodImg[p.slug] = await blobImg(b); }
   renderProdBox(); buildProgram();
+  for (const p of ecProducts(st.endcard)) if (!st.prodImg[p.slug] && p.img) {   // the store's picture, if the store lets the studio use it
+    const im = await new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = p.img; });
+    if (im && im.naturalWidth && !st.prodImg[p.slug]) { st.prodImg[p.slug] = im; st.prodStore = st.prodStore || {}; st.prodStore[p.slug] = 1; renderProdBox(); }
+  }
 }
 function renderProdBox() {
   if (!st.endcard) { $('prodList').innerHTML = ''; return; }
   $('prodList').innerHTML = ecProducts(st.endcard).map((p, i) => `<div class="row" style="align-items:center;gap:10px">
     <div style="width:44px;height:44px;border-radius:10px;background:#F5F1E6 center/contain no-repeat;flex:none${st.prodImg[p.slug] ? `;background-image:url('${st.prodImg[p.slug].src}')` : ''}"></div>
-    <div class="grow" style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</b><small style="color:var(--dim)">${i < st.endcard.main.length ? 'Main · ' + (p.price || '') : 'More products row'}${st.prodImg[p.slug] ? ' · ✅ photo' : ' · needs photo'}</small></div>
-    <label class="file chip">📷 ${st.prodImg[p.slug] ? 'Change' : 'Photo'}<input type="file" accept="image/*" data-prod="${p.slug}"></label></div>`).join('');
+    <div class="grow" style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</b><small style="color:var(--dim)">${i < st.endcard.main.length ? 'Main · ' + (p.price || '') : 'More products row'}${st.prodImg[p.slug] ? ((st.prodStore || {})[p.slug] ? ' · ✅ from store' : ' · ✅ photo') : ' · needs photo'}</small></div>
+    <label class="file" style="flex:none;min-height:44px">📷 ${st.prodImg[p.slug] ? 'Change' : 'Photo'}<input type="file" accept="image/*" data-prod="${p.slug}"></label></div>`).join('');
 }
 $('prodList').addEventListener('change', async e => {
   const slug = e.target.dataset.prod, f = e.target.files && e.target.files[0]; if (!slug || !f) return;
-  await prodPut(slug, f); st.prodImg[slug] = await blobImg(f); e.target.value = ''; renderProdBox();
+  await prodPut(slug, f); st.prodImg[slug] = await blobImg(f); if (st.prodStore) delete st.prodStore[slug]; e.target.value = ''; renderProdBox();
 });
 function outroLen() { return st.endcard ? (st.endcard.seconds || 4) : OUTRO; }
 function wrapLines(txt, maxW) { const out = []; let cur = ''; for (const w of txt.split(' ')) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }

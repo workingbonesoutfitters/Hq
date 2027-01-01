@@ -6,7 +6,7 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": [],
-  "note": "Scene pictures are in your Canva uploads: on the Pictures tab, tap 🖼 My photo on each one. Product photos for the end card: Look & sound, Product end card.",
+  "note": "Scene pictures are in your Canva uploads: tap 🖼 My photo on each one. The shirts for the end card are at the top of this Pictures tab.",
   "endcard": {
    "seconds": 4,
    "title": "Get the shirt",
@@ -18,30 +18,35 @@
      "name": "She'll Hold Operator Tee",
      "short": "She'll Hold Operator Tee",
      "slug": "shell-hold-operator-tee-working-bones-outfitters",
-     "price": "$29.99"
+     "price": "$29.99",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4c5627bb-81c7-48c3-8546-783aff086f91.webp"
     },
     {
      "name": "She'll Hold Operator Hoodie",
      "short": "She'll Hold Operator Hoodie",
      "slug": "shell-hold-operator-hoodie-working-bones-outfitters-2",
-     "price": "$59.99"
+     "price": "$59.99",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/f0dcbb3f-0665-44da-aa92-90a41924ae2f.webp"
     }
    ],
    "more": [
     {
      "name": "Shop Foreman Tee",
      "short": "Shop Foreman Tee",
-     "slug": "shop-foreman-tee-working-bones-outfitters"
+     "slug": "shop-foreman-tee-working-bones-outfitters",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/de45f269-2d2b-49db-b409-6bf148838bb2.webp"
     },
     {
      "name": "Bones Brigade Firefighter Tee",
      "short": "Firefighter Tee",
-     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters"
+     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/5c9d290e-ad56-4bcd-8cfc-14c729c45f60.webp"
     },
     {
      "name": "Hunt More. Scroll Less. Hoodie",
      "short": "Hunt More. Scroll Less.",
-     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2"
+     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/385c0109-3585-4116-baf6-6af33fb21505.webp"
     }
    ]
   }
@@ -53,7 +58,7 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": [],
-  "note": "Scene pictures are in your Canva uploads: on the Pictures tab, tap 🖼 My photo on each one. Product photos for the end card: Look & sound, Product end card.",
+  "note": "Scene pictures are in your Canva uploads: tap 🖼 My photo on each one. The shirts for the end card are at the top of this Pictures tab.",
   "endcard": {
    "seconds": 4,
    "title": "Get the shirt",
@@ -65,30 +70,35 @@
      "name": "Shop Foreman Tee",
      "short": "Shop Foreman Tee",
      "slug": "shop-foreman-tee-working-bones-outfitters",
-     "price": "$29.99"
+     "price": "$29.99",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/de45f269-2d2b-49db-b409-6bf148838bb2.webp"
     },
     {
      "name": "Shop Foreman Hoodie",
      "short": "Shop Foreman Hoodie",
      "slug": "shop-foreman-hoodie-working-bones-outfitters-2",
-     "price": "$59.99"
+     "price": "$59.99",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/662c5b88-1aaf-4c54-b787-234a88ab6245.webp"
     }
    ],
    "more": [
     {
      "name": "She'll Hold Operator Tee",
      "short": "She'll Hold Operator Tee",
-     "slug": "shell-hold-operator-tee-working-bones-outfitters"
+     "slug": "shell-hold-operator-tee-working-bones-outfitters",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4c5627bb-81c7-48c3-8546-783aff086f91.webp"
     },
     {
      "name": "Bones Brigade Firefighter Tee",
      "short": "Firefighter Tee",
-     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters"
+     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/5c9d290e-ad56-4bcd-8cfc-14c729c45f60.webp"
     },
     {
      "name": "Hunt More. Scroll Less. Hoodie",
      "short": "Hunt More. Scroll Less.",
-     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2"
+     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/385c0109-3585-4116-baf6-6af33fb21505.webp"
     }
    ]
   }
@@ -100,7 +110,7 @@
   "script": "script.txt",
   "credits": "credits.txt",
   "pics": [],
-  "note": "Scene pictures are in your Canva uploads: on the Pictures tab, tap 🖼 My photo on each one. Product photos for the end card: Look & sound, Product end card.",
+  "note": "Scene pictures are in your Canva uploads: tap 🖼 My photo on each one. The shirts for the end card are at the top of this Pictures tab.",
   "endcard": {
    "seconds": 4,
    "title": "Get the shirt",
@@ -112,30 +122,35 @@
      "name": "Shop Foreman Tee",
      "short": "Shop Foreman Tee",
      "slug": "shop-foreman-tee-working-bones-outfitters",
-     "price": "$29.99"
+     "price": "$29.99",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/de45f269-2d2b-49db-b409-6bf148838bb2.webp"
     },
     {
      "name": "Shop Foreman Hoodie",
      "short": "Shop Foreman Hoodie",
      "slug": "shop-foreman-hoodie-working-bones-outfitters-2",
-     "price": "$59.99"
+     "price": "$59.99",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/662c5b88-1aaf-4c54-b787-234a88ab6245.webp"
     }
    ],
    "more": [
     {
      "name": "She'll Hold Operator Tee",
      "short": "She'll Hold Operator Tee",
-     "slug": "shell-hold-operator-tee-working-bones-outfitters"
+     "slug": "shell-hold-operator-tee-working-bones-outfitters",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4c5627bb-81c7-48c3-8546-783aff086f91.webp"
     },
     {
      "name": "Bones Brigade Firefighter Tee",
      "short": "Firefighter Tee",
-     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters"
+     "slug": "bones-brigade-firefighter-tee-working-bones-outfitters",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/5c9d290e-ad56-4bcd-8cfc-14c729c45f60.webp"
     },
     {
      "name": "Hunt More. Scroll Less. Hoodie",
      "short": "Hunt More. Scroll Less.",
-     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2"
+     "slug": "hunt-more-scroll-less-hoodie-working-bones-outfitters-2",
+     "img": "https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/385c0109-3585-4116-baf6-6af33fb21505.webp"
     }
    ]
   }
