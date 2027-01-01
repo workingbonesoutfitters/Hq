@@ -1,0 +1,25 @@
+# Copies the Working Bones store product photos listed in bones-studio/products/list.txt
+# into bones-studio/products/ for the Bones Studio end card. Runs only when started by hand.
+name: Bones Studio product photos
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download photos
+        run: |
+          cd bones-studio/products
+          while read -r slug url; do
+            [ -z "$slug" ] && continue
+            curl -fsSL "$url" -o "$slug.webp" && echo "got $slug"
+          done < list.txt
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898289+github-actions[bot]@users.noreply.github.com"
+          git add bones-studio/products/*.webp
+          if ! git diff --cached --quiet; then git commit -m "Bones Studio: update product photos" && git push; fi

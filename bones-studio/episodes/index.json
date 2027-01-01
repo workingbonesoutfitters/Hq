@@ -5,7 +5,10 @@
   "dir": "ad-shell-hold",
   "script": "script.txt",
   "credits": "credits.txt",
-  "pics": [],
+  "pics": [
+   "01-mini-ex-on-slope.jpg",
+   "02-mini-ex-in-pond.jpg"
+  ],
   "note": "Scene pictures are in your Canva uploads: tap 🖼 My photo on each one. The shirts for the end card are at the top of this Pictures tab.",
   "endcard": {
    "seconds": 4,
