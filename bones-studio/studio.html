@@ -423,8 +423,9 @@ async function setEndcard(ec) {
   st.endcard = ec || null; $('prodBox').hidden = !st.endcard;
   for (const p of ecProducts(st.endcard)) if (!st.prodImg[p.slug]) { const b = await prodGet(p.slug); if (b) st.prodImg[p.slug] = await blobImg(b); }
   renderProdBox(); buildProgram();
-  for (const p of ecProducts(st.endcard)) if (!st.prodImg[p.slug] && p.img) {   // the store's picture, if the store lets the studio use it
-    const im = await new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = p.img; });
+  const tryImg = src => new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  for (const p of ecProducts(st.endcard)) if (!st.prodImg[p.slug]) {   // the studio's own copy of the store photo (bones-studio/products/), then the store itself
+    const im = await tryImg(EP_BASE + '../products/' + p.slug + '.webp') || (p.img ? await tryImg(p.img) : null);
     if (im && im.naturalWidth && !st.prodImg[p.slug]) { st.prodImg[p.slug] = im; st.prodStore = st.prodStore || {}; st.prodStore[p.slug] = 1; renderProdBox(); }
   }
 }
