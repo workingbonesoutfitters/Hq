@@ -258,6 +258,7 @@ details .in{padding:0 16px 16px;display:grid;gap:12px}
         <div class="set"><div><b>Music</b><small>Job-site groove, ducks under Bones</small></div><button class="sw on" id="musicT" data-sw="1" role="switch" aria-checked="true" aria-label="Music"></button></div>
         <div class="set"><div><b>End card</b><small>Subscribe card with a hat tip</small></div><button class="sw on" id="outroT" data-sw="1" role="switch" aria-checked="true" aria-label="End card"></button></div>
         <input type="text" id="endLine" value="WORKING BONES MERCH ↓ LINK BELOW" maxlength="60" aria-label="End card small line" style="margin-top:8px">
+        <div id="prodBox" hidden style="margin-top:12px"><b>Product end card</b><small style="display:block;color:var(--dim);margin:2px 0 8px">This ad ends on its shirt and hoodie (no voice). Add each product photo once; the studio keeps them on this phone for every ad.</small><div id="prodList" style="display:flex;flex-direction:column;gap:8px"></div></div>
       </div>
       <div class="card">
         <h3>Cover frame</h3>
@@ -406,6 +407,63 @@ $('picSet').addEventListener('change', async e => {
   $('pStat').textContent = `Loaded ${n} pictures in file-name order.` + (files.length !== st.scenes.length ? ` Heads up: ${files.length} files, ${st.scenes.length} [pic: …] lines.` : ' One per [pic: …] line.');
   e.target.value = '';
 });
+// ---------- product end card (ads): shirt + hoodie side by side, more products below, no voice ----------
+// product photos are picked by the owner once and kept on this phone (IndexedDB), keyed by the product's store slug
+st.endcard = null; st.prodImg = {};
+const prodDB = () => new Promise((ok, no) => { const r = indexedDB.open('bonesStudio', 1); r.onupgradeneeded = () => r.result.createObjectStore('products'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function prodGet(slug) { try { const db = await prodDB(); return await new Promise(ok => { const q = db.transaction('products').objectStore('products').get(slug); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (_) { return null; } }
+async function prodPut(slug, blob) { try { const db = await prodDB(); await new Promise(ok => { const tx = db.transaction('products', 'readwrite'); tx.objectStore('products').put(blob, slug); tx.oncomplete = ok; tx.onerror = ok; }); } catch (_) {} }
+function blobImg(blob) { return new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = URL.createObjectURL(blob); }); }
+const ecProducts = ec => ec ? [...ec.main, ...(ec.more || [])] : [];
+async function setEndcard(ec) {
+  st.endcard = ec || null; $('prodBox').hidden = !st.endcard;
+  for (const p of ecProducts(st.endcard)) if (!st.prodImg[p.slug]) { const b = await prodGet(p.slug); if (b) st.prodImg[p.slug] = await blobImg(b); }
+  renderProdBox(); buildProgram();
+}
+function renderProdBox() {
+  if (!st.endcard) { $('prodList').innerHTML = ''; return; }
+  $('prodList').innerHTML = ecProducts(st.endcard).map((p, i) => `<div class="row" style="align-items:center;gap:10px">
+    <div style="width:44px;height:44px;border-radius:10px;background:#F5F1E6 center/contain no-repeat;flex:none${st.prodImg[p.slug] ? `;background-image:url('${st.prodImg[p.slug].src}')` : ''}"></div>
+    <div class="grow" style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</b><small style="color:var(--dim)">${i < st.endcard.main.length ? 'Main · ' + (p.price || '') : 'More products row'}${st.prodImg[p.slug] ? ' · ✅ photo' : ' · needs photo'}</small></div>
+    <label class="file chip">📷 ${st.prodImg[p.slug] ? 'Change' : 'Photo'}<input type="file" accept="image/*" data-prod="${p.slug}"></label></div>`).join('');
+}
+$('prodList').addEventListener('change', async e => {
+  const slug = e.target.dataset.prod, f = e.target.files && e.target.files[0]; if (!slug || !f) return;
+  await prodPut(slug, f); st.prodImg[slug] = await blobImg(f); e.target.value = ''; renderProdBox();
+});
+function outroLen() { return st.endcard ? (st.endcard.seconds || 4) : OUTRO; }
+function wrapLines(txt, maxW) { const out = []; let cur = ''; for (const w of txt.split(' ')) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }
+function prodCard(p, x, y, w, h, nameSize, priceTxt, a) {
+  g.save(); g.globalAlpha = a;
+  const r = 26, boxH = h - (priceTxt ? nameSize * 2.6 + 50 : nameSize * 2.6);
+  g.fillStyle = '#F5F1E6'; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, boxH, r); else g.rect(x, y, w, boxH); g.fill();
+  const im = st.prodImg[p.slug];
+  if (im && im.naturalWidth) { const pad = w * .05, sc = Math.min((w - 2 * pad) / im.naturalWidth, (boxH - 2 * pad) / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc; g.drawImage(im, x + (w - iw) / 2, y + (boxH - ih) / 2, iw, ih); }
+  else { g.fillStyle = '#9d978b'; g.font = `800 ${Math.round(w * .07)}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ADD PHOTO', x + w / 2, y + boxH / 2); }
+  g.font = `400 ${nameSize}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#F5F1E6';
+  const nl = wrapLines((p.short || p.name).toUpperCase(), w).slice(0, 2); nl.forEach((l, i) => g.fillText(l, x + w / 2, y + boxH + 14 + i * nameSize * 1.12));
+  if (priceTxt) { g.fillStyle = '#FF6A00'; g.font = `400 ${Math.round(nameSize * 1.15)}px Anton, Impact, sans-serif`; g.fillText(priceTxt, x + w / 2, y + boxH + 22 + nl.length * nameSize * 1.12); }
+  g.restore();
+}
+function drawProductCard(op, t) {
+  const ec = st.endcard; drawBg(t, {kind: 'dark'}); stripes(H - 70);
+  const pop = i => clamp01((op - i * .12) / .35), eb = i => easeBack(pop(i));
+  bigText((ec.title || 'GET THE SHIRT').toUpperCase(), 150, 92, '#F5F1E6', 18);   // everything sits above the app's caption/button zone at the bottom
+  const cw = 450, gap = 50, x0 = (W - 2 * cw - gap) / 2;
+  ec.main.slice(0, 2).forEach((p, i) => { const s = eb(i + 1), cx = x0 + i * (cw + gap) + cw / 2, cy = 520;
+    g.save(); g.translate(cx, cy); g.scale(s, s); g.translate(-cx, -cy); prodCard(p, x0 + i * (cw + gap), 230, cw, 650, 40, p.price, pop(i + 1)); g.restore(); });
+  g.globalAlpha = pop(3); bigText((ec.sizes || 'TEES & HOODIES UP TO 5XL').toUpperCase(), 935, 54, '#FF6A00', 14); g.globalAlpha = 1;
+  const more = (ec.more || []).slice(0, 3);
+  if (more.length) {
+    g.globalAlpha = pop(4); g.font = '800 30px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#9d978b'; g.fillText((ec.moreTitle || 'MORE FROM THE CREW').toUpperCase(), W / 2, 1010); g.globalAlpha = 1;
+    const mw = 260, mg = 40, mx = (W - more.length * mw - (more.length - 1) * mg) / 2;
+    more.forEach((p, i) => prodCard(p, mx + i * (mw + mg), 1045, mw, 340, 27, null, pop(4 + i * .5)));
+  }
+  const pulse = 1 + 0.04 * Math.sin(op * 6), a = pop(5);
+  g.save(); g.globalAlpha = a; g.translate(W / 2, 1460); g.scale(pulse, pulse); g.translate(-W / 2, -1460);
+  g.fillStyle = '#FF6A00'; g.beginPath(); if (g.roundRect) g.roundRect(W / 2 - 320, 1400, 640, 120, 60); else g.rect(W / 2 - 320, 1400, 640, 120); g.fill();
+  bigText((ec.cta || 'LINK IN PROFILE').toUpperCase(), 1462, 76, '#111', 0); g.restore(); g.globalAlpha = 1;
+}
 // ready episodes: script + pictures + credits stored with the studio (episodes/index.json), one tap loads all of it
 const EP_BASE = 'https://workingbonesoutfitters.github.io/Hq/bones-studio/episodes/';
 st.epCredits = '';
@@ -414,7 +472,7 @@ fetch(EP_BASE + 'index.json?v=' + Date.now(), {cache: 'no-store'}).then(r => r.o
 }).catch(() => {});
 async function loadEpisode(ep, keepScript) {
   const base = EP_BASE + ep.dir + '/', say = m => { $('cueStat').textContent = m; $('pStat').textContent = m; };
-  st.diagFull = ep.diagrams === 'full'; st.scenes.forEach(sc => { sc.layout = null; });
+  st.diagFull = ep.diagrams === 'full'; st.scenes.forEach(sc => { sc.layout = null; }); setEndcard(ep.endcard);
   try {
     say(`Loading "${ep.title}"…`);
     if (!keepScript) { const txt = await (await fetch(base + ep.script + '?v=' + Date.now(), {cache: 'no-store'})).text(); setScript(txt.trim()); }
@@ -738,7 +796,7 @@ async function buildProgram() {
   ensureCtx();
   const n = ++progBuildN, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const voiceAt = LEAD_IN, outroAt = voiceAt + voiceBuf.duration + .3;
-  const total = st.outro ? outroAt + OUTRO : voiceAt + voiceBuf.duration + .6;
+  const total = st.outro ? outroAt + outroLen() : voiceAt + voiceBuf.duration + .6;
   const off = new OAC(1, Math.ceil(total * PR), PR);
   const bus = off.createDynamicsCompressor(); bus.threshold.value = -20; bus.knee.value = 8; bus.ratio.value = 3; bus.attack.value = .005; bus.release.value = .2; bus.connect(off.destination);
   const vs = off.createBufferSource(); vs.buffer = voiceBuf; vs.connect(bus); vs.start(voiceAt);
@@ -2342,6 +2400,7 @@ function drawSting(S, tt) {
   g.restore();
 }
 function drawOutro(op, t) {
+  if (st.endcard) { drawProductCard(op, t); return; }
   drawBg(t, {kind: 'dark'}); stripes(H - 70);
   st.forceArms = {L: 'armExplain', R: 'armExplain'}; st.prevArms = st.forceArms; st.armSince = -9; st.tt = 99; st.open = 0;
   st.outroMove = op; drawBonesPro(t, {s: 82, x: 0, y: H - 150}); st.outroMove = null; st.forceArms = null;

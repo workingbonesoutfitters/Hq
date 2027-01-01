@@ -3,4 +3,3 @@
 [big: SHORT AGAIN][sfx: thud] Cuts another one. Short.
 [shot: wide][pic: lumber yard counter][big: TRIP 3] Third trip to the lumber yard today, and the yard guy just goes, "same as last time?"
 [shot: close][bg: office][mood: skeptical][move: lean-in] His wife says he's got a good eye too. She's lying. That boy couldn't pour water out of a boot with the instructions on the heel.
-[shot: wide][pic: carpenter framer shirt][big: LINK IN PROFILE][gesture: you] Shirt's in my profile.
