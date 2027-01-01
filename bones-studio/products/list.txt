@@ -4,3 +4,15 @@ shop-foreman-tee-working-bones-outfitters https://cdn.fourthwall.com/customizati
 shop-foreman-hoodie-working-bones-outfitters-2 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/662c5b88-1aaf-4c54-b787-234a88ab6245.webp
 bones-brigade-firefighter-tee-working-bones-outfitters https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/5c9d290e-ad56-4bcd-8cfc-14c729c45f60.webp
 hunt-more-scroll-less-hoodie-working-bones-outfitters-2 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/385c0109-3585-4116-baf6-6af33fb21505.webp
+cand-shellhoodie-4e528771-eed0-444d-85de-8527cfdb80f9 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4e528771-eed0-444d-85de-8527cfdb80f9.webp
+cand-shellhoodie-d0db73a8-0f32-4a57-abf3-b8203b7a0fd0 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/d0db73a8-0f32-4a57-abf3-b8203b7a0fd0.webp
+cand-shellhoodie-887edf78-364d-4046-9b11-aafcc16aefbf https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/887edf78-364d-4046-9b11-aafcc16aefbf.webp
+cand-shellhoodie-71836d82-97ae-4b2f-9e8d-7a36d57c57a9 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/71836d82-97ae-4b2f-9e8d-7a36d57c57a9.webp
+cand-foremanhoodie-695b76d2-055a-4113-b98d-c370952ed7da https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/695b76d2-055a-4113-b98d-c370952ed7da.webp
+cand-foremanhoodie-ebabe71d-bb67-443f-b9cb-daf9687feb8a https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/ebabe71d-bb67-443f-b9cb-daf9687feb8a.webp
+cand-foremanhoodie-abe869a1-8308-4b1c-bf64-dcf306a01ce5 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/abe869a1-8308-4b1c-bf64-dcf306a01ce5.webp
+cand-foremanhoodie-a8811009-4727-46fc-953d-d0aa69eeb42d https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/a8811009-4727-46fc-953d-d0aa69eeb42d.webp
+cand-hunthoodie-4ec1dbc7-3b3d-4598-ab64-d072d7af3d30 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/4ec1dbc7-3b3d-4598-ab64-d072d7af3d30.webp
+cand-hunthoodie-420adb4e-f23b-487a-ad3a-5fd0ab923041 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/420adb4e-f23b-487a-ad3a-5fd0ab923041.webp
+cand-hunthoodie-fc806d73-1264-49b5-8354-abe6fad9c466 https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/fc806d73-1264-49b5-8354-abe6fad9c466.webp
+cand-hunthoodie-26f8e4ba-c543-4afb-bda8-79da95f145aa https://cdn.fourthwall.com/customizations/sh_86ecd4d1-b142-4e1b-9c1e-5717b8d7a239/26f8e4ba-c543-4afb-bda8-79da95f145aa.webp
