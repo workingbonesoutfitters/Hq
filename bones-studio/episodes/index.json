@@ -1,5 +1,32 @@
 [
  {
+  "id": "ad-shell-hold",
+  "title": "Ad: She'll Hold (Jan 4)",
+  "dir": "ad-shell-hold",
+  "script": "script.txt",
+  "credits": "credits.txt",
+  "pics": [],
+  "note": "Pictures are in Canva (Bones Studio Ad Kit). On the Pictures tab, tap \ud83d\uddbc My photo on each picture and pick the saved Canva picture."
+ },
+ {
+  "id": "ad-tailgate",
+  "title": "Ad: Tailgate (Jan 5)",
+  "dir": "ad-tailgate",
+  "script": "script.txt",
+  "credits": "credits.txt",
+  "pics": [],
+  "note": "Pictures are in Canva (Bones Studio Ad Kit). On the Pictures tab, tap \ud83d\uddbc My photo on each picture and pick the saved Canva picture."
+ },
+ {
+  "id": "ad-good-eye",
+  "title": "Ad: Good Eye (Jan 6)",
+  "dir": "ad-good-eye",
+  "script": "script.txt",
+  "credits": "credits.txt",
+  "pics": [],
+  "note": "Pictures are in Canva (Bones Studio Ad Kit). On the Pictures tab, tap \ud83d\uddbc My photo on each picture and pick the saved Canva picture."
+ },
+ {
   "id": "rockefeller-tree",
   "title": "Rockefeller Center Christmas Tree (2026)",
   "dir": "rockefeller-tree",
